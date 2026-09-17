@@ -13,6 +13,8 @@ from .const import (
     CONF_EXTERNAL,
     CONF_EXTERNAL_WEATHER_ENTITY,
     CONF_THRESHOLDS,
+    CONF_AREA_ID,
+    CONF_OVERRIDES,
 )
 from .helpers import async_get_target_areas, validate_external_sensors
 from .psychrometrics import (
@@ -103,29 +105,40 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
 
     async def _async_update_areas(self) -> None:
         """Populate target areas from Area Registry."""
-        internal_conf = self.config.get("internal", {})
-        area_names = internal_conf.get("areas")
-        target_areas = async_get_target_areas(self.hass, area_names)
+        single_area_id = self.config.get(CONF_AREA_ID)
+        area_reg = ar.async_get(self.hass)
 
         self._areas_data = {}
-        for area in target_areas:
-            area_slug = (
-                ar.slugify(area.name)
-                if hasattr(ar, "slugify")
-                else area.name.lower().replace(" ", "_")
-            )
-            # Use homeassistant.util.slugify if available
-            from homeassistant.util import slugify
+        if single_area_id:
+            area = area_reg.async_get_area(single_area_id)
+            if area:
+                from homeassistant.util import slugify
 
-            area_slug = slugify(area.name)
+                area_slug = slugify(area.name)
+                self._areas_data[area.id] = AreaComfortData(
+                    area_id=area.id,
+                    area_name=area.name,
+                    area_slug=area_slug,
+                    temperature_entity_id=area.temperature_entity_id,
+                    humidity_entity_id=area.humidity_entity_id,
+                )
+        else:
+            internal_conf = self.config.get("internal", {})
+            area_names = internal_conf.get("areas")
+            target_areas = async_get_target_areas(self.hass, area_names)
 
-            self._areas_data[area.id] = AreaComfortData(
-                area_id=area.id,
-                area_name=area.name,
-                area_slug=area_slug,
-                temperature_entity_id=area.temperature_entity_id,
-                humidity_entity_id=area.humidity_entity_id,
-            )
+            for area in target_areas:
+                from homeassistant.util import slugify
+
+                area_slug = slugify(area.name)
+
+                self._areas_data[area.id] = AreaComfortData(
+                    area_id=area.id,
+                    area_name=area.name,
+                    area_slug=area_slug,
+                    temperature_entity_id=area.temperature_entity_id,
+                    humidity_entity_id=area.humidity_entity_id,
+                )
 
     def _setup_listeners(self) -> None:
         """Set up state change listeners for external and internal sensors."""
@@ -206,20 +219,27 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
         temp_conf = self._thresholds.get("temperature", {})
         hum_conf = self._thresholds.get("humidity", {})
         vent_conf = self._thresholds.get("ventilation", {})
+        overrides = self.config.get(CONF_OVERRIDES, {})
 
-        min_comp_temp = temp_conf.get("min_comfortable", 18.0)
-        max_comp_temp = temp_conf.get("max_comfortable", 26.0)
-        min_crit_temp = temp_conf.get("min_critical", 16.0)
-        max_crit_temp = temp_conf.get("max_critical", 28.0)
-
-        min_comp_hum = hum_conf.get("min_comfortable", 40.0)
-        max_comp_hum = hum_conf.get("max_comfortable", 60.0)
-        mold_med = hum_conf.get("mold_medium", 70.0)
-        mold_hi = hum_conf.get("mold_high", 75.0)
         vent_tol = vent_conf.get("tolerance", 1.5)
         vent_min_hum = vent_conf.get("min_humidity", 60.0)
 
         for area_data in self._areas_data.values():
+            area_id = area_data.area_id
+            room_overrides = overrides.get(area_id, {})
+            room_temp_conf = room_overrides.get("temperature", temp_conf)
+            room_hum_conf = room_overrides.get("humidity", hum_conf)
+
+            min_comp_temp = room_temp_conf.get("min_comfortable", temp_conf.get("min_comfortable", 18.0))
+            max_comp_temp = room_temp_conf.get("max_comfortable", temp_conf.get("max_comfortable", 26.0))
+            min_crit_temp = room_temp_conf.get("min_critical", temp_conf.get("min_critical", 16.0))
+            max_crit_temp = room_temp_conf.get("max_critical", temp_conf.get("max_critical", 28.0))
+
+            min_comp_hum = room_hum_conf.get("min_comfortable", hum_conf.get("min_comfortable", 40.0))
+            max_comp_hum = room_hum_conf.get("max_comfortable", hum_conf.get("max_comfortable", 60.0))
+            mold_med = room_hum_conf.get("mold_medium", hum_conf.get("mold_medium", 70.0))
+            mold_hi = room_hum_conf.get("mold_high", hum_conf.get("mold_high", 75.0))
+
             temp = None
             if area_data.temperature_entity_id:
                 state = self.hass.states.get(area_data.temperature_entity_id)

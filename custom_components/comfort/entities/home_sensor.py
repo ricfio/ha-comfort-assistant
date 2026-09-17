@@ -4,6 +4,7 @@ from homeassistant.components.sensor import SensorEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
 
+from ..const import DOMAIN
 from ..engine import evaluate_temperature_status, evaluate_humidity_status
 
 
@@ -21,6 +22,7 @@ class ComfortHomeSensor(SensorEntity):
         self.hass = hass
         self._area_slugs = area_slugs
         self.home_sensor_type = home_sensor_type
+        self._entry_id = entry_id
         self._unsub = None
         self._attr_unique_id = f"{entry_id}_home_{home_sensor_type}"
         self._attr_translation_key = f"home_{home_sensor_type}"
@@ -74,6 +76,16 @@ class ComfortHomeSensor(SensorEntity):
             return round(sum(values) / len(values), 2)
 
         return None
+
+    @property
+    def device_info(self):
+        """Return device information for the main Comfort Assistant device."""
+        return {
+            "identifiers": {(DOMAIN, self._entry_id)},
+            "name": "Comfort Assistant",
+            "manufacturer": "Comfort Assistant",
+            "model": "Group Comfort Engine",
+        }
 
     @property
     def extra_state_attributes(self):

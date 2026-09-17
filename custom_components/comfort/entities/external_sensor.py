@@ -4,6 +4,7 @@ from homeassistant.components.sensor import SensorEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
 
+from ..const import DOMAIN
 from ..psychrometrics import calculate_absolute_humidity
 
 
@@ -23,6 +24,7 @@ class ComfortExternalSensor(SensorEntity):
         self.sensor_type = sensor_type
         self._ext_temp_sensor = ext_temp_sensor
         self._ext_hum_sensor = ext_hum_sensor
+        self._entry_id = entry_id
         self._unsub = None
 
         if sensor_type == "temperature":
@@ -43,6 +45,16 @@ class ComfortExternalSensor(SensorEntity):
         self._attr_translation_key = f"external_{sensor_type}"
         self._attr_suggested_object_id = f"comfort_external_{sensor_type}"
         self.entity_id = f"sensor.comfort_external_{sensor_type}"
+
+    @property
+    def device_info(self):
+        """Return device information for the main Comfort Assistant device."""
+        return {
+            "identifiers": {(DOMAIN, self._entry_id)},
+            "name": "Comfort Assistant",
+            "manufacturer": "Comfort Assistant",
+            "model": "External Comfort Engine",
+        }
 
     @property
     def native_value(self):

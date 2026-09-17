@@ -5,6 +5,7 @@
         "title": "Configura Comfort Assistant",
         "description": "Configura l'entità meteo, i sensori esterni e le aree target.",
         "data": {
+          "title": "Nome integrazione",
           "weather": "Entità meteo",
           "temperature": "Sensore temperatura esterna (Opzionale)",
           "humidity": "Sensore umidità esterna (Opzionale)",
@@ -50,10 +51,20 @@
         "title": "Configura opzioni Comfort Assistant",
         "description": "Modifica l'entità meteo, i sensori esterni e le aree target.",
         "data": {
+          "title": "Nome integrazione",
           "weather": "Entità meteo",
           "temperature": "Sensore temperatura esterna (Opzionale)",
           "humidity": "Sensore umidità esterna (Opzionale)",
-          "areas": "Aree target (lascia vuoto per tutte le aree)"
+          "areas": "Aree target (lascia vuoto per tutte le aree)",
+          "enable_override": "Abilita override soglie per questa stanza",
+          "min_comfortable": "Temperatura minima confortevole (°C)",
+          "max_comfortable": "Temperatura massima confortevole (°C)",
+          "min_critical": "Temperatura minima critica (°C)",
+          "max_critical": "Temperatura massima critica (°C)",
+          "min_humidity_comfortable": "Umidità minima confortevole (%)",
+          "max_humidity_comfortable": "Umidità massima confortevole (%)",
+          "mold_medium": "Soglia rischio muffa medio (%)",
+          "mold_high": "Soglia rischio muffa alto (%)"
         }
       },
       "temperature_thresholds": {

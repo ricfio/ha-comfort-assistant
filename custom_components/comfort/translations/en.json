@@ -5,6 +5,7 @@
         "title": "Configure Comfort Assistant",
         "description": "Set up your weather entity, external sensors, and target areas.",
         "data": {
+          "title": "Integration Name",
           "weather": "Weather Entity",
           "temperature": "External Temperature Sensor (Optional)",
           "humidity": "External Humidity Sensor (Optional)",
@@ -50,10 +51,20 @@
         "title": "Configure Comfort Assistant Options",
         "description": "Modify your weather entity, external sensors, and target areas.",
         "data": {
+          "title": "Integration Name",
           "weather": "Weather Entity",
           "temperature": "External Temperature Sensor (Optional)",
           "humidity": "External Humidity Sensor (Optional)",
-          "areas": "Target Areas (leave empty for all areas)"
+          "areas": "Target Areas (leave empty for all areas)",
+          "enable_override": "Enable threshold overrides for this room",
+          "min_comfortable": "Min Comfortable Temperature (°C)",
+          "max_comfortable": "Max Comfortable Temperature (°C)",
+          "min_critical": "Min Critical Temperature (°C)",
+          "max_critical": "Max Critical Temperature (°C)",
+          "min_humidity_comfortable": "Min Comfortable Humidity (%)",
+          "max_humidity_comfortable": "Max Comfortable Humidity (%)",
+          "mold_medium": "Mold Risk Medium Threshold (%)",
+          "mold_high": "Mold Risk High Threshold (%)"
         }
       },
       "temperature_thresholds": {
@@ -128,7 +139,7 @@
         "name": "Home Dew Point"
       },
       "home_status": {
-        "name": "Home Comfort",
+        "name": "Group Comfort",
         "state": {
           "OK": "OK",
           "Riscaldare": "Heat",

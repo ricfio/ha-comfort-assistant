@@ -8,6 +8,9 @@ from homeassistant.util import slugify
 import logging
 
 
+from ..const import DOMAIN
+
+
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -24,12 +27,23 @@ class ComfortHomeStatusSensor(SensorEntity):
         self.hass = hass
         self._area_slugs = area_slugs
         self._thresholds = thresholds_conf
+        self._entry_id = entry_id
         self._unsub = None
         self._attr_unique_id = f"{entry_id}_home_status"
         self._attr_translation_key = "home_status"
         self._attr_suggested_object_id = "home_status"
         self._attr_has_entity_name = True
         self.entity_id = "sensor.comfort_home_status"
+
+    @property
+    def device_info(self):
+        """Return device information for the main Comfort Assistant device."""
+        return {
+            "identifiers": {(DOMAIN, self._entry_id)},
+            "name": "Comfort Assistant",
+            "manufacturer": "Comfort Assistant",
+            "model": "Group Comfort Engine",
+        }
 
     @property
     def area_id(self) -> str | None:

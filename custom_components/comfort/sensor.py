@@ -7,13 +7,18 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.helpers import area_registry as ar
+from homeassistant.util import slugify
 
 from .const import (
-    CONF_EXTERNAL,
-    CONF_THRESHOLDS,
     DOMAIN,
+    CONF_EXTERNAL,
+    CONF_INTERNAL,
+    CONF_INTERNAL_AREAS,
+    CONF_THRESHOLDS,
 )
 from .coordinator import ComfortDataUpdateCoordinator
+from .helpers import validate_external_sensors, async_get_target_areas
 from .entities import (
     ComfortExternalSensor,
     ComfortHomeSensor,
@@ -25,7 +30,6 @@ from .entities import (
     ComfortAreaAlertsSensor,
     ComfortAreaActionsSensor,
 )
-from .helpers import validate_external_sensors
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -80,10 +84,8 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up the Comfort sensors platform from a config entry."""
-    domain_config = hass.data.get(DOMAIN, {}).get(entry.entry_id)
-    if not domain_config:
-        domain_config = entry.options if entry.options else entry.data
+    """Set up the Comfort sensors platform from a single config entry."""
+    domain_config = entry.options if entry.options else entry.data
     await _async_setup_sensors(hass, domain_config, async_add_entities, entry_id=entry.entry_id)
 
 
@@ -93,7 +95,7 @@ async def _async_setup_sensors(
     async_add_entities: AddEntitiesCallback,
     entry_id: str = "comfort",
 ) -> None:
-    """Set up the Comfort sensors platform using centralized coordinator and 6-entity per area schema."""
+    """Set up the Comfort sensors platform using centralized coordinator and parent-child device structure."""
     coordinator = ComfortDataUpdateCoordinator(hass, domain_config)
     await coordinator.async_setup()
 

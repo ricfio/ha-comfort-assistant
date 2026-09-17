@@ -17,6 +17,7 @@ from .const import (
     CONF_INTERNAL,
     CONF_INTERNAL_AREAS,
     CONF_THRESHOLDS,
+    CONF_OVERRIDES,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -30,11 +31,12 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         """Initialize config flow."""
         self._data: dict[str, Any] = {}
+        self._title: str = "Home"
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
-        """Handle the initial step (sensors and areas)."""
+        """Handle the initial step (title, sensors and areas)."""
         errors: dict[str, str] = {}
 
         if user_input is not None:
@@ -42,6 +44,7 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if not weather_entity:
                 errors["base"] = "invalid_weather"
             else:
+                self._title = user_input.pop("title", "Home Comfort")
                 self._data = {
                     CONF_EXTERNAL: {
                         CONF_EXTERNAL_WEATHER_ENTITY: weather_entity,
@@ -53,25 +56,29 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         ),
                     },
                     CONF_INTERNAL: {
-                        CONF_INTERNAL_AREAS: user_input.get(
-                            CONF_INTERNAL_AREAS, []
-                        ),
+                        CONF_INTERNAL_AREAS: user_input.get(CONF_INTERNAL_AREAS, []),
                     },
+                    CONF_OVERRIDES: {},
                 }
                 return await self.async_step_temperature_thresholds()
 
         schema = vol.Schema(
             {
+                vol.Required("title", default="Home Comfort"): str,
                 vol.Required(
                     CONF_EXTERNAL_WEATHER_ENTITY, default="weather.forecast_home"
                 ): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain="weather")
                 ),
                 vol.Optional(CONF_EXTERNAL_TEMPERATURE_SENSOR): selector.EntitySelector(
-                    selector.EntitySelectorConfig(domain="sensor", device_class="temperature")
+                    selector.EntitySelectorConfig(
+                        domain="sensor", device_class="temperature"
+                    )
                 ),
                 vol.Optional(CONF_EXTERNAL_HUMIDITY_SENSOR): selector.EntitySelector(
-                    selector.EntitySelectorConfig(domain="sensor", device_class="humidity")
+                    selector.EntitySelectorConfig(
+                        domain="sensor", device_class="humidity"
+                    )
                 ),
                 vol.Optional(CONF_INTERNAL_AREAS, default=[]): selector.AreaSelector(
                     selector.AreaSelectorConfig(multiple=True)
@@ -132,8 +139,12 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         schema = vol.Schema(
             {
-                vol.Required("min_humidity_comfortable", default=40.0): vol.Coerce(float),
-                vol.Required("max_humidity_comfortable", default=60.0): vol.Coerce(float),
+                vol.Required("min_humidity_comfortable", default=40.0): vol.Coerce(
+                    float
+                ),
+                vol.Required("max_humidity_comfortable", default=60.0): vol.Coerce(
+                    float
+                ),
                 vol.Required("mold_medium", default=70.0): vol.Coerce(float),
                 vol.Required("mold_high", default=75.0): vol.Coerce(float),
             }
@@ -156,12 +167,14 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 "tolerance": user_input.get("ventilation_tolerance", 1.5),
                 "min_humidity": user_input.get("ventilation_min_humidity", 60.0),
             }
-            return self.async_create_entry(title="Comfort Assistant", data=self._data)
+            return self.async_create_entry(title=self._title, data=self._data)
 
         schema = vol.Schema(
             {
                 vol.Required("ventilation_tolerance", default=1.5): vol.Coerce(float),
-                vol.Required("ventilation_min_humidity", default=60.0): vol.Coerce(float),
+                vol.Required("ventilation_min_humidity", default=60.0): vol.Coerce(
+                    float
+                ),
             }
         )
 
@@ -173,111 +186,119 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     @staticmethod
     def async_get_options_flow(
-        config_entry: config_entries.ConfigEntry,
+        config_entry: config_entries.ConfigFlow,
     ) -> ComfortOptionsFlow:
         """Get the options flow for this handler."""
         return ComfortOptionsFlow()
 
 
 class ComfortOptionsFlow(config_entries.OptionsFlow):
-    """Handle options flow for Comfort Assistant."""
+    """Handle options flow for Comfort Assistant sequentially."""
 
     def __init__(self) -> None:
         """Initialize options flow."""
         self._data: dict[str, Any] = {}
+        self._title: str | None = None
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
-        """Manage the initial options step (sensors and areas)."""
+        """Manage global settings (title, weather, sensors, areas) - first step of options flow."""
         errors: dict[str, str] = {}
+        current_config = (
+            self.config_entry.options
+            if self.config_entry.options
+            else self.config_entry.data
+        )
 
         if user_input is not None:
-            self._data = {
-                CONF_EXTERNAL: {
-                    CONF_EXTERNAL_WEATHER_ENTITY: user_input.get(
-                        CONF_EXTERNAL_WEATHER_ENTITY
-                    ),
+            weather_entity = user_input.get(CONF_EXTERNAL_WEATHER_ENTITY)
+            if not weather_entity:
+                errors["base"] = "invalid_weather"
+            else:
+                self._title = user_input.pop("title", self.config_entry.title)
+                self._data = dict(current_config)
+                self._data[CONF_EXTERNAL] = {
+                    CONF_EXTERNAL_WEATHER_ENTITY: weather_entity,
                     CONF_EXTERNAL_TEMPERATURE_SENSOR: user_input.get(
                         CONF_EXTERNAL_TEMPERATURE_SENSOR, ""
                     ),
                     CONF_EXTERNAL_HUMIDITY_SENSOR: user_input.get(
                         CONF_EXTERNAL_HUMIDITY_SENSOR, ""
                     ),
-                },
-                CONF_INTERNAL: {
-                    CONF_INTERNAL_AREAS: user_input.get(
-                        CONF_INTERNAL_AREAS, []
-                    ),
-                },
-            }
-            return await self.async_step_temperature_thresholds()
+                }
+                new_areas = user_input.get(CONF_INTERNAL_AREAS, [])
+                self._data[CONF_INTERNAL] = {
+                    CONF_INTERNAL_AREAS: new_areas,
+                }
+                # Clean up overrides for areas no longer selected
+                overrides = self._data.get(CONF_OVERRIDES, {})
+                self._data[CONF_OVERRIDES] = {
+                    k: v for k, v in overrides.items() if k in new_areas
+                }
+                return await self.async_step_temperature_thresholds()
 
-        current_config = (
-            self.config_entry.options
-            if self.config_entry.options
-            else self.config_entry.data
-        )
         current_external = current_config.get(CONF_EXTERNAL, {})
         current_internal = current_config.get(CONF_INTERNAL, {})
 
-        weather_default = current_external.get(
-            CONF_EXTERNAL_WEATHER_ENTITY, "weather.forecast_home"
+        schema = vol.Schema(
+            {
+                vol.Required("title", default=self.config_entry.title): str,
+                vol.Required(
+                    CONF_EXTERNAL_WEATHER_ENTITY,
+                    default=current_external.get(
+                        CONF_EXTERNAL_WEATHER_ENTITY, "weather.forecast_home"
+                    ),
+                ): selector.EntitySelector(
+                    selector.EntitySelectorConfig(domain="weather")
+                ),
+                vol.Optional(
+                    CONF_EXTERNAL_TEMPERATURE_SENSOR,
+                    default=current_external.get(CONF_EXTERNAL_TEMPERATURE_SENSOR, "")
+                    or vol.UNDEFINED,
+                ): selector.EntitySelector(
+                    selector.EntitySelectorConfig(
+                        domain="sensor", device_class="temperature"
+                    )
+                ),
+                vol.Optional(
+                    CONF_EXTERNAL_HUMIDITY_SENSOR,
+                    default=current_external.get(CONF_EXTERNAL_HUMIDITY_SENSOR, "")
+                    or vol.UNDEFINED,
+                ): selector.EntitySelector(
+                    selector.EntitySelectorConfig(
+                        domain="sensor", device_class="humidity"
+                    )
+                ),
+                vol.Optional(
+                    CONF_INTERNAL_AREAS,
+                    default=current_internal.get(CONF_INTERNAL_AREAS, []),
+                ): selector.AreaSelector(selector.AreaSelectorConfig(multiple=True)),
+            }
         )
-        temp_default = current_external.get(
-            CONF_EXTERNAL_TEMPERATURE_SENSOR, ""
-        )
-        hum_default = current_external.get(
-            CONF_EXTERNAL_HUMIDITY_SENSOR, ""
-        )
-        areas_default = current_internal.get(CONF_INTERNAL_AREAS, [])
-
-        schema_dict = {
-            vol.Required(
-                CONF_EXTERNAL_WEATHER_ENTITY, default=weather_default
-            ): selector.EntitySelector(
-                selector.EntitySelectorConfig(domain="weather")
-            ),
-            vol.Optional(
-                CONF_EXTERNAL_TEMPERATURE_SENSOR,
-                default=temp_default if temp_default else vol.UNDEFINED,
-            ): selector.EntitySelector(
-                selector.EntitySelectorConfig(domain="sensor", device_class="temperature")
-            ),
-            vol.Optional(
-                CONF_EXTERNAL_HUMIDITY_SENSOR,
-                default=hum_default if hum_default else vol.UNDEFINED,
-            ): selector.EntitySelector(
-                selector.EntitySelectorConfig(domain="sensor", device_class="humidity")
-            ),
-            vol.Optional(
-                CONF_INTERNAL_AREAS, default=areas_default
-            ): selector.AreaSelector(
-                selector.AreaSelectorConfig(multiple=True)
-            ),
-        }
 
         return self.async_show_form(
             step_id="init",
-            data_schema=vol.Schema(schema_dict),
+            data_schema=schema,
             errors=errors,
         )
 
     async def async_step_temperature_thresholds(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
-        """Manage the temperature thresholds options step."""
+        """Handle the temperature thresholds step in options."""
         errors: dict[str, str] = {}
-
         current_config = (
             self.config_entry.options
             if self.config_entry.options
             else self.config_entry.data
         )
-        current_thresholds = current_config.get(CONF_THRESHOLDS, {})
-        temp_t = current_thresholds.get("temperature", {})
+        thresholds = current_config.get(CONF_THRESHOLDS, {})
+        temp_t = thresholds.get("temperature", {})
 
         if user_input is not None:
+            if not self._data:
+                self._data = dict(current_config)
             self._data.setdefault(CONF_THRESHOLDS, {})["temperature"] = {
                 "min_comfortable": user_input.get("min_comfortable", 18.0),
                 "max_comfortable": user_input.get("max_comfortable", 26.0),
@@ -288,10 +309,18 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
 
         schema = vol.Schema(
             {
-                vol.Required("min_comfortable", default=temp_t.get("min_comfortable", 18.0)): vol.Coerce(float),
-                vol.Required("max_comfortable", default=temp_t.get("max_comfortable", 26.0)): vol.Coerce(float),
-                vol.Required("min_critical", default=temp_t.get("min_critical", 16.0)): vol.Coerce(float),
-                vol.Required("max_critical", default=temp_t.get("max_critical", 28.0)): vol.Coerce(float),
+                vol.Required(
+                    "min_comfortable", default=temp_t.get("min_comfortable", 18.0)
+                ): vol.Coerce(float),
+                vol.Required(
+                    "max_comfortable", default=temp_t.get("max_comfortable", 26.0)
+                ): vol.Coerce(float),
+                vol.Required(
+                    "min_critical", default=temp_t.get("min_critical", 16.0)
+                ): vol.Coerce(float),
+                vol.Required(
+                    "max_critical", default=temp_t.get("max_critical", 28.0)
+                ): vol.Coerce(float),
             }
         )
 
@@ -304,18 +333,19 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
     async def async_step_humidity_thresholds(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
-        """Manage the humidity thresholds options step."""
+        """Handle the humidity thresholds step in options."""
         errors: dict[str, str] = {}
-
         current_config = (
             self.config_entry.options
             if self.config_entry.options
             else self.config_entry.data
         )
-        current_thresholds = current_config.get(CONF_THRESHOLDS, {})
-        hum_t = current_thresholds.get("humidity", {})
+        thresholds = current_config.get(CONF_THRESHOLDS, {})
+        hum_t = thresholds.get("humidity", {})
 
         if user_input is not None:
+            if not self._data:
+                self._data = dict(current_config)
             self._data.setdefault(CONF_THRESHOLDS, {})["humidity"] = {
                 "min_comfortable": user_input.get("min_humidity_comfortable", 40.0),
                 "max_comfortable": user_input.get("max_humidity_comfortable", 60.0),
@@ -326,10 +356,20 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
 
         schema = vol.Schema(
             {
-                vol.Required("min_humidity_comfortable", default=hum_t.get("min_comfortable", 40.0)): vol.Coerce(float),
-                vol.Required("max_humidity_comfortable", default=hum_t.get("max_comfortable", 60.0)): vol.Coerce(float),
-                vol.Required("mold_medium", default=hum_t.get("mold_medium", 70.0)): vol.Coerce(float),
-                vol.Required("mold_high", default=hum_t.get("mold_high", 75.0)): vol.Coerce(float),
+                vol.Required(
+                    "min_humidity_comfortable",
+                    default=hum_t.get("min_comfortable", 40.0),
+                ): vol.Coerce(float),
+                vol.Required(
+                    "max_humidity_comfortable",
+                    default=hum_t.get("max_comfortable", 60.0),
+                ): vol.Coerce(float),
+                vol.Required(
+                    "mold_medium", default=hum_t.get("mold_medium", 70.0)
+                ): vol.Coerce(float),
+                vol.Required(
+                    "mold_high", default=hum_t.get("mold_high", 75.0)
+                ): vol.Coerce(float),
             }
         )
 
@@ -342,28 +382,34 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
     async def async_step_ventilation_thresholds(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
-        """Manage the ventilation thresholds options step."""
+        """Handle the ventilation thresholds step in options and save."""
         errors: dict[str, str] = {}
-
         current_config = (
             self.config_entry.options
             if self.config_entry.options
             else self.config_entry.data
         )
-        current_thresholds = current_config.get(CONF_THRESHOLDS, {})
-        vent_t = current_thresholds.get("ventilation", {})
+        thresholds = current_config.get(CONF_THRESHOLDS, {})
+        vent_t = thresholds.get("ventilation", {})
 
         if user_input is not None:
+            if not self._data:
+                self._data = dict(current_config)
             self._data.setdefault(CONF_THRESHOLDS, {})["ventilation"] = {
                 "tolerance": user_input.get("ventilation_tolerance", 1.5),
                 "min_humidity": user_input.get("ventilation_min_humidity", 60.0),
             }
-            return self.async_create_entry(title="", data=self._data)
+            title = self._title if self._title is not None else self.config_entry.title
+            return self.async_create_entry(title=title, data=self._data)
 
         schema = vol.Schema(
             {
-                vol.Required("ventilation_tolerance", default=vent_t.get("tolerance", 1.5)): vol.Coerce(float),
-                vol.Required("ventilation_min_humidity", default=vent_t.get("min_humidity", 60.0)): vol.Coerce(float),
+                vol.Required(
+                    "ventilation_tolerance", default=vent_t.get("tolerance", 1.5)
+                ): vol.Coerce(float),
+                vol.Required(
+                    "ventilation_min_humidity", default=vent_t.get("min_humidity", 60.0)
+                ): vol.Coerce(float),
             }
         )
 
