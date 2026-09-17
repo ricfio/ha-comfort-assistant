@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 
 from homeassistant.components.sensor import SensorEntity
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import ConfigType
@@ -30,30 +31,36 @@ _LOGGER = logging.getLogger(__name__)
 
 
 def _create_external_entities(
-    hass: HomeAssistant, ext_temp_sensor: str | None, ext_hum_sensor: str | None
+    hass: HomeAssistant,
+    ext_temp_sensor: str | None,
+    ext_hum_sensor: str | None,
+    entry_id: str = "comfort",
 ) -> list[SensorEntity]:
     """Create external comfort sensors."""
     return [
-        ComfortExternalSensor(hass, "temperature", ext_temp_sensor),
-        ComfortExternalSensor(hass, "relative_humidity", ext_hum_sensor),
+        ComfortExternalSensor(hass, "temperature", ext_temp_sensor, entry_id=entry_id),
+        ComfortExternalSensor(hass, "relative_humidity", ext_hum_sensor, entry_id=entry_id),
         ComfortExternalSensor(
-            hass, "absolute_humidity", ext_temp_sensor, ext_hum_sensor
+            hass, "absolute_humidity", ext_temp_sensor, ext_hum_sensor, entry_id=entry_id
         ),
     ]
 
 
 def _create_home_entities(
-    hass: HomeAssistant, area_slugs: list[str], thresholds_conf: dict
+    hass: HomeAssistant,
+    area_slugs: list[str],
+    thresholds_conf: dict,
+    entry_id: str = "comfort",
 ) -> list[SensorEntity]:
     """Create home-level aggregated sensors."""
     if not area_slugs:
         return []
     return [
-        ComfortHomeSensor(hass, area_slugs, "temperature"),
-        ComfortHomeSensor(hass, area_slugs, "relative_humidity"),
-        ComfortHomeSensor(hass, area_slugs, "absolute_humidity"),
-        ComfortHomeSensor(hass, area_slugs, "dew_point"),
-        ComfortHomeStatusSensor(hass, area_slugs, thresholds_conf),
+        ComfortHomeSensor(hass, area_slugs, "temperature", entry_id=entry_id),
+        ComfortHomeSensor(hass, area_slugs, "relative_humidity", entry_id=entry_id),
+        ComfortHomeSensor(hass, area_slugs, "absolute_humidity", entry_id=entry_id),
+        ComfortHomeSensor(hass, area_slugs, "dew_point", entry_id=entry_id),
+        ComfortHomeStatusSensor(hass, area_slugs, thresholds_conf, entry_id=entry_id),
     ]
 
 
@@ -63,9 +70,30 @@ async def async_setup_platform(
     async_add_entities: AddEntitiesCallback,
     discovery_info=None,
 ) -> None:
-    """Set up the Comfort sensors platform using centralized coordinator and 6-entity per area schema."""
-    domain_config = hass.data.get(DOMAIN, {})
+    """Set up the Comfort sensors platform from YAML configuration."""
+    domain_config = hass.data.get(DOMAIN, {}).get("yaml", config.get(DOMAIN, {}))
+    await _async_setup_sensors(hass, domain_config, async_add_entities, entry_id="comfort_yaml")
 
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    """Set up the Comfort sensors platform from a config entry."""
+    domain_config = hass.data.get(DOMAIN, {}).get(entry.entry_id)
+    if not domain_config:
+        domain_config = entry.options if entry.options else entry.data
+    await _async_setup_sensors(hass, domain_config, async_add_entities, entry_id=entry.entry_id)
+
+
+async def _async_setup_sensors(
+    hass: HomeAssistant,
+    domain_config: dict,
+    async_add_entities: AddEntitiesCallback,
+    entry_id: str = "comfort",
+) -> None:
+    """Set up the Comfort sensors platform using centralized coordinator and 6-entity per area schema."""
     coordinator = ComfortDataUpdateCoordinator(hass, domain_config)
     await coordinator.async_setup()
 
@@ -73,7 +101,7 @@ async def async_setup_platform(
 
     ext_conf = domain_config.get(CONF_EXTERNAL, {})
     ext_temp, ext_hum = validate_external_sensors(ext_conf)
-    entities.extend(_create_external_entities(hass, ext_temp, ext_hum))
+    entities.extend(_create_external_entities(hass, ext_temp, ext_hum, entry_id=entry_id))
 
     area_slugs: list[str] = []
 
@@ -82,27 +110,27 @@ async def async_setup_platform(
         entities.extend(
             [
                 ComfortAreaTemperatureSensor(
-                    coordinator, area_id, area_data.area_name, area_data.area_slug
+                    coordinator, area_id, area_data.area_name, area_data.area_slug, entry_id=entry_id
                 ),
                 ComfortAreaHumiditySensor(
-                    coordinator, area_id, area_data.area_name, area_data.area_slug
+                    coordinator, area_id, area_data.area_name, area_data.area_slug, entry_id=entry_id
                 ),
                 ComfortAreaAbsoluteHumiditySensor(
-                    coordinator, area_id, area_data.area_name, area_data.area_slug
+                    coordinator, area_id, area_data.area_name, area_data.area_slug, entry_id=entry_id
                 ),
                 ComfortAreaDewPointSensor(
-                    coordinator, area_id, area_data.area_name, area_data.area_slug
+                    coordinator, area_id, area_data.area_name, area_data.area_slug, entry_id=entry_id
                 ),
                 ComfortAreaAlertsSensor(
-                    coordinator, area_id, area_data.area_name, area_data.area_slug
+                    coordinator, area_id, area_data.area_name, area_data.area_slug, entry_id=entry_id
                 ),
                 ComfortAreaActionsSensor(
-                    coordinator, area_id, area_data.area_name, area_data.area_slug
+                    coordinator, area_id, area_data.area_name, area_data.area_slug, entry_id=entry_id
                 ),
             ]
         )
 
     thresholds_conf = domain_config.get(CONF_THRESHOLDS, {})
-    entities.extend(_create_home_entities(hass, area_slugs, thresholds_conf))
+    entities.extend(_create_home_entities(hass, area_slugs, thresholds_conf, entry_id=entry_id))
 
     async_add_entities(entities, True)

@@ -12,13 +12,17 @@ class ComfortHomeSensor(SensorEntity):
     _attr_has_entity_name = True
 
     def __init__(
-        self, hass: HomeAssistant, area_slugs: list[str], home_sensor_type: str
+        self,
+        hass: HomeAssistant,
+        area_slugs: list[str],
+        home_sensor_type: str,
+        entry_id: str = "comfort",
     ) -> None:
         self.hass = hass
         self._area_slugs = area_slugs
         self.home_sensor_type = home_sensor_type
         self._unsub = None
-        self._attr_unique_id = f"home_{home_sensor_type}"
+        self._attr_unique_id = f"{entry_id}_home_{home_sensor_type}"
         self._attr_translation_key = f"home_{home_sensor_type}"
         self._attr_suggested_object_id = f"comfort_home_{home_sensor_type}"
         self.entity_id = f"sensor.comfort_home_{home_sensor_type}"

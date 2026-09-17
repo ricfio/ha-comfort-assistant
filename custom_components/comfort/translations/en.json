@@ -1,4 +1,91 @@
 {
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configure Comfort Assistant",
+        "description": "Set up your weather entity, external sensors, and target areas.",
+        "data": {
+          "weather": "Weather Entity",
+          "temperature": "External Temperature Sensor (Optional)",
+          "humidity": "External Humidity Sensor (Optional)",
+          "areas": "Target Areas (leave empty for all areas)"
+        }
+      },
+      "temperature_thresholds": {
+        "title": "Temperature Thresholds",
+        "description": "Configure comfortable and critical temperature thresholds.",
+        "data": {
+          "min_comfortable": "Min Comfortable Temperature (°C)",
+          "max_comfortable": "Max Comfortable Temperature (°C)",
+          "min_critical": "Min Critical Temperature (°C)",
+          "max_critical": "Max Critical Temperature (°C)"
+        }
+      },
+      "humidity_thresholds": {
+        "title": "Humidity Thresholds",
+        "description": "Configure humidity thresholds and mold risk levels.",
+        "data": {
+          "min_humidity_comfortable": "Min Comfortable Humidity (%)",
+          "max_humidity_comfortable": "Max Comfortable Humidity (%)",
+          "mold_medium": "Mold Risk Medium Threshold (%)",
+          "mold_high": "Mold Risk High Threshold (%)"
+        }
+      },
+      "ventilation_thresholds": {
+        "title": "Ventilation Thresholds",
+        "description": "Configure ventilation advice parameters.",
+        "data": {
+          "ventilation_tolerance": "Ventilation Absolute Humidity Tolerance (g/m³)",
+          "ventilation_min_humidity": "Ventilation Min Indoor Humidity (%)"
+        }
+      }
+    },
+    "error": {
+      "invalid_weather": "Please select a valid weather entity."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configure Comfort Assistant Options",
+        "description": "Modify your weather entity, external sensors, and target areas.",
+        "data": {
+          "weather": "Weather Entity",
+          "temperature": "External Temperature Sensor (Optional)",
+          "humidity": "External Humidity Sensor (Optional)",
+          "areas": "Target Areas (leave empty for all areas)"
+        }
+      },
+      "temperature_thresholds": {
+        "title": "Temperature Thresholds",
+        "description": "Configure comfortable and critical temperature thresholds.",
+        "data": {
+          "min_comfortable": "Min Comfortable Temperature (°C)",
+          "max_comfortable": "Max Comfortable Temperature (°C)",
+          "min_critical": "Min Critical Temperature (°C)",
+          "max_critical": "Max Critical Temperature (°C)"
+        }
+      },
+      "humidity_thresholds": {
+        "title": "Humidity Thresholds",
+        "description": "Configure humidity thresholds and mold risk levels.",
+        "data": {
+          "min_humidity_comfortable": "Min Comfortable Humidity (%)",
+          "max_humidity_comfortable": "Max Comfortable Humidity (%)",
+          "mold_medium": "Mold Risk Medium Threshold (%)",
+          "mold_high": "Mold Risk High Threshold (%)"
+        }
+      },
+      "ventilation_thresholds": {
+        "title": "Ventilation Thresholds",
+        "description": "Configure ventilation advice parameters.",
+        "data": {
+          "ventilation_tolerance": "Ventilation Absolute Humidity Tolerance (g/m³)",
+          "ventilation_min_humidity": "Ventilation Min Indoor Humidity (%)"
+        }
+      }
+    }
+  },
   "entity": {
     "sensor": {
       "temperature": {

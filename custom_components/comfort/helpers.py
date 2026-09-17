@@ -57,7 +57,9 @@ def async_get_target_areas(
 
 def validate_external_sensors(ext_conf: dict) -> tuple[str | None, str | None]:
     """Validate and return external temperature and humidity sensors."""
+    temp = ext_conf.get(CONF_EXTERNAL_TEMPERATURE_SENSOR)
+    hum = ext_conf.get(CONF_EXTERNAL_HUMIDITY_SENSOR)
     return (
-        ext_conf.get(CONF_EXTERNAL_TEMPERATURE_SENSOR),
-        ext_conf.get(CONF_EXTERNAL_HUMIDITY_SENSOR),
+        temp if temp else None,
+        hum if hum else None,
     )

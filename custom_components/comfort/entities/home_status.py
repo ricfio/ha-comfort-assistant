@@ -15,13 +15,17 @@ class ComfortHomeStatusSensor(SensorEntity):
     _attr_should_poll = False
 
     def __init__(
-        self, hass: HomeAssistant, area_slugs: list[str], thresholds_conf: dict
+        self,
+        hass: HomeAssistant,
+        area_slugs: list[str],
+        thresholds_conf: dict,
+        entry_id: str = "comfort",
     ) -> None:
         self.hass = hass
         self._area_slugs = area_slugs
         self._thresholds = thresholds_conf
         self._unsub = None
-        self._attr_unique_id = "comfort_home_status"
+        self._attr_unique_id = f"{entry_id}_home_status"
         self._attr_translation_key = "home_status"
         self._attr_suggested_object_id = "home_status"
         self._attr_has_entity_name = True
@@ -30,16 +34,6 @@ class ComfortHomeStatusSensor(SensorEntity):
     @property
     def area_id(self) -> str | None:
         return self._area_id
-
-    # @property
-    # def device_info(self) -> DeviceInfo:
-    #     return {
-    #         "identifiers": {(DOMAIN, self._area_slug)},
-    #         "name": f"Comfort {self._area_name}",
-    #         "manufacturer": "Home Comfort",
-    #         "model": "Area Climate Monitor",
-    #         "suggested_area": self._area_name,
-    #     }
 
     @property
     def native_value(self):

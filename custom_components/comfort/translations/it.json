@@ -1,4 +1,91 @@
 {
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configura Comfort Assistant",
+        "description": "Configura l'entità meteo, i sensori esterni e le aree target.",
+        "data": {
+          "weather": "Entità meteo",
+          "temperature": "Sensore temperatura esterna (Opzionale)",
+          "humidity": "Sensore umidità esterna (Opzionale)",
+          "areas": "Aree target (lascia vuoto per tutte le aree)"
+        }
+      },
+      "temperature_thresholds": {
+        "title": "Soglie di Temperatura",
+        "description": "Configura le soglie di temperatura confortevole e critica.",
+        "data": {
+          "min_comfortable": "Temperatura minima confortevole (°C)",
+          "max_comfortable": "Temperatura massima confortevole (°C)",
+          "min_critical": "Temperatura minima critica (°C)",
+          "max_critical": "Temperatura massima critica (°C)"
+        }
+      },
+      "humidity_thresholds": {
+        "title": "Soglie di Umidità",
+        "description": "Configura le soglie di umidità e i livelli di rischio muffa.",
+        "data": {
+          "min_humidity_comfortable": "Umidità minima confortevole (%)",
+          "max_humidity_comfortable": "Umidità massima confortevole (%)",
+          "mold_medium": "Soglia rischio muffa medio (%)",
+          "mold_high": "Soglia rischio muffa alto (%)"
+        }
+      },
+      "ventilation_thresholds": {
+        "title": "Soglie di Ventilazione",
+        "description": "Configura i parametri per il consiglio di ventilazione.",
+        "data": {
+          "ventilation_tolerance": "Tolleranza umidità assoluta ventilazione (g/m³)",
+          "ventilation_min_humidity": "Umidità interna minima ventilazione (%)"
+        }
+      }
+    },
+    "error": {
+      "invalid_weather": "Seleziona un'entità meteo valida."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configura opzioni Comfort Assistant",
+        "description": "Modifica l'entità meteo, i sensori esterni e le aree target.",
+        "data": {
+          "weather": "Entità meteo",
+          "temperature": "Sensore temperatura esterna (Opzionale)",
+          "humidity": "Sensore umidità esterna (Opzionale)",
+          "areas": "Aree target (lascia vuoto per tutte le aree)"
+        }
+      },
+      "temperature_thresholds": {
+        "title": "Soglie di Temperatura",
+        "description": "Configura le soglie di temperatura confortevole e critica.",
+        "data": {
+          "min_comfortable": "Temperatura minima confortevole (°C)",
+          "max_comfortable": "Temperatura massima confortevole (°C)",
+          "min_critical": "Temperatura minima critica (°C)",
+          "max_critical": "Temperatura massima critica (°C)"
+        }
+      },
+      "humidity_thresholds": {
+        "title": "Soglie di Umidità",
+        "description": "Configura le soglie di umidità e i livelli di rischio muffa.",
+        "data": {
+          "min_humidity_comfortable": "Umidità minima confortevole (%)",
+          "max_humidity_comfortable": "Umidità massima confortevole (%)",
+          "mold_medium": "Soglia rischio muffa medio (%)",
+          "mold_high": "Soglia rischio muffa alto (%)"
+        }
+      },
+      "ventilation_thresholds": {
+        "title": "Soglie di Ventilazione",
+        "description": "Configura i parametri per il consiglio di ventilazione.",
+        "data": {
+          "ventilation_tolerance": "Tolleranza umidità assoluta ventilazione (g/m³)",
+          "ventilation_min_humidity": "Umidità interna minima ventilazione (%)"
+        }
+      }
+    }
+  },
   "entity": {
     "sensor": {
       "temperature": {

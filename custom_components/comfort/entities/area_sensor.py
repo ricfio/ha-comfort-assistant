@@ -23,6 +23,7 @@ class ComfortAreaBaseSensor(
         area_name: str,
         area_slug: str,
         sensor_type: str,
+        entry_id: str = "comfort",
     ) -> None:
         super().__init__(coordinator)
         self._area_id = area_id
@@ -30,8 +31,8 @@ class ComfortAreaBaseSensor(
         self._area_slug = area_slug
         self._sensor_type = sensor_type
         self._attr_translation_key = sensor_type
-        self._attr_unique_id = f"{area_slug}_{sensor_type}"
-        self._attr_suggested_object_id = f"{DOMAIN}_{self._attr_unique_id}"
+        self._attr_unique_id = f"{entry_id}_{area_slug}_{sensor_type}"
+        self._attr_suggested_object_id = f"{DOMAIN}_{area_slug}_{sensor_type}"
         self.entity_id = f"sensor.{self._attr_suggested_object_id}"
 
     @property
@@ -57,8 +58,9 @@ class ComfortAreaTemperatureSensor(ComfortAreaBaseSensor):
         area_id: str,
         area_name: str,
         area_slug: str,
+        entry_id: str = "comfort",
     ) -> None:
-        super().__init__(coordinator, area_id, area_name, area_slug, "temperature")
+        super().__init__(coordinator, area_id, area_name, area_slug, "temperature", entry_id=entry_id)
 
     @property
     def native_value(self):
@@ -104,9 +106,10 @@ class ComfortAreaHumiditySensor(ComfortAreaBaseSensor):
         area_id: str,
         area_name: str,
         area_slug: str,
+        entry_id: str = "comfort",
     ) -> None:
         super().__init__(
-            coordinator, area_id, area_name, area_slug, "relative_humidity"
+            coordinator, area_id, area_name, area_slug, "relative_humidity", entry_id=entry_id
         )
 
     @property
@@ -153,9 +156,10 @@ class ComfortAreaAbsoluteHumiditySensor(ComfortAreaBaseSensor):
         area_id: str,
         area_name: str,
         area_slug: str,
+        entry_id: str = "comfort",
     ) -> None:
         super().__init__(
-            coordinator, area_id, area_name, area_slug, "absolute_humidity"
+            coordinator, area_id, area_name, area_slug, "absolute_humidity", entry_id=entry_id
         )
 
     @property
@@ -189,8 +193,9 @@ class ComfortAreaDewPointSensor(ComfortAreaBaseSensor):
         area_id: str,
         area_name: str,
         area_slug: str,
+        entry_id: str = "comfort",
     ) -> None:
-        super().__init__(coordinator, area_id, area_name, area_slug, "dew_point")
+        super().__init__(coordinator, area_id, area_name, area_slug, "dew_point", entry_id=entry_id)
 
     @property
     def native_value(self):
@@ -209,8 +214,9 @@ class ComfortAreaAlertsSensor(ComfortAreaBaseSensor):
         area_id: str,
         area_name: str,
         area_slug: str,
+        entry_id: str = "comfort",
     ) -> None:
-        super().__init__(coordinator, area_id, area_name, area_slug, "alerts")
+        super().__init__(coordinator, area_id, area_name, area_slug, "alerts", entry_id=entry_id)
 
     @property
     def native_value(self):
@@ -238,8 +244,9 @@ class ComfortAreaActionsSensor(ComfortAreaBaseSensor):
         area_id: str,
         area_name: str,
         area_slug: str,
+        entry_id: str = "comfort",
     ) -> None:
-        super().__init__(coordinator, area_id, area_name, area_slug, "actions")
+        super().__init__(coordinator, area_id, area_name, area_slug, "actions", entry_id=entry_id)
 
     @property
     def native_value(self):

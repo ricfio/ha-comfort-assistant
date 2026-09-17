@@ -17,6 +17,7 @@ class ComfortExternalSensor(SensorEntity):
         sensor_type: str,
         ext_temp_sensor: str | None = None,
         ext_hum_sensor: str | None = None,
+        entry_id: str = "comfort",
     ) -> None:
         self.hass = hass
         self.sensor_type = sensor_type
@@ -25,21 +26,21 @@ class ComfortExternalSensor(SensorEntity):
         self._unsub = None
 
         if sensor_type == "temperature":
-            self._attr_unique_id = "external_temperature"
+            self._attr_unique_id = f"{entry_id}_external_temperature"
             self._attr_device_class = "temperature"
             self._attr_native_unit_of_measurement = "°C"
             self._attr_icon = "mdi:thermometer"
         elif sensor_type == "relative_humidity":
-            self._attr_unique_id = "external_relative_humidity"
+            self._attr_unique_id = f"{entry_id}_external_relative_humidity"
             self._attr_device_class = "humidity"
             self._attr_native_unit_of_measurement = "%"
             self._attr_icon = "mdi:water-percent"
         elif sensor_type == "absolute_humidity":
-            self._attr_unique_id = "external_absolute_humidity"
+            self._attr_unique_id = f"{entry_id}_external_absolute_humidity"
             self._attr_native_unit_of_measurement = "g/m³"
             self._attr_icon = "mdi:water-opacity"
 
-        self._attr_translation_key = self._attr_unique_id
+        self._attr_translation_key = f"external_{sensor_type}"
         self._attr_suggested_object_id = f"comfort_external_{sensor_type}"
         self.entity_id = f"sensor.comfort_external_{sensor_type}"
 

@@ -6,7 +6,7 @@ This document outlines recommended tasks and future improvements for the **Comfo
 
 ## 🔴 High Priority (Core Usability & Reliability)
 
-- [ ] **1. UI Configuration Flow (`config_flow.py`)**
+- [x] **1. UI Configuration Flow (`config_flow.py`)**
   - **Description**: Implement a standard Home Assistant `config_flow` allowing users to set up and configure the integration (selecting/filtering areas, configuring thresholds, and linking weather/external sensors) directly through the UI (Settings -> Devices & Services) instead of relying solely on `configuration.yaml`.
   - **Impact**: Dramatically improves user onboarding and accessibility.
 
@@ -21,7 +21,7 @@ This document outlines recommended tasks and future improvements for the **Comfo
 
 ## 🟡 Medium Priority (Advanced Features & Diagnostics)
 
-- [ ] **3. Options Flow (`config_flow.py`)**
+- [x] **3. Options Flow (`config_flow.py`)**
   - **Description**: Implement an options flow handler allowing users to modify temperature/humidity thresholds, toggle specific areas, or change external sensors dynamically after initial setup.
   - **Impact**: Eliminates the need to restart Home Assistant or manually edit configuration files when tuning comfort parameters.
 
