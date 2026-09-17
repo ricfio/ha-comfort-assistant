@@ -1,0 +1,451 @@
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass, field
+from typing import Any
+
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+
+from .const import (
+    CONF_EXTERNAL,
+    CONF_EXTERNAL_WEATHER_ENTITY,
+    CONF_THRESHOLDS,
+)
+from .helpers import async_get_target_areas, validate_external_sensors
+from .psychrometrics import (
+    calculate_absolute_humidity,
+    calculate_dew_point,
+)
+from .engine import (
+    evaluate_temperature_status,
+    evaluate_humidity_status,
+    evaluate_mold_risk,
+    evaluate_ventilation_advice,
+)
+
+_LOGGER = logging.getLogger(__name__)
+
+
+@dataclass
+class AreaComfortData:
+    area_id: str
+    area_name: str
+    area_slug: str
+    temperature_entity_id: str | None = None
+    humidity_entity_id: str | None = None
+    temperature: float | None = None
+    humidity: float | None = None
+    temperature_delta: float | None = None
+    temperature_status: str = "unknown"
+    humidity_status: str = "unknown"
+    humidity_absolute: float | None = None
+    humidity_absolute_delta: float | None = None
+    dew_point: float | None = None
+    ventilation_advice: str = "unknown"
+    mold_risk: str = "low"
+    status: str = "OK"
+    actions_list: list[str] = field(default_factory=lambda: ["OK"])
+    message: str = "Tutto OK nella norma"
+    icon: str = "mdi:check-circle"
+    alerts: dict[str, Any] = field(
+        default_factory=lambda: {
+            "count": 0,
+            "mold_risk": False,
+            "temperature_high": False,
+            "temperature_low": False,
+            "humidity_high": False,
+            "humidity_low": False,
+        }
+    )
+    actions: dict[str, Any] = field(
+        default_factory=lambda: {
+            "count": 0,
+            "cooling": False,
+            "heating": False,
+            "open_windows": False,
+            "close_windows": False,
+            "dehumidification": False,
+            "message": "Tutto OK nella norma",
+        }
+    )
+
+
+class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortData]]):
+    """Centralized coordinator for comfort calculations across all areas."""
+
+    def __init__(self, hass: HomeAssistant, config: dict) -> None:
+        super().__init__(
+            hass,
+            _LOGGER,
+            name="comfort",
+            update_interval=None,
+        )
+        self.config = config
+        ext_conf = config.get(CONF_EXTERNAL, {})
+        self._ext_temp_sensor, self._ext_hum_sensor = validate_external_sensors(
+            ext_conf
+        )
+        self._weather_entity = ext_conf.get(
+            CONF_EXTERNAL_WEATHER_ENTITY, "weather.forecast_home"
+        )
+        self._thresholds = config.get(CONF_THRESHOLDS, {})
+        self._unsub_trackers: list = []
+        self._areas_data: dict[str, AreaComfortData] = {}
+
+    async def async_setup(self) -> None:
+        """Initialize areas and set up state change listeners."""
+        await self._async_update_areas()
+        self._setup_listeners()
+        await self._async_update_data()
+
+    async def _async_update_areas(self) -> None:
+        """Populate target areas from Area Registry."""
+        internal_conf = self.config.get("internal", {})
+        area_names = internal_conf.get("areas")
+        target_areas = async_get_target_areas(self.hass, area_names)
+
+        self._areas_data = {}
+        for area in target_areas:
+            area_slug = (
+                ar.slugify(area.name)
+                if hasattr(ar, "slugify")
+                else area.name.lower().replace(" ", "_")
+            )
+            # Use homeassistant.util.slugify if available
+            from homeassistant.util import slugify
+
+            area_slug = slugify(area.name)
+
+            self._areas_data[area.id] = AreaComfortData(
+                area_id=area.id,
+                area_name=area.name,
+                area_slug=area_slug,
+                temperature_entity_id=area.temperature_entity_id,
+                humidity_entity_id=area.humidity_entity_id,
+            )
+
+    def _setup_listeners(self) -> None:
+        """Set up state change listeners for external and internal sensors."""
+        if self._unsub_trackers:
+            for unsub in self._unsub_trackers:
+                unsub()
+            self._unsub_trackers = []
+
+        entities_to_track = []
+        if self._ext_temp_sensor:
+            entities_to_track.append(self._ext_temp_sensor)
+        if self._ext_hum_sensor:
+            entities_to_track.append(self._ext_hum_sensor)
+        if self._weather_entity:
+            entities_to_track.append(self._weather_entity)
+
+        for area_data in self._areas_data.values():
+            if area_data.temperature_entity_id:
+                entities_to_track.append(area_data.temperature_entity_id)
+            if area_data.humidity_entity_id:
+                entities_to_track.append(area_data.humidity_entity_id)
+
+        if entities_to_track:
+            self._unsub_trackers.append(
+                async_track_state_change_event(
+                    self.hass, entities_to_track, self._handle_state_change
+                )
+            )
+
+    @callback
+    def _handle_state_change(self, event) -> None:
+        """Handle state changes and trigger data refresh."""
+        self.hass.async_create_task(self._async_update_data())
+
+    def _get_external_values(self) -> tuple[float | None, float | None]:
+        """Get external temperature and humidity."""
+        ext_temp = None
+        ext_hum = None
+
+        if self._ext_temp_sensor:
+            state = self.hass.states.get(self._ext_temp_sensor)
+            if state and state.state not in ("unknown", "unavailable"):
+                try:
+                    ext_temp = float(state.state)
+                except (ValueError, TypeError):
+                    pass
+
+        if self._ext_hum_sensor:
+            state = self.hass.states.get(self._ext_hum_sensor)
+            if state and state.state not in ("unknown", "unavailable"):
+                try:
+                    ext_hum = float(state.state)
+                except (ValueError, TypeError):
+                    pass
+
+        if ext_temp is None or ext_hum is None:
+            weather_state = self.hass.states.get(self._weather_entity)
+            if weather_state and weather_state.state not in ("unknown", "unavailable"):
+                try:
+                    if ext_temp is None:
+                        ext_temp = float(weather_state.attributes.get("temperature"))
+                    if ext_hum is None:
+                        ext_hum = float(weather_state.attributes.get("humidity"))
+                except (ValueError, TypeError, AttributeError):
+                    pass
+
+        return ext_temp, ext_hum
+
+    async def _async_update_data(self) -> dict[str, AreaComfortData]:
+        """Calculate comfort data for all areas."""
+        ext_temp, ext_hum = self._get_external_values()
+        ext_abs_hum = (
+            calculate_absolute_humidity(ext_temp, ext_hum)
+            if (ext_temp is not None and ext_hum is not None)
+            else None
+        )
+
+        temp_conf = self._thresholds.get("temperature", {})
+        hum_conf = self._thresholds.get("humidity", {})
+        vent_conf = self._thresholds.get("ventilation", {})
+
+        min_comp_temp = temp_conf.get("min_comfortable", 18.0)
+        max_comp_temp = temp_conf.get("max_comfortable", 26.0)
+        min_crit_temp = temp_conf.get("min_critical", 16.0)
+        max_crit_temp = temp_conf.get("max_critical", 28.0)
+
+        min_comp_hum = hum_conf.get("min_comfortable", 40.0)
+        max_comp_hum = hum_conf.get("max_comfortable", 60.0)
+        mold_med = hum_conf.get("mold_medium", 70.0)
+        mold_hi = hum_conf.get("mold_high", 75.0)
+        vent_tol = vent_conf.get("tolerance", 1.5)
+        vent_min_hum = vent_conf.get("min_humidity", 60.0)
+
+        for area_data in self._areas_data.values():
+            temp = None
+            if area_data.temperature_entity_id:
+                state = self.hass.states.get(area_data.temperature_entity_id)
+                if state and state.state not in ("unknown", "unavailable"):
+                    try:
+                        temp = float(state.state)
+                    except (ValueError, TypeError):
+                        pass
+
+            humidity = None
+            if area_data.humidity_entity_id:
+                state = self.hass.states.get(area_data.humidity_entity_id)
+                if state and state.state not in ("unknown", "unavailable"):
+                    try:
+                        humidity = float(state.state)
+                    except (ValueError, TypeError):
+                        pass
+
+            area_data.temperature = temp
+            area_data.humidity = humidity
+
+            # Temperature delta vs external
+            if temp is not None and ext_temp is not None:
+                area_data.temperature_delta = round(temp - ext_temp, 2)
+            else:
+                area_data.temperature_delta = None
+
+            # Temperature status
+            if temp is not None:
+                area_data.temperature_status = evaluate_temperature_status(
+                    temp, min_comp_temp, max_comp_temp
+                )
+            else:
+                area_data.temperature_status = "unknown"
+
+            # Humidity status
+            if humidity is not None:
+                area_data.humidity_status = evaluate_humidity_status(
+                    humidity, min_comp_hum, max_comp_hum
+                )
+            else:
+                area_data.humidity_status = "unknown"
+
+            # Absolute humidity & dew point
+            abs_hum = None
+            if temp is not None and humidity is not None:
+                abs_hum = calculate_absolute_humidity(temp, humidity)
+                area_data.humidity_absolute = abs_hum
+                area_data.dew_point = calculate_dew_point(temp, humidity)
+            else:
+                area_data.humidity_absolute = None
+                area_data.dew_point = None
+
+            # Absolute humidity delta vs external
+            if abs_hum is not None and ext_abs_hum is not None:
+                area_data.humidity_absolute_delta = round(abs_hum - ext_abs_hum, 2)
+            else:
+                area_data.humidity_absolute_delta = None
+
+            # Ventilation advice evaluation
+            vent_advice = (
+                evaluate_ventilation_advice(temp, humidity, ext_temp, ext_hum, vent_tol)
+                if (temp is not None and humidity is not None)
+                else "unknown"
+            )
+            area_data.ventilation_advice = vent_advice
+
+            # Alerts evaluation
+            mold_risk_val = (
+                evaluate_mold_risk(humidity, mold_med, mold_hi)
+                if humidity is not None
+                else "low"
+            )
+            area_data.mold_risk = mold_risk_val
+            mold_risk_bool = mold_risk_val in ("medium", "high")
+            temp_too_hot = temp is not None and temp > max_crit_temp
+            temp_too_cold = temp is not None and temp < min_crit_temp
+            hum_too_high = humidity is not None and humidity > max_comp_hum
+            hum_too_low = humidity is not None and humidity < min_comp_hum
+
+            alerts_list = []
+            if mold_risk_bool:
+                alerts_list.append("Rischio muffa")
+            if temp_too_hot:
+                alerts_list.append("Temperatura troppo alta")
+            if temp_too_cold:
+                alerts_list.append("Temperatura troppo bassa")
+            if hum_too_high:
+                alerts_list.append("Umidità troppo alta")
+            if hum_too_low:
+                alerts_list.append("Umidità troppo bassa")
+
+            alerts_count = len(alerts_list)
+            alerts_message = ", ".join(alerts_list) if alerts_list else "Nessun allarme"
+
+            area_data.alerts = {
+                "count": alerts_count,
+                "mold_risk": mold_risk_bool,
+                "temperature_high": temp_too_hot,
+                "temperature_low": temp_too_cold,
+                "humidity_high": hum_too_high,
+                "humidity_low": hum_too_low,
+                "message": alerts_message,
+            }
+
+            # Actions evaluation (independent booleans)
+            heating = temp is not None and temp < min_comp_temp
+            cooling = temp is not None and temp > max_comp_temp
+            dehumidification = (
+                humidity is not None and humidity > max_comp_hum
+            ) or mold_risk_bool
+
+            open_windows = False
+            close_windows = False
+            if abs_hum is not None and ext_abs_hum is not None and humidity is not None:
+                if abs_hum > (ext_abs_hum + vent_tol) and humidity > vent_min_hum:
+                    open_windows = True
+                elif ext_abs_hum > (abs_hum + vent_tol):
+                    close_windows = True
+
+            action_list = []
+            if heating:
+                action_list.append("Riscaldare")
+            if cooling:
+                action_list.append("Raffrescare")
+            if dehumidification:
+                action_list.append("Deumidificare")
+            if open_windows:
+                action_list.append("Aprire le finestre")
+            if close_windows:
+                action_list.append("Chiudere le finestre")
+
+            actions_count = len(action_list)
+
+            area_data.actions = {
+                "count": actions_count,
+                "cooling": cooling,
+                "heating": heating,
+                "open_windows": open_windows,
+                "close_windows": close_windows,
+                "dehumidification": dehumidification,
+            }
+
+            # Overall Status Evaluation (Priority-based single status container)
+            action_priority = {
+                "Verificare": 0,
+                "Deumidificare": 1,
+                "Riscaldare": 2,
+                "Raffrescare": 3,
+                "Ventilare": 4,
+                "OK": 5,
+            }
+
+            has_temp = bool(area_data.temperature_entity_id)
+            has_hum = bool(area_data.humidity_entity_id)
+            has_unknown = False
+            if has_temp and temp is None:
+                has_unknown = True
+            if has_hum and humidity is None:
+                has_unknown = True
+
+            status_actions = []
+            if area_data.temperature_status == "cold":
+                status_actions.append("Riscaldare")
+            elif area_data.temperature_status == "hot":
+                status_actions.append("Raffrescare")
+
+            if (
+                mold_risk_val in ("medium", "high")
+                or area_data.humidity_status == "humid"
+            ):
+                status_actions.append("Deumidificare")
+
+            if vent_advice == "ventilate":
+                status_actions.append("Ventilare")
+
+            if not status_actions:
+                status_actions.append("OK")
+
+            if has_unknown:
+                primary = "Verificare"
+                actions_list_status = ["Verificare"]
+            else:
+                valid_actions = [
+                    act
+                    for act in [
+                        "Deumidificare",
+                        "Riscaldare",
+                        "Raffrescare",
+                        "Ventilare",
+                        "OK",
+                    ]
+                    if act in status_actions
+                ]
+                if not valid_actions:
+                    primary = "OK"
+                    actions_list_status = ["OK"]
+                else:
+                    valid_actions.sort(key=lambda a: action_priority.get(a, 99))
+                    primary = valid_actions[0]
+                    actions_list_status = valid_actions
+
+            if primary == "OK":
+                status_message = "Tutto OK nella norma"
+                status_icon = "mdi:check-circle"
+            elif primary == "Verificare":
+                status_message = "Verificare sensori o dati mancanti"
+                status_icon = "mdi:alert-circle"
+            else:
+                status_message = f"Azione consigliata: {primary}"
+                if primary == "Riscaldare":
+                    status_icon = "mdi:fire"
+                elif primary == "Raffrescare":
+                    status_icon = "mdi:snowflake"
+                elif primary == "Deumidificare":
+                    status_icon = "mdi:water-percent"
+                elif primary == "Ventilare":
+                    status_icon = "mdi:window-open"
+                else:
+                    status_icon = "mdi:home-assistant"
+
+            area_data.status = primary
+            area_data.actions_list = actions_list_status
+            area_data.message = status_message
+            area_data.icon = status_icon
+
+        self.data = self._areas_data
+        self.async_set_updated_data(self.data)
+        return self.data

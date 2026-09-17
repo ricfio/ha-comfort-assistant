@@ -1,0 +1,56 @@
+{
+  "entity": {
+    "sensor": {
+      "temperature": {
+        "name": "Temperature"
+      },
+      "relative_humidity": {
+        "name": "Relative Humidity"
+      },
+      "absolute_humidity": {
+        "name": "Absolute Humidity"
+      },
+      "dew_point": {
+        "name": "Dew Point"
+      },
+      "alerts": {
+        "name": "Alerts"
+      },
+      "actions": {
+        "name": "Actions"
+      },
+      "external_temperature": {
+        "name": "External Temperature"
+      },
+      "external_relative_humidity": {
+        "name": "External Relative Humidity"
+      },
+      "external_absolute_humidity": {
+        "name": "External Absolute Humidity"
+      },
+      "home_temperature": {
+        "name": "Home Temperature"
+      },
+      "home_relative_humidity": {
+        "name": "Home Relative Humidity"
+      },
+      "home_absolute_humidity": {
+        "name": "Home Absolute Humidity"
+      },
+      "home_dew_point": {
+        "name": "Home Dew Point"
+      },
+      "home_status": {
+        "name": "Home Comfort",
+        "state": {
+          "OK": "OK",
+          "Riscaldare": "Heat",
+          "Raffrescare": "Cool",
+          "Deumidificare": "Dehumidify",
+          "Ventilare": "Ventilate",
+          "Verificare": "Verify"
+        }
+      }
+    }
+  }
+}

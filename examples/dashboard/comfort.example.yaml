@@ -1,0 +1,391 @@
+type: sections
+max_columns: 3
+title: Comfort
+path: comfort
+icon: mdi:home-heart
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: 🏠 Sintesi Comfort
+        heading_style: title
+      - type: entity
+        entity: sensor.comfort_home_status
+        name: Stato Comfort
+        icon: mdi:home-heart
+  - type: grid
+    cards:
+      - type: heading
+        heading: 🌤️ Condizioni esterne
+        heading_style: title
+      - type: entities
+        entities:
+          - entity: sensor.comfort_external_temperature
+            name: Temperatura
+            icon: mdi:thermometer
+          - type: section
+            label: Umidità
+          - entity: sensor.comfort_external_relative_humidity
+            name: Umidità relativa
+            icon: mdi:water-percent
+          - entity: sensor.comfort_external_absolute_humidity
+            name: Umidità assoluta
+            icon: mdi:water-opacity
+        show_header_toggle: false
+  - type: grid
+    cards:
+      - type: heading
+        heading: 🏠 Condizioni casa
+        heading_style: title
+      - type: entities
+        show_header_toggle: false
+        entities:
+          - entity: sensor.comfort_home_temperature
+            name: Temperatura
+          - type: section
+            label: Umidità
+          - entity: sensor.comfort_home_relative_humidity
+            name: Umidità relativa
+          - entity: sensor.comfort_home_absolute_humidity
+            name: Umidità assoluta
+  - type: grid
+    cards:
+      - type: heading
+        heading: 💡 Azioni
+        heading_style: title
+      - type: markdown
+        content: |
+          {% set ns = namespace(actions=[]) %}
+
+          {% set labels = {
+            'cooling': 'Raffrescare',
+            'heating': 'Riscaldare',
+            'dehumidify_or_heat': 'Deumidificare / Riscaldare',
+            'ventilate': 'Ventilare',
+            'monitor': 'Monitorare',
+            'climate_action': 'Climatizzare',
+            'none': 'Nessuna azione'
+          } %}
+
+          {% set home_action = states('sensor.comfort_home_status') %}
+
+          {% if home_action not in ['none', 'unknown', 'unavailable'] %}
+            {% set action = labels.get(home_action, home_action) %}
+            {% set ns.actions = ns.actions + ['🏠 **Casa:** ' ~ action] %}
+          {% endif %}
+
+          {% for s in states.sensor
+             if s.entity_id.startswith('sensor.comfort_')
+             and s.entity_id.endswith('_suggested_action')
+             and s.state not in ['none', 'unknown', 'unavailable'] %}
+
+            {% set room = s.entity_id
+              | replace('sensor.comfort_', '')
+              | replace('_suggested_action', '')
+              | replace('_', ' ')
+              | title %}
+
+            {% set action = labels.get(s.state, s.state) %}
+            {% set ns.actions = ns.actions + ['💡 **' ~ room ~ ':** ' ~ action] %}
+          {% endfor %}
+
+          {% if ns.actions | length == 0 %}
+            ✅ **Nessuna azione suggerita**
+          {% else %}
+            {{ ns.actions | join('\n\n') }}
+          {% endif %}
+  - type: grid
+    cards: []
+    column_span: 3
+  - type: grid
+    cards:
+      - type: heading
+        heading: ⚠️ Avvisi
+        heading_style: title
+      - type: conditional
+        conditions:
+          - entity: sensor.comfort_home_alert
+            state_not: ok
+        card:
+          type: entity
+          entity: sensor.comfort_home_alert
+          name: Alert casa
+          icon: mdi:home-alert
+      - type: conditional
+        conditions:
+          - entity: sensor.comfort_studio_temperature_status
+            state_not: comfortable
+        card:
+          type: entity
+          entity: sensor.comfort_studio_temperature_status
+          name: Temperatura Studio
+          icon: mdi:thermometer-alert
+      - type: conditional
+        conditions:
+          - entity: sensor.comfort_studio_humidity_status
+            state_not: comfortable
+        card:
+          type: entity
+          entity: sensor.comfort_studio_humidity_status
+          name: Umidità Studio
+          icon: mdi:water-alert
+      - type: conditional
+        conditions:
+          - entity: sensor.comfort_studio_mold_risk
+            state_not: low
+        card:
+          type: entity
+          entity: sensor.comfort_studio_mold_risk
+          name: Rischio muffa Studio
+          icon: mdi:water-alert
+  - type: grid
+    cards:
+      - type: heading
+        heading: ⚠️ Avvisi
+        heading_style: title
+      - type: entities
+        show_header_toggle: false
+        entities:
+          - entity: sensor.comfort_status
+            name: Stato Comfort
+  - type: grid
+    cards:
+      - type: heading
+        heading: ⚠️ Avvisi
+        heading_style: title
+      - type: markdown
+        content: |
+          {% set ns = namespace(alerts=[]) %}
+          {% set labels = {
+            'too_cold': 'Troppo freddo',
+            'cold': 'Freddo',
+            'hot': 'Caldo',
+            'too_hot': 'Troppo caldo',
+            'too_dry': 'Troppo secco',
+            'dry': 'Secco',
+            'humid': 'Umido',
+            'too_humid': 'Troppo umido',
+            'low': 'Basso',
+            'medium': 'Medio',
+            'high': 'Alto',
+            'very_high': 'Molto alto',
+            'extreme_temp': 'Temperatura estrema',
+          } %}
+          {% set home_alert = states('sensor.comfort_home_alert') %}
+          {% if home_alert not in ['ok', 'unknown', 'unavailable'] %}
+            {% set alert = labels.get(home_alert, home_alert) %}
+            {% set ns.alerts = ns.alerts + ['🏠 **Casa:** ' ~ alert] %}
+          {% endif %}
+          {% for s in states.sensor
+             if s.entity_id.startswith('sensor.comfort_')
+             and s.entity_id.endswith('_temperature_status')
+             and s.state not in ['comfortable', 'unknown', 'unavailable'] %}
+
+            {% set room = s.entity_id
+              | replace('sensor.comfort_', '')
+              | replace('_temperature_status', '')
+              | replace('_', ' ')
+              | title %}
+
+            {% set alert = labels.get(s.state, s.state) %}
+            {% set ns.alerts = ns.alerts + ['🌡️ **' ~ room ~ ':** ' ~ alert] %}
+          {% endfor %}
+          {% for s in states.sensor
+             if s.entity_id.startswith('sensor.comfort_')
+             and s.entity_id.endswith('_humidity_status')
+             and s.state not in ['comfortable', 'unknown', 'unavailable'] %}
+
+            {% set room = s.entity_id
+              | replace('sensor.comfort_', '')
+              | replace('_humidity_status', '')
+              | replace('_', ' ')
+              | title %}
+
+            {% set alert = labels.get(s.state, s.state) %}
+            {% set ns.alerts = ns.alerts + ['💧 **' ~ room ~ ':** ' ~ alert] %}
+          {% endfor %}
+          {% for s in states.sensor
+             if s.entity_id.startswith('sensor.comfort_')
+             and s.entity_id.endswith('_mold_risk')
+             and s.state not in ['low', 'unknown', 'unavailable'] %}
+
+            {% set room = s.entity_id
+              | replace('sensor.comfort_', '')
+              | replace('_mold_risk', '')
+              | replace('_', ' ')
+              | title %}
+
+            {% set risk = labels.get(s.state, s.state) %}
+            {% set ns.alerts = ns.alerts + ['⚠️ **' ~ room ~ ':** Rischio muffa — ' ~ risk] %}
+          {% endfor %}
+          {% if ns.alerts | length == 0 %}
+            ✅ **Nessun avviso**
+          {% else %}
+            {{ ns.alerts | join('\n\n') }}
+          {% endif %}
+  - type: grid
+    cards:
+      - type: heading
+        heading: 🏠 Stanze
+        heading_style: title
+        grid_options:
+          columns: full
+    column_span: 4
+  - type: grid
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: heading
+            heading: Cucina
+            heading_style: subtitle
+          - alert_classes: []
+            sensor_classes: []
+            display_type: picture
+            type: area
+            area: cucina
+            features_position: bottom
+            vertical: false
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: tile
+                entity: sensor.comfort_cucina_temperature
+                name: Temperatura
+                features_position: bottom
+              - type: tile
+                entity: sensor.comfort_cucina_humidity
+                name: Umidità
+                features_position: bottom
+              - type: tile
+                entity: sensor.comfort_cucina_dew_point
+                name: Punto di rugiada
+                features_position: bottom
+              - type: tile
+                entity: sensor.comfort_cucina_absolute_humidity
+                name: Umidità assoluta
+                features_position: bottom
+          - type: glance
+            columns: 4
+            entities:
+              - entity: sensor.comfort_cucina_temperature_status
+                name: Temperatura
+              - entity: sensor.comfort_cucina_humidity_status
+                name: Umidità
+              - entity: sensor.comfort_cucina_ventilation_advice
+                name: Ventilazione
+              - entity: sensor.comfort_cucina_mold_risk
+                name: Muffa
+          - type: tile
+            entity: sensor.comfort_cucina_suggested_action
+            name: Azione suggerita
+  - type: grid
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: heading
+            heading: Soggiorno
+            heading_style: subtitle
+          - alert_classes: []
+            sensor_classes: []
+            display_type: picture
+            type: area
+            area: soggiorno
+            features_position: bottom
+            vertical: false
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: tile
+                entity: sensor.comfort_soggiorno_temperature
+                name: Temperatura
+                features_position: bottom
+              - type: tile
+                entity: sensor.comfort_soggiorno_humidity
+                name: Umidità
+                features_position: bottom
+              - type: tile
+                entity: sensor.comfort_soggiorno_dew_point
+                name: Punto di rugiada
+                features_position: bottom
+              - type: tile
+                entity: sensor.comfort_soggiorno_absolute_humidity
+                name: Umidità assoluta
+                features_position: bottom
+          - type: glance
+            columns: 4
+            entities:
+              - entity: sensor.comfort_soggiorno_temperature_status
+                name: Temperatura
+              - entity: sensor.comfort_soggiorno_humidity_status
+                name: Umidità
+              - entity: sensor.comfort_soggiorno_ventilation_advice
+                name: Ventilazione
+              - entity: sensor.comfort_soggiorno_mold_risk
+                name: Muffa
+          - type: tile
+            entity: sensor.comfort_soggiorno_suggested_action
+            name: Azione suggerita
+  - type: grid
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: heading
+            heading: Studio
+            heading_style: subtitle
+          - alert_classes: []
+            sensor_classes: []
+            display_type: picture
+            type: area
+            area: studio
+            features_position: bottom
+            vertical: false
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: tile
+                entity: sensor.comfort_studio_temperature
+                name: Temperatura
+                features_position: bottom
+              - type: tile
+                entity: sensor.comfort_studio_humidity
+                name: Umidità
+                features_position: bottom
+              - type: tile
+                entity: sensor.comfort_studio_dew_point
+                name: Punto di rugiada
+                features_position: bottom
+              - type: tile
+                entity: sensor.comfort_studio_absolute_humidity
+                name: Umidità assoluta
+                features_position: bottom
+          - type: glance
+            columns: 4
+            entities:
+              - entity: sensor.comfort_studio_temperature_status
+                name: Temperatura
+              - entity: sensor.comfort_studio_humidity_status
+                name: Umidità
+              - entity: sensor.comfort_studio_ventilation_advice
+                name: Ventilazione
+              - entity: sensor.comfort_studio_mold_risk
+                name: Muffa
+          - type: tile
+            entity: sensor.comfort_studio_suggested_action
+            name: Azione suggerita
+header:
+  card:
+    type: markdown
+    text_only: true
+    content: '# Comfort domestico'
+cards: []
+show_icon_and_title: true
+badges:
+  - type: entity
+    show_name: true
+    show_state: true
+    show_icon: true
+    entity: sensor.comfort_status
+    name: Stato Comfort

@@ -1,0 +1,68 @@
+// For format details, see https://aka.ms/devcontainer.json. For config options, see the README at:
+// https://github.com/microsoft/vscode-dev-containers/tree/v0.224.3/containers/python-3
+{
+  "name": "Python 3",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": "..",
+    "args": {
+      // Update 'VARIANT' to pick a Python version: 3, 3.10, 3.9, 3.8, 3.7, 3.6
+      // Append -bullseye or -buster to pin to an OS version.
+      // Use -bullseye variants on local on arm64/Apple Silicon.
+      "VARIANT": "3.12-bullseye",
+      // Options
+      "NODE_VERSION": "lts/*"
+    }
+  },
+
+  "mounts": [
+    // SSH keys
+    "source=${localEnv:HOME}/.ssh,target=/home/vscode/.ssh,type=bind,consistency=cached",
+    // Home Assistant (production)
+    "source=/homeassistant/config/custom_components/comfort,target=/homeassistant/config/custom_components/comfort,type=bind,consistency=cached"
+  ],
+
+  // Set *default* container specific settings.json values on container create.
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "claudeCode.environmentVariables": [
+          { "name": "ANTHROPIC_BASE_URL", "value": "http://host.docker.internal:8082" },
+          { "name": "ANTHROPIC_AUTH_TOKEN", "value": "freecc" },
+          { "name": "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY", "value": "1" }
+        ]
+      },
+      // Add the IDs of extensions you want installed when the container is created.
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "ms-azuretools.vscode-docker",
+        "github.vscode-github-actions",
+        "mhutchie.git-graph",
+        "Anthropic.claude-code"
+      ]
+    }
+  },
+
+  // Use 'forwardPorts' to make a list of ports inside the container available locally.
+  // "forwardPorts": [],
+
+  // Use 'postCreateCommand' to run commands after the container is created.
+  // "postCreateCommand": "pip3 install --user -r requirements.txt",
+  // "postCreateCommand": "poetry update && poetry run pre-commit install",
+  "postCreateCommand": "npm install -g @anthropic-ai/claude-code",
+  // Comment out to connect as root instead. More info: https://aka.ms/vscode-remote/containers/non-root.
+  // "runArgs": ["--user", "1000:1000"],
+  "runArgs": [
+    // "-e",
+    // "GIT_EDITOR=code --wait",
+    // "--security-opt",
+    // "label=disable",
+    "--add-host=host.docker.internal:host-gateway"
+  ],
+  "containerUser": "vscode",
+  "updateRemoteUserUID": true,
+  "containerEnv": {
+    "HOME": "/home/vscode"
+  }
+}

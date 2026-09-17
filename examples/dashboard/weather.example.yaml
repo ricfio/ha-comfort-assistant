@@ -1,0 +1,152 @@
+type: sections
+max_columns: 3
+title: Meteo
+path: meteo
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: 🌤️ Condizioni meteo
+        heading_style: subtitle
+        icon: ''
+        badges:
+          - type: entity
+            show_state: true
+            show_icon: true
+            entity: weather.forecast_home
+            state_content: last_updated
+      - show_current: true
+        show_forecast: false
+        type: weather-forecast
+        entity: weather.forecast_home
+        round_temperature: false
+        forecast_type: daily
+        name: ''
+      - type: heading
+        heading: Previsione per le prossime ore
+        heading_style: subtitle
+        icon: mdi:weather-cloudy-clock
+      - type: weather-forecast
+        entity: weather.forecast_home
+        name: Prossime ore
+        show_current: false
+        show_forecast: true
+        forecast_type: hourly
+        round_temperature: false
+      - type: heading
+        heading: Sole
+        heading_style: subtitle
+        icon: mdi:sun-clock-outline
+      - type: custom:horizon-card
+        entity: weather.forecast_home
+  - type: grid
+    cards:
+      - type: heading
+        heading: 🌡️ Condizioni esterne
+        heading_style: subtitle
+        icon: ''
+      - type: entities
+        entities:
+          - type: attribute
+            entity: weather.forecast_home
+            attribute: temperature
+            name: Temperatura
+            icon: mdi:thermometer
+          - type: attribute
+            entity: weather.forecast_home
+            attribute: cloud_coverage
+            name: Nuvolosità
+            icon: mdi:cloud-percent
+          - type: attribute
+            entity: weather.forecast_home
+            attribute: uv_index
+            name: Indice UV
+            icon: mdi:sun-wireless
+          - type: section
+            label: Umidità
+          - type: attribute
+            entity: weather.forecast_home
+            attribute: humidity
+            name: Umidità
+            icon: mdi:water-percent
+          - entity: sensor.weather_absolute_humidity
+            name: Umidità assoluta
+            icon: mdi:water-opacity
+          - type: section
+            label: Vento
+          - type: attribute
+            entity: weather.forecast_home
+            attribute: wind_bearing
+            name: Direzione del vento
+            icon: mdi:compass-outline
+          - type: attribute
+            entity: weather.forecast_home
+            attribute: wind_speed
+            name: Velocità del vento
+            icon: mdi:weather-windy
+          - type: section
+            label: Altri parametri
+          - type: attribute
+            entity: weather.forecast_home
+            attribute: pressure
+            name: Pressione atmosferica
+            icon: mdi:gauge
+          - type: attribute
+            entity: weather.forecast_home
+            attribute: dew_point
+            name: Punto di rugiada
+            icon: mdi:water-thermometer
+        show_header_toggle: false
+  - type: grid
+    cards:
+      - type: heading
+        heading: 🌤️ Previsione per i prossimi giorni
+        heading_style: subtitle
+        icon: ''
+      - type: custom:clock-weather-card
+        entity: weather.forecast_home
+      - type: weather-forecast
+        entity: weather.forecast_home
+        name: Previsioni giornaliere
+        show_current: false
+        show_forecast: true
+        forecast_type: daily
+        round_temperature: false
+      - type: tile
+        grid_options:
+          columns: full
+        entity: weather.forecast_home
+        name: Precipitazioni
+        icon: mdi:weather-hail
+        show_entity_picture: false
+        hide_state: true
+        vertical: false
+        features:
+          - type: precipitation-forecast
+            forecast_type: daily
+            precipitation_type: amount
+            days_to_show: 6
+            show_labels: true
+        features_position: bottom
+      - type: tile
+        grid_options:
+          columns: full
+        entity: weather.forecast_home
+        name: Temperatura
+        icon: mdi:thermometer
+        show_entity_picture: false
+        hide_state: true
+        vertical: false
+        features:
+          - type: temperature-forecast
+            forecast_type: daily
+            days_to_show: 6
+        features_position: bottom
+icon: mdi:weather-partly-cloudy
+cards: []
+header:
+  card:
+    type: markdown
+    content: '# Meteo'
+    text_only: true
+show_icon_and_title: true
