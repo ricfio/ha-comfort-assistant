@@ -19,12 +19,14 @@ class ComfortExternalSensor(SensorEntity):
         ext_temp_sensor: str | None = None,
         ext_hum_sensor: str | None = None,
         entry_id: str = "comfort",
+        entry_title: str = "Home",
     ) -> None:
         self.hass = hass
         self.sensor_type = sensor_type
         self._ext_temp_sensor = ext_temp_sensor
         self._ext_hum_sensor = ext_hum_sensor
         self._entry_id = entry_id
+        self._entry_title = entry_title
         self._unsub = None
 
         if sensor_type == "temperature":
@@ -51,10 +53,11 @@ class ComfortExternalSensor(SensorEntity):
         """Return device information for the main Comfort Assistant device."""
         return {
             "identifiers": {(DOMAIN, self._entry_id)},
-            "name": "Comfort Assistant",
+            "name": f"{self._entry_title} Comfort Assistant",
             "manufacturer": "Comfort Assistant",
             "model": "External Comfort Engine",
         }
+
 
     @property
     def native_value(self):

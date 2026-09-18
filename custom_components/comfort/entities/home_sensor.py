@@ -18,11 +18,13 @@ class ComfortHomeSensor(SensorEntity):
         area_slugs: list[str],
         home_sensor_type: str,
         entry_id: str = "comfort",
+        entry_title: str = "Home",
     ) -> None:
         self.hass = hass
         self._area_slugs = area_slugs
         self.home_sensor_type = home_sensor_type
         self._entry_id = entry_id
+        self._entry_title = entry_title
         self._unsub = None
         self._attr_unique_id = f"{entry_id}_home_{home_sensor_type}"
         self._attr_translation_key = f"home_{home_sensor_type}"
@@ -82,10 +84,11 @@ class ComfortHomeSensor(SensorEntity):
         """Return device information for the main Comfort Assistant device."""
         return {
             "identifiers": {(DOMAIN, self._entry_id)},
-            "name": "Comfort Assistant",
+            "name": f"{self._entry_title} Comfort Assistant",
             "manufacturer": "Comfort Assistant",
             "model": "Group Comfort Engine",
         }
+
 
     @property
     def extra_state_attributes(self):

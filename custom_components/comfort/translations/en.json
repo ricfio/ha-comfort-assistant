@@ -5,11 +5,17 @@
         "title": "Configure Comfort Assistant",
         "description": "Set up your weather entity, external sensors, and target areas.",
         "data": {
-          "title": "Integration Name",
-          "weather": "Weather Entity",
-          "temperature": "External Temperature Sensor (Optional)",
-          "humidity": "External Humidity Sensor (Optional)",
-          "areas": "Target Areas (leave empty for all areas)"
+          "name": "Grouping",
+          "weather": "Weather",
+          "temperature": "External Temperature",
+          "humidity": "External Humidity",
+          "areas": "Areas of the grouping"
+        },
+        "data_description": {
+          "weather": "Main weather entity (e.g. weather.forecast_home)",
+          "temperature": "External temperature (optional) for comparison with indoor temperatures",
+          "humidity": "External humidity (optional) for comparison with indoor humidities",
+          "areas": "Areas of the grouping (optional, leave empty for all areas)"
         }
       },
       "temperature_thresholds": {
@@ -51,11 +57,11 @@
         "title": "Configure Comfort Assistant Options",
         "description": "Modify your weather entity, external sensors, and target areas.",
         "data": {
-          "title": "Integration Name",
-          "weather": "Weather Entity",
-          "temperature": "External Temperature Sensor (Optional)",
-          "humidity": "External Humidity Sensor (Optional)",
-          "areas": "Target Areas (leave empty for all areas)",
+          "name": "Grouping",
+          "weather": "Weather",
+          "temperature": "External Temperature",
+          "humidity": "External Humidity",
+          "areas": "Areas of the grouping",
           "enable_override": "Enable threshold overrides for this room",
           "min_comfortable": "Min Comfortable Temperature (°C)",
           "max_comfortable": "Max Comfortable Temperature (°C)",
@@ -65,6 +71,12 @@
           "max_humidity_comfortable": "Max Comfortable Humidity (%)",
           "mold_medium": "Mold Risk Medium Threshold (%)",
           "mold_high": "Mold Risk High Threshold (%)"
+        },
+        "data_description": {
+          "weather": "Main weather entity (e.g. weather.forecast_home)",
+          "temperature": "External temperature (optional) for comparison with indoor temperatures",
+          "humidity": "External humidity (optional) for comparison with indoor humidities",
+          "areas": "Areas of the grouping (optional, leave empty for all areas)"
         }
       },
       "temperature_thresholds": {

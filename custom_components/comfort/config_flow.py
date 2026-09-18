@@ -44,7 +44,7 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if not weather_entity:
                 errors["base"] = "invalid_weather"
             else:
-                self._title = user_input.pop("title", "Home Comfort")
+                self._title = user_input.pop("name", "Home")
                 self._data = {
                     CONF_EXTERNAL: {
                         CONF_EXTERNAL_WEATHER_ENTITY: weather_entity,
@@ -64,7 +64,7 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         schema = vol.Schema(
             {
-                vol.Required("title", default="Home Comfort"): str,
+                vol.Required("name", default="Home"): str,
                 vol.Required(
                     CONF_EXTERNAL_WEATHER_ENTITY, default="weather.forecast_home"
                 ): selector.EntitySelector(
@@ -216,7 +216,7 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
             if not weather_entity:
                 errors["base"] = "invalid_weather"
             else:
-                self._title = user_input.pop("title", self.config_entry.title)
+                self._title = user_input.pop("name", self.config_entry.title)
                 self._data = dict(current_config)
                 self._data[CONF_EXTERNAL] = {
                     CONF_EXTERNAL_WEATHER_ENTITY: weather_entity,
@@ -243,7 +243,7 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
 
         schema = vol.Schema(
             {
-                vol.Required("title", default=self.config_entry.title): str,
+                vol.Required("name", default=self.config_entry.title): str,
                 vol.Required(
                     CONF_EXTERNAL_WEATHER_ENTITY,
                     default=current_external.get(

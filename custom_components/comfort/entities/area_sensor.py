@@ -41,9 +41,9 @@ class ComfortAreaBaseSensor(
         """Return device information for the room/area device."""
         return {
             "identifiers": {(DOMAIN, f"{self._entry_id}_{self._area_slug}")},
-            "name": self._area_name,
+            "name": f"{self._area_name} Comfort Assistant",
             "manufacturer": "Comfort Assistant",
-            "model": "Room Comfort Sensor",
+            "model": "Area Comfort Sensor",
             "via_device": (DOMAIN, self._entry_id),
             "suggested_area": self._area_name,
         }
