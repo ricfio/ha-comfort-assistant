@@ -129,14 +129,17 @@
       "actions": {
         "name": "Suggerimenti"
       },
-      "external_temperature": {
+      "outdoor_temperature": {
         "name": "Temperatura esterna"
       },
-      "external_relative_humidity": {
+      "outdoor_relative_humidity": {
         "name": "Umidità relativa esterna"
       },
-      "external_absolute_humidity": {
+      "outdoor_absolute_humidity": {
         "name": "Umidità assoluta esterna"
+      },
+      "outdoor_dew_point": {
+        "name": "Punto di rugiada esterno"
       },
       "home_temperature": {
         "name": "Temperatura casa"

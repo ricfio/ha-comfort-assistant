@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from homeassistant.components.sensor import SensorEntity
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
 
@@ -8,7 +9,7 @@ from ..const import DOMAIN
 from ..engine import evaluate_temperature_status, evaluate_humidity_status
 
 
-class ComfortHomeSensor(SensorEntity):
+class ComfortGroupSensor(SensorEntity):
     _attr_should_poll = False
     _attr_has_entity_name = True
 
@@ -39,6 +40,8 @@ class ComfortHomeSensor(SensorEntity):
                 if home_sensor_type == "temperature"
                 else "mdi:thermometer-water"
             )
+            if home_sensor_type == "dew_point":
+                self._attr_entity_category = EntityCategory.DIAGNOSTIC
         elif home_sensor_type in ("relative_humidity", "absolute_humidity"):
             if home_sensor_type == "relative_humidity":
                 self._attr_device_class = "humidity"
@@ -47,6 +50,7 @@ class ComfortHomeSensor(SensorEntity):
             else:
                 self._attr_native_unit_of_measurement = "g/m³"
                 self._attr_icon = "mdi:water-opacity"
+                self._attr_entity_category = EntityCategory.DIAGNOSTIC
 
     @property
     def native_value(self):
@@ -84,7 +88,7 @@ class ComfortHomeSensor(SensorEntity):
         """Return device information for the main Comfort Assistant device."""
         return {
             "identifiers": {(DOMAIN, self._entry_id)},
-            "name": f"{self._entry_title} Comfort Assistant",
+            "name": f"Group Sensors",
             "manufacturer": "Comfort Assistant",
             "model": "Group Comfort Engine",
         }
@@ -108,20 +112,20 @@ class ComfortHomeSensor(SensorEntity):
                     "hot": "#e74c3c",
                     "unknown": "#95a5a6",
                 }
-                ext_state = self.hass.states.get("sensor.comfort_external_temperature")
-                ext_temp = None
-                if ext_state and ext_state.state not in ("unknown", "unavailable"):
+                outdoor_state = self.hass.states.get("sensor.comfort_outdoor_temperature")
+                outdoor_temperature = None
+                if outdoor_state and outdoor_state.state not in ("unknown", "unavailable"):
                     try:
-                        ext_temp = float(ext_state.state)
+                        outdoor_temperature = float(outdoor_state.state)
                     except (ValueError, TypeError):
                         pass
                 return {
                     "status": status,
                     "color": color_map.get(status, "grey"),
                     "hex_color": hex_map.get(status, "#95a5a6"),
-                    "external_temperature": ext_temp,
-                    "temperature_delta_external": round(val - ext_temp, 2)
-                    if ext_temp is not None
+                    "outdoor_temperature": outdoor_temperature,
+                    "temperature_delta_outdoor": round(val - outdoor_temperature, 2)
+                    if outdoor_temperature is not None
                     else None,
                 }
         elif self.home_sensor_type == "relative_humidity":

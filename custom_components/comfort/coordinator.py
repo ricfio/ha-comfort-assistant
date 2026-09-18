@@ -10,13 +10,13 @@ from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import (
-    CONF_EXTERNAL,
-    CONF_EXTERNAL_WEATHER_ENTITY,
+    CONF_OUTDOOR,
+    CONF_OUTDOOR_WEATHER_ENTITY,
     CONF_THRESHOLDS,
     CONF_AREA_ID,
     CONF_OVERRIDES,
 )
-from .helpers import async_get_target_areas, validate_external_sensors
+from .helpers import async_get_target_areas, validate_outdoor_sensors
 from .psychrometrics import (
     calculate_absolute_humidity,
     calculate_dew_point,
@@ -86,12 +86,12 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
             update_interval=None,
         )
         self.config = config
-        ext_conf = config.get(CONF_EXTERNAL, {})
-        self._ext_temp_sensor, self._ext_hum_sensor = validate_external_sensors(
-            ext_conf
+        outdoor_conf = config.get(CONF_OUTDOOR, {})
+        self._outdoor_temperature_sensor, self._outdoor_humidity_sensor = validate_outdoor_sensors(
+            outdoor_conf
         )
-        self._weather_entity = ext_conf.get(
-            CONF_EXTERNAL_WEATHER_ENTITY, "weather.forecast_home"
+        self._weather_entity = outdoor_conf.get(
+            CONF_OUTDOOR_WEATHER_ENTITY, "weather.forecast_home"
         )
         self._thresholds = config.get(CONF_THRESHOLDS, {})
         self._unsub_trackers: list = []
@@ -148,10 +148,10 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
             self._unsub_trackers = []
 
         entities_to_track = []
-        if self._ext_temp_sensor:
-            entities_to_track.append(self._ext_temp_sensor)
-        if self._ext_hum_sensor:
-            entities_to_track.append(self._ext_hum_sensor)
+        if self._outdoor_temperature_sensor:
+            entities_to_track.append(self._outdoor_temperature_sensor)
+        if self._outdoor_humidity_sensor:
+            entities_to_track.append(self._outdoor_humidity_sensor)
         if self._weather_entity:
             entities_to_track.append(self._weather_entity)
 
@@ -173,46 +173,46 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
         """Handle state changes and trigger data refresh."""
         self.hass.async_create_task(self._async_update_data())
 
-    def _get_external_values(self) -> tuple[float | None, float | None]:
-        """Get external temperature and humidity."""
-        ext_temp = None
-        ext_hum = None
+    def _get_outdoor_values(self) -> tuple[float | None, float | None]:
+        """Get outdoor temperature and humidity."""
+        outdoor_temperature = None
+        outdoor_humidity = None
 
-        if self._ext_temp_sensor:
-            state = self.hass.states.get(self._ext_temp_sensor)
+        if self._outdoor_temperature_sensor:
+            state = self.hass.states.get(self._outdoor_temperature_sensor)
             if state and state.state not in ("unknown", "unavailable"):
                 try:
-                    ext_temp = float(state.state)
+                    outdoor_temperature = float(state.state)
                 except (ValueError, TypeError):
                     pass
 
-        if self._ext_hum_sensor:
-            state = self.hass.states.get(self._ext_hum_sensor)
+        if self._outdoor_humidity_sensor:
+            state = self.hass.states.get(self._outdoor_humidity_sensor)
             if state and state.state not in ("unknown", "unavailable"):
                 try:
-                    ext_hum = float(state.state)
+                    outdoor_humidity = float(state.state)
                 except (ValueError, TypeError):
                     pass
 
-        if ext_temp is None or ext_hum is None:
+        if outdoor_temperature is None or outdoor_humidity is None:
             weather_state = self.hass.states.get(self._weather_entity)
             if weather_state and weather_state.state not in ("unknown", "unavailable"):
                 try:
-                    if ext_temp is None:
-                        ext_temp = float(weather_state.attributes.get("temperature"))
-                    if ext_hum is None:
-                        ext_hum = float(weather_state.attributes.get("humidity"))
+                    if outdoor_temperature is None:
+                        outdoor_temperature = float(weather_state.attributes.get("temperature"))
+                    if outdoor_humidity is None:
+                        outdoor_humidity = float(weather_state.attributes.get("humidity"))
                 except (ValueError, TypeError, AttributeError):
                     pass
 
-        return ext_temp, ext_hum
+        return outdoor_temperature, outdoor_humidity
 
     async def _async_update_data(self) -> dict[str, AreaComfortData]:
         """Calculate comfort data for all areas."""
-        ext_temp, ext_hum = self._get_external_values()
-        ext_abs_hum = (
-            calculate_absolute_humidity(ext_temp, ext_hum)
-            if (ext_temp is not None and ext_hum is not None)
+        outdoor_temperature, outdoor_humidity = self._get_outdoor_values()
+        outdoor_absolute_humidity = (
+            calculate_absolute_humidity(outdoor_temperature, outdoor_humidity)
+            if (outdoor_temperature is not None and outdoor_humidity is not None)
             else None
         )
 
@@ -261,9 +261,9 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
             area_data.temperature = temp
             area_data.humidity = humidity
 
-            # Temperature delta vs external
-            if temp is not None and ext_temp is not None:
-                area_data.temperature_delta = round(temp - ext_temp, 2)
+            # Temperature delta vs outdoor
+            if temp is not None and outdoor_temperature is not None:
+                area_data.temperature_delta = round(temp - outdoor_temperature, 2)
             else:
                 area_data.temperature_delta = None
 
@@ -293,15 +293,15 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                 area_data.humidity_absolute = None
                 area_data.dew_point = None
 
-            # Absolute humidity delta vs external
-            if abs_hum is not None and ext_abs_hum is not None:
-                area_data.humidity_absolute_delta = round(abs_hum - ext_abs_hum, 2)
+            # Absolute humidity delta vs outdoor
+            if abs_hum is not None and outdoor_absolute_humidity is not None:
+                area_data.humidity_absolute_delta = round(abs_hum - outdoor_absolute_humidity, 2)
             else:
                 area_data.humidity_absolute_delta = None
 
             # Ventilation advice evaluation
             vent_advice = (
-                evaluate_ventilation_advice(temp, humidity, ext_temp, ext_hum, vent_tol)
+                evaluate_ventilation_advice(temp, humidity, outdoor_temperature, outdoor_humidity, vent_tol)
                 if (temp is not None and humidity is not None)
                 else "unknown"
             )
@@ -354,10 +354,10 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
 
             open_windows = False
             close_windows = False
-            if abs_hum is not None and ext_abs_hum is not None and humidity is not None:
-                if abs_hum > (ext_abs_hum + vent_tol) and humidity > vent_min_hum:
+            if abs_hum is not None and outdoor_absolute_humidity is not None and humidity is not None:
+                if abs_hum > (outdoor_absolute_humidity + vent_tol) and humidity > vent_min_hum:
                     open_windows = True
-                elif ext_abs_hum > (abs_hum + vent_tol):
+                elif outdoor_absolute_humidity > (abs_hum + vent_tol):
                     close_windows = True
 
             action_list = []

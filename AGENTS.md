@@ -19,8 +19,8 @@ This component dynamically generates room and home-level comfort sensors using H
 - [const.py](const.py): Shared constants, configuration keys, and defaults.
 - [entities/](entities/): Dedicated sub-package containing isolated sensor entity classes:
   - [entities/area_sensor.py](entities/area_sensor.py): Area-registry physical & derived metrics sensors (`ComfortAreaTemperatureSensor`, `ComfortAreaHumiditySensor`, `ComfortAreaAbsoluteHumiditySensor`, `ComfortAreaDewPointSensor`, `ComfortAreaAlertsSensor`, `ComfortAreaActionsSensor`).
-  - [entities/external_sensor.py](entities/external_sensor.py): Home external sensors (`ComfortExternalSensor` for external temperature, relative humidity, and absolute humidity).
-  - [entities/home_sensor.py](entities/home_sensor.py): Home-level aggregated average sensors (`ComfortHomeSensor`).
+  - [entities/outdoor_sensor.py](entities/outdoor_sensor.py): Home outdoor sensors (`ComfortOutdoorSensor` for outdoor temperature, relative humidity, and absolute humidity).
+  - [entities/group_sensor.py](entities/group_sensor.py): Group-level aggregated average sensors (`ComfortGroupSensor`).
   - [entities/home_status.py](entities/home_status.py): Home-level comfort status entity (`ComfortHomeStatusSensor` / `sensor.comfort_home_status`) acting as a rich state/attribute container with synthesized home actions, alerts, and room breakdowns.
 - [docs/decision_model.md](docs/decision_model.md): Detailed specification of the 5-tier room-level priority hierarchy for `suggested_action`.
 - [translations/](translations/) (`en.json`, `it.json`): Complete localization dictionaries for English and Italian.

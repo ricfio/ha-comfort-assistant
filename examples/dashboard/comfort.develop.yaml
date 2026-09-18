@@ -32,15 +32,15 @@ sections:
         heading_style: title
       - type: entities
         entities:
-          - entity: sensor.comfort_external_temperature
+          - entity: sensor.comfort_outdoor_temperature
             name: Temperatura
             icon: mdi:thermometer
           - type: section
             label: Umidità
-          - entity: sensor.comfort_external_relative_humidity
+          - entity: sensor.comfort_outdoor_relative_humidity
             name: Umidità relativa
             icon: mdi:water-percent
-          - entity: sensor.comfort_external_absolute_humidity
+          - entity: sensor.comfort_outdoor_absolute_humidity
             name: Umidità assoluta
             icon: mdi:water-opacity
         show_header_toggle: false
@@ -51,19 +51,19 @@ sections:
         heading_style: title
       - type: markdown
         content: >
-          {% set ext_t = states('sensor.comfort_external_temperature') |
+          {% set outdoor_t = states('sensor.comfort_outdoor_temperature') |
           float(none) %}
 
           {% set home_t = states('sensor.comfort_home_temperature') |
           float(none) %}
 
-          {% set ext_h = states('sensor.comfort_external_relative_humidity') |
+          {% set outdoor_h = states('sensor.comfort_outdoor_relative_humidity') |
           float(none) %}
 
           {% set home_h = states('sensor.comfort_home_relative_humidity') |
           float(none) %}
 
-          {% set ext_ah = states('sensor.comfort_external_absolute_humidity') |
+          {% set outdoor_ah = states('sensor.comfort_outdoor_absolute_humidity') |
           float(none) %}
 
           {% set home_ah = states('sensor.comfort_home_absolute_humidity') |
@@ -74,14 +74,14 @@ sections:
 
           |:--|--:|--:|--:|
 
-          | 🌡️ **Temperatura** | {{ ext_t | round(1) }} °C | {{ home_t |
-          round(1) }} °C | **{{ (home_t - ext_t) | round(1) }} °C** |
+          | 🌡️ **Temperatura** | {{ outdoor_t | round(1) }} °C | {{ home_t |
+          round(1) }} °C | **{{ (home_t - outdoor_t) | round(1) }} °C** |
 
-          | 💧 **Umidità relativa** | {{ ext_h | round(1) }} % | {{ home_h |
-          round(1) }} % | **{{ (home_h - ext_h) | round(1) }} %** |
+          | 💧 **Umidità relativa** | {{ outdoor_h | round(1) }} % | {{ home_h |
+          round(1) }} % | **{{ (home_h - outdoor_h) | round(1) }} %** |
 
-          | 💦 **Umidità assoluta** | {{ ext_ah | round(1) }} g/m³ | {{ home_ah
-          | round(1) }} g/m³ | **{{ (home_ah - ext_ah) | round(1) }} g/m³** |
+          | 💦 **Umidità assoluta** | {{ outdoor_ah | round(1) }} g/m³ | {{ home_ah
+          | round(1) }} g/m³ | **{{ (home_ah - outdoor_ah) | round(1) }} g/m³** |
   - type: grid
     cards: []
   - type: grid

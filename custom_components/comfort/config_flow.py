@@ -10,10 +10,10 @@ from homeassistant.helpers import selector
 
 from .const import (
     DOMAIN,
-    CONF_EXTERNAL,
-    CONF_EXTERNAL_WEATHER_ENTITY,
-    CONF_EXTERNAL_TEMPERATURE_SENSOR,
-    CONF_EXTERNAL_HUMIDITY_SENSOR,
+    CONF_OUTDOOR,
+    CONF_OUTDOOR_WEATHER_ENTITY,
+    CONF_OUTDOOR_TEMPERATURE_SENSOR,
+    CONF_OUTDOOR_HUMIDITY_SENSOR,
     CONF_INTERNAL,
     CONF_INTERNAL_AREAS,
     CONF_THRESHOLDS,
@@ -40,19 +40,19 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            weather_entity = user_input.get(CONF_EXTERNAL_WEATHER_ENTITY)
+            weather_entity = user_input.get(CONF_OUTDOOR_WEATHER_ENTITY)
             if not weather_entity:
                 errors["base"] = "invalid_weather"
             else:
                 self._title = user_input.pop("name", "Home")
                 self._data = {
-                    CONF_EXTERNAL: {
-                        CONF_EXTERNAL_WEATHER_ENTITY: weather_entity,
-                        CONF_EXTERNAL_TEMPERATURE_SENSOR: user_input.get(
-                            CONF_EXTERNAL_TEMPERATURE_SENSOR, ""
+                    CONF_OUTDOOR: {
+                        CONF_OUTDOOR_WEATHER_ENTITY: weather_entity,
+                        CONF_OUTDOOR_TEMPERATURE_SENSOR: user_input.get(
+                            CONF_OUTDOOR_TEMPERATURE_SENSOR, ""
                         ),
-                        CONF_EXTERNAL_HUMIDITY_SENSOR: user_input.get(
-                            CONF_EXTERNAL_HUMIDITY_SENSOR, ""
+                        CONF_OUTDOOR_HUMIDITY_SENSOR: user_input.get(
+                            CONF_OUTDOOR_HUMIDITY_SENSOR, ""
                         ),
                     },
                     CONF_INTERNAL: {
@@ -66,16 +66,16 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             {
                 vol.Required("name", default="Home"): str,
                 vol.Required(
-                    CONF_EXTERNAL_WEATHER_ENTITY, default="weather.forecast_home"
+                    CONF_OUTDOOR_WEATHER_ENTITY, default="weather.forecast_home"
                 ): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain="weather")
                 ),
-                vol.Optional(CONF_EXTERNAL_TEMPERATURE_SENSOR): selector.EntitySelector(
+                vol.Optional(CONF_OUTDOOR_TEMPERATURE_SENSOR): selector.EntitySelector(
                     selector.EntitySelectorConfig(
                         domain="sensor", device_class="temperature"
                     )
                 ),
-                vol.Optional(CONF_EXTERNAL_HUMIDITY_SENSOR): selector.EntitySelector(
+                vol.Optional(CONF_OUTDOOR_HUMIDITY_SENSOR): selector.EntitySelector(
                     selector.EntitySelectorConfig(
                         domain="sensor", device_class="humidity"
                     )
@@ -212,19 +212,19 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
         )
 
         if user_input is not None:
-            weather_entity = user_input.get(CONF_EXTERNAL_WEATHER_ENTITY)
+            weather_entity = user_input.get(CONF_OUTDOOR_WEATHER_ENTITY)
             if not weather_entity:
                 errors["base"] = "invalid_weather"
             else:
                 self._title = user_input.pop("name", self.config_entry.title)
                 self._data = dict(current_config)
-                self._data[CONF_EXTERNAL] = {
-                    CONF_EXTERNAL_WEATHER_ENTITY: weather_entity,
-                    CONF_EXTERNAL_TEMPERATURE_SENSOR: user_input.get(
-                        CONF_EXTERNAL_TEMPERATURE_SENSOR, ""
+                self._data[CONF_OUTDOOR] = {
+                    CONF_OUTDOOR_WEATHER_ENTITY: weather_entity,
+                    CONF_OUTDOOR_TEMPERATURE_SENSOR: user_input.get(
+                        CONF_OUTDOOR_TEMPERATURE_SENSOR, ""
                     ),
-                    CONF_EXTERNAL_HUMIDITY_SENSOR: user_input.get(
-                        CONF_EXTERNAL_HUMIDITY_SENSOR, ""
+                    CONF_OUTDOOR_HUMIDITY_SENSOR: user_input.get(
+                        CONF_OUTDOOR_HUMIDITY_SENSOR, ""
                     ),
                 }
                 new_areas = user_input.get(CONF_INTERNAL_AREAS, [])
@@ -238,23 +238,23 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
                 }
                 return await self.async_step_temperature_thresholds()
 
-        current_external = current_config.get(CONF_EXTERNAL, {})
+        current_external = current_config.get(CONF_OUTDOOR, {})
         current_internal = current_config.get(CONF_INTERNAL, {})
 
         schema = vol.Schema(
             {
                 vol.Required("name", default=self.config_entry.title): str,
                 vol.Required(
-                    CONF_EXTERNAL_WEATHER_ENTITY,
+                    CONF_OUTDOOR_WEATHER_ENTITY,
                     default=current_external.get(
-                        CONF_EXTERNAL_WEATHER_ENTITY, "weather.forecast_home"
+                        CONF_OUTDOOR_WEATHER_ENTITY, "weather.forecast_home"
                     ),
                 ): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain="weather")
                 ),
                 vol.Optional(
-                    CONF_EXTERNAL_TEMPERATURE_SENSOR,
-                    default=current_external.get(CONF_EXTERNAL_TEMPERATURE_SENSOR, "")
+                    CONF_OUTDOOR_TEMPERATURE_SENSOR,
+                    default=current_external.get(CONF_OUTDOOR_TEMPERATURE_SENSOR, "")
                     or vol.UNDEFINED,
                 ): selector.EntitySelector(
                     selector.EntitySelectorConfig(
@@ -262,8 +262,8 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
                     )
                 ),
                 vol.Optional(
-                    CONF_EXTERNAL_HUMIDITY_SENSOR,
-                    default=current_external.get(CONF_EXTERNAL_HUMIDITY_SENSOR, "")
+                    CONF_OUTDOOR_HUMIDITY_SENSOR,
+                    default=current_external.get(CONF_OUTDOOR_HUMIDITY_SENSOR, "")
                     or vol.UNDEFINED,
                 ): selector.EntitySelector(
                     selector.EntitySelectorConfig(

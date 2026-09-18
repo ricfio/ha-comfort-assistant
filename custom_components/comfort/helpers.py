@@ -4,7 +4,7 @@ import logging
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
 
-from .const import CONF_EXTERNAL_TEMPERATURE_SENSOR, CONF_EXTERNAL_HUMIDITY_SENSOR
+from .const import CONF_OUTDOOR_TEMPERATURE_SENSOR, CONF_OUTDOOR_HUMIDITY_SENSOR
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -55,11 +55,11 @@ def async_get_target_areas(
     ]
 
 
-def validate_external_sensors(ext_conf: dict) -> tuple[str | None, str | None]:
-    """Validate and return external temperature and humidity sensors."""
-    temp = ext_conf.get(CONF_EXTERNAL_TEMPERATURE_SENSOR)
-    hum = ext_conf.get(CONF_EXTERNAL_HUMIDITY_SENSOR)
+def validate_outdoor_sensors(outdoor_conf: dict) -> tuple[str | None, str | None]:
+    """Validate and return outdoor temperature and humidity sensors."""
+    temperature = outdoor_conf.get(CONF_OUTDOOR_TEMPERATURE_SENSOR)
+    humidity = outdoor_conf.get(CONF_OUTDOOR_HUMIDITY_SENSOR)
     return (
-        temp if temp else None,
-        hum if hum else None,
+        temperature if temperature else None,
+        humidity if humidity else None,
     )

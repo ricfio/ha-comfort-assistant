@@ -1,5 +1,5 @@
-from .external_sensor import ComfortExternalSensor
-from .home_sensor import ComfortHomeSensor
+from .outdoor_sensor import ComfortOutdoorSensor
+from .group_sensor import ComfortGroupSensor
 from .home_status import ComfortHomeStatusSensor
 from .area_sensor import (
     ComfortAreaTemperatureSensor,
@@ -11,8 +11,8 @@ from .area_sensor import (
 )
 
 __all__ = [
-    "ComfortExternalSensor",
-    "ComfortHomeSensor",
+    "ComfortOutdoorSensor",
+    "ComfortGroupSensor",
     "ComfortHomeStatusSensor",
     "ComfortAreaTemperatureSensor",
     "ComfortAreaHumiditySensor",

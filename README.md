@@ -27,7 +27,10 @@
 
 ## Configuration
 
-Configure the integration in your Home Assistant setup following the examples provided in [examples/config/configuration.example.yaml](examples/config/configuration.example.yaml).
+Configure the integration directly through the Home Assistant UI:
+1. Go to **Settings** > **Devices & Services** > **Integrations**.
+2. Click **Add Integration** and search for **Comfort Assistant**.
+3. Follow the setup wizard to configure outdoor sensors, target areas, and custom thresholds.
 
 ---
 

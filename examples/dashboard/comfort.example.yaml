@@ -20,15 +20,15 @@ sections:
         heading_style: title
       - type: entities
         entities:
-          - entity: sensor.comfort_external_temperature
+          - entity: sensor.comfort_outdoor_temperature
             name: Temperatura
             icon: mdi:thermometer
           - type: section
             label: Umidità
-          - entity: sensor.comfort_external_relative_humidity
+          - entity: sensor.comfort_outdoor_relative_humidity
             name: Umidità relativa
             icon: mdi:water-percent
-          - entity: sensor.comfort_external_absolute_humidity
+          - entity: sensor.comfort_outdoor_absolute_humidity
             name: Umidità assoluta
             icon: mdi:water-opacity
         show_header_toggle: false

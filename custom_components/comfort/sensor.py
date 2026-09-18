@@ -12,16 +12,16 @@ from homeassistant.util import slugify
 
 from .const import (
     DOMAIN,
-    CONF_EXTERNAL,
+    CONF_OUTDOOR,
     CONF_INTERNAL,
     CONF_INTERNAL_AREAS,
     CONF_THRESHOLDS,
 )
 from .coordinator import ComfortDataUpdateCoordinator
-from .helpers import validate_external_sensors, async_get_target_areas
+from .helpers import validate_outdoor_sensors, async_get_target_areas
 from .entities import (
-    ComfortExternalSensor,
-    ComfortHomeSensor,
+    ComfortOutdoorSensor,
+    ComfortGroupSensor,
     ComfortHomeStatusSensor,
     ComfortAreaTemperatureSensor,
     ComfortAreaHumiditySensor,
@@ -34,19 +34,21 @@ from .entities import (
 _LOGGER = logging.getLogger(__name__)
 
 
-def _create_external_entities(
+def _create_outdoor_entities(
     hass: HomeAssistant,
-    ext_temp_sensor: str | None,
-    ext_hum_sensor: str | None,
+    outdoor_temperature_sensor: str | None,
+    outdoor_humidity_sensor: str | None,
     entry_id: str = "comfort",
-    entry_title: str = "Home",
 ) -> list[SensorEntity]:
-    """Create external comfort sensors."""
+    """Create outdoor comfort sensors."""
     return [
-        ComfortExternalSensor(hass, "temperature", ext_temp_sensor, entry_id=entry_id, entry_title=entry_title),
-        ComfortExternalSensor(hass, "relative_humidity", ext_hum_sensor, entry_id=entry_id, entry_title=entry_title),
-        ComfortExternalSensor(
-            hass, "absolute_humidity", ext_temp_sensor, ext_hum_sensor, entry_id=entry_id, entry_title=entry_title
+        ComfortOutdoorSensor(hass, "temperature", outdoor_temperature_sensor, entry_id=entry_id),
+        ComfortOutdoorSensor(hass, "relative_humidity", outdoor_humidity_sensor, entry_id=entry_id),
+        ComfortOutdoorSensor(
+            hass, "absolute_humidity", outdoor_temperature_sensor, outdoor_humidity_sensor, entry_id=entry_id
+        ),
+        ComfortOutdoorSensor(
+            hass, "dew_point", outdoor_temperature_sensor, outdoor_humidity_sensor, entry_id=entry_id
         ),
     ]
 
@@ -62,10 +64,10 @@ def _create_home_entities(
     if not area_slugs:
         return []
     return [
-        ComfortHomeSensor(hass, area_slugs, "temperature", entry_id=entry_id, entry_title=entry_title),
-        ComfortHomeSensor(hass, area_slugs, "relative_humidity", entry_id=entry_id, entry_title=entry_title),
-        ComfortHomeSensor(hass, area_slugs, "absolute_humidity", entry_id=entry_id, entry_title=entry_title),
-        ComfortHomeSensor(hass, area_slugs, "dew_point", entry_id=entry_id, entry_title=entry_title),
+        ComfortGroupSensor(hass, area_slugs, "temperature", entry_id=entry_id, entry_title=entry_title),
+        ComfortGroupSensor(hass, area_slugs, "relative_humidity", entry_id=entry_id, entry_title=entry_title),
+        ComfortGroupSensor(hass, area_slugs, "absolute_humidity", entry_id=entry_id, entry_title=entry_title),
+        ComfortGroupSensor(hass, area_slugs, "dew_point", entry_id=entry_id, entry_title=entry_title),
         ComfortHomeStatusSensor(hass, area_slugs, thresholds_conf, entry_id=entry_id, entry_title=entry_title),
     ]
 
@@ -105,9 +107,9 @@ async def _async_setup_sensors(
 
     entities: list[SensorEntity] = []
 
-    ext_conf = domain_config.get(CONF_EXTERNAL, {})
-    ext_temp, ext_hum = validate_external_sensors(ext_conf)
-    entities.extend(_create_external_entities(hass, ext_temp, ext_hum, entry_id=entry_id, entry_title=entry_title))
+    outdoor_conf = domain_config.get(CONF_OUTDOOR, {})
+    outdoor_temperature, outdoor_humidity = validate_outdoor_sensors(outdoor_conf)
+    entities.extend(_create_outdoor_entities(hass, outdoor_temperature, outdoor_humidity, entry_id=entry_id))
 
     area_slugs: list[str] = []
 

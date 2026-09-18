@@ -3,18 +3,18 @@
     "step": {
       "user": {
         "title": "Configure Comfort Assistant",
-        "description": "Set up your weather entity, external sensors, and target areas.",
+        "description": "Set up your weather entity, outdoor sensors, and target areas.",
         "data": {
           "name": "Grouping",
           "weather": "Weather",
-          "temperature": "External Temperature",
-          "humidity": "External Humidity",
+          "temperature": "Outdoor Temperature",
+          "humidity": "Outdoor Humidity",
           "areas": "Areas of the grouping"
         },
         "data_description": {
           "weather": "Main weather entity (e.g. weather.forecast_home)",
-          "temperature": "External temperature (optional) for comparison with indoor temperatures",
-          "humidity": "External humidity (optional) for comparison with indoor humidities",
+          "temperature": "Outdoor temperature (optional) for comparison with indoor temperatures",
+          "humidity": "Outdoor humidity (optional) for comparison with indoor humidities",
           "areas": "Areas of the grouping (optional, leave empty for all areas)"
         }
       },
@@ -55,12 +55,12 @@
     "step": {
       "init": {
         "title": "Configure Comfort Assistant Options",
-        "description": "Modify your weather entity, external sensors, and target areas.",
+        "description": "Modify your weather entity, outdoor sensors, and target areas.",
         "data": {
           "name": "Grouping",
           "weather": "Weather",
-          "temperature": "External Temperature",
-          "humidity": "External Humidity",
+          "temperature": "Outdoor Temperature",
+          "humidity": "Outdoor Humidity",
           "areas": "Areas of the grouping",
           "enable_override": "Enable threshold overrides for this room",
           "min_comfortable": "Min Comfortable Temperature (°C)",
@@ -74,8 +74,8 @@
         },
         "data_description": {
           "weather": "Main weather entity (e.g. weather.forecast_home)",
-          "temperature": "External temperature (optional) for comparison with indoor temperatures",
-          "humidity": "External humidity (optional) for comparison with indoor humidities",
+          "temperature": "Outdoor temperature (optional) for comparison with indoor temperatures",
+          "humidity": "Outdoor humidity (optional) for comparison with indoor humidities",
           "areas": "Areas of the grouping (optional, leave empty for all areas)"
         }
       },
@@ -129,14 +129,17 @@
       "actions": {
         "name": "Actions"
       },
-      "external_temperature": {
-        "name": "External Temperature"
+      "outdoor_temperature": {
+        "name": "Outdoor Temperature"
       },
-      "external_relative_humidity": {
-        "name": "External Relative Humidity"
+      "outdoor_relative_humidity": {
+        "name": "Outdoor Relative Humidity"
       },
-      "external_absolute_humidity": {
-        "name": "External Absolute Humidity"
+      "outdoor_absolute_humidity": {
+        "name": "Outdoor Absolute Humidity"
+      },
+      "outdoor_dew_point": {
+        "name": "Outdoor Dew Point"
       },
       "home_temperature": {
         "name": "Home Temperature"

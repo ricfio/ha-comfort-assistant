@@ -43,7 +43,7 @@ class ComfortHomeStatusSensor(SensorEntity):
         """Return device information for the main Comfort Assistant device."""
         return {
             "identifiers": {(DOMAIN, self._entry_id)},
-            "name": f"{self._entry_title} Comfort Assistant",
+            "name": f"Indoor",
             "manufacturer": "Comfort Assistant",
             "model": "Group Comfort Engine",
         }

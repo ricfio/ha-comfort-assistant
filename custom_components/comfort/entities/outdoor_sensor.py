@@ -1,14 +1,15 @@
 from __future__ import annotations
 
 from homeassistant.components.sensor import SensorEntity
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
 
 from ..const import DOMAIN
-from ..psychrometrics import calculate_absolute_humidity
+from ..psychrometrics import calculate_absolute_humidity, calculate_dew_point
 
 
-class ComfortExternalSensor(SensorEntity):
+class ComfortOutdoorSensor(SensorEntity):
     _attr_should_poll = False
     _attr_has_entity_name = True
 
@@ -16,54 +17,59 @@ class ComfortExternalSensor(SensorEntity):
         self,
         hass: HomeAssistant,
         sensor_type: str,
-        ext_temp_sensor: str | None = None,
-        ext_hum_sensor: str | None = None,
+        outdoor_temperature_sensor: str | None = None,
+        outdoor_humidity_sensor: str | None = None,
         entry_id: str = "comfort",
-        entry_title: str = "Home",
     ) -> None:
         self.hass = hass
         self.sensor_type = sensor_type
-        self._ext_temp_sensor = ext_temp_sensor
-        self._ext_hum_sensor = ext_hum_sensor
+        self._outdoor_temperature_sensor = outdoor_temperature_sensor
+        self._outdoor_humidity_sensor = outdoor_humidity_sensor
         self._entry_id = entry_id
-        self._entry_title = entry_title
         self._unsub = None
 
         if sensor_type == "temperature":
-            self._attr_unique_id = f"{entry_id}_external_temperature"
+            self._attr_unique_id = f"{entry_id}_outdoor_temperature"
             self._attr_device_class = "temperature"
             self._attr_native_unit_of_measurement = "°C"
             self._attr_icon = "mdi:thermometer"
         elif sensor_type == "relative_humidity":
-            self._attr_unique_id = f"{entry_id}_external_relative_humidity"
+            self._attr_unique_id = f"{entry_id}_outdoor_relative_humidity"
             self._attr_device_class = "humidity"
             self._attr_native_unit_of_measurement = "%"
             self._attr_icon = "mdi:water-percent"
         elif sensor_type == "absolute_humidity":
-            self._attr_unique_id = f"{entry_id}_external_absolute_humidity"
+            self._attr_unique_id = f"{entry_id}_outdoor_absolute_humidity"
             self._attr_native_unit_of_measurement = "g/m³"
             self._attr_icon = "mdi:water-opacity"
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
+        elif sensor_type == "dew_point":
+            self._attr_unique_id = f"{entry_id}_outdoor_dew_point"
+            self._attr_device_class = "temperature"
+            self._attr_native_unit_of_measurement = "°C"
+            self._attr_icon = "mdi:thermometer-water"
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
 
-        self._attr_translation_key = f"external_{sensor_type}"
-        self._attr_suggested_object_id = f"comfort_external_{sensor_type}"
-        self.entity_id = f"sensor.comfort_external_{sensor_type}"
+        self._attr_translation_key = f"outdoor_{sensor_type}"
+        self._attr_suggested_object_id = f"comfort_outdoor_{sensor_type}"
+        self.entity_id = f"sensor.comfort_outdoor_{sensor_type}"
 
     @property
     def device_info(self):
-        """Return device information for the main Comfort Assistant device."""
+        """Return device information for the outdoor weather/sensors device."""
         return {
-            "identifiers": {(DOMAIN, self._entry_id)},
-            "name": f"{self._entry_title} Comfort Assistant",
+            "identifiers": {(DOMAIN, f"{self._entry_id}_outdoor")},
+            "name": "Outdoor",
             "manufacturer": "Comfort Assistant",
-            "model": "External Comfort Engine",
+            "model": "Outdoor Comfort Engine",
+            "via_device": None,
         }
-
 
     @property
     def native_value(self):
         if self.sensor_type == "temperature":
-            if self._ext_temp_sensor:
-                state = self.hass.states.get(self._ext_temp_sensor)
+            if self._outdoor_temperature_sensor:
+                state = self.hass.states.get(self._outdoor_temperature_sensor)
                 if state and state.state not in ("unknown", "unavailable"):
                     try:
                         return float(state.state)
@@ -79,8 +85,8 @@ class ComfortExternalSensor(SensorEntity):
             return None
 
         elif self.sensor_type == "relative_humidity":
-            if self._ext_hum_sensor:
-                state = self.hass.states.get(self._ext_hum_sensor)
+            if self._outdoor_humidity_sensor:
+                state = self.hass.states.get(self._outdoor_humidity_sensor)
                 if state and state.state not in ("unknown", "unavailable"):
                     try:
                         return float(state.state)
@@ -95,51 +101,54 @@ class ComfortExternalSensor(SensorEntity):
                     pass
             return None
 
-        elif self.sensor_type == "absolute_humidity":
-            ext_T = None
-            if self._ext_temp_sensor:
-                st = self.hass.states.get(self._ext_temp_sensor)
-                if st and st.state not in ("unknown", "unavailable"):
+        elif self.sensor_type in ("absolute_humidity", "dew_point"):
+            outdoor_temperature = None
+            if self._outdoor_temperature_sensor:
+                state = self.hass.states.get(self._outdoor_temperature_sensor)
+                if state and state.state not in ("unknown", "unavailable"):
                     try:
-                        ext_T = float(st.state)
+                        outdoor_temperature = float(state.state)
                     except (ValueError, TypeError):
                         pass
 
-            ext_RH = None
-            if self._ext_hum_sensor:
-                sh = self.hass.states.get(self._ext_hum_sensor)
-                if sh and sh.state not in ("unknown", "unavailable"):
+            outdoor_humidity = None
+            if self._outdoor_humidity_sensor:
+                state = self.hass.states.get(self._outdoor_humidity_sensor)
+                if state and state.state not in ("unknown", "unavailable"):
                     try:
-                        ext_RH = float(sh.state)
+                        outdoor_humidity = float(state.state)
                     except (ValueError, TypeError):
                         pass
 
-            if ext_T is None or ext_RH is None:
+            if outdoor_temperature is None or outdoor_humidity is None:
                 weather_state = self.hass.states.get("weather.forecast_home")
                 if weather_state and weather_state.state not in (
                     "unknown",
                     "unavailable",
                 ):
                     try:
-                        if ext_T is None:
-                            ext_T = float(weather_state.attributes.get("temperature"))
-                        if ext_RH is None:
-                            ext_RH = float(weather_state.attributes.get("humidity"))
+                        if outdoor_temperature is None:
+                            outdoor_temperature = float(weather_state.attributes.get("temperature"))
+                        if outdoor_humidity is None:
+                            outdoor_humidity = float(weather_state.attributes.get("humidity"))
                     except (ValueError, TypeError, AttributeError):
                         pass
 
-            if ext_T is not None and ext_RH is not None:
-                return calculate_absolute_humidity(ext_T, ext_RH)
+            if outdoor_temperature is not None and outdoor_humidity is not None:
+                if self.sensor_type == "absolute_humidity":
+                    return calculate_absolute_humidity(outdoor_temperature, outdoor_humidity)
+                else:
+                    return calculate_dew_point(outdoor_temperature, outdoor_humidity)
             return None
 
         return None
 
     async def async_added_to_hass(self) -> None:
         entities_to_track = ["weather.forecast_home"]
-        if self._ext_temp_sensor:
-            entities_to_track.append(self._ext_temp_sensor)
-        if self._ext_hum_sensor:
-            entities_to_track.append(self._ext_hum_sensor)
+        if self._outdoor_temperature_sensor:
+            entities_to_track.append(self._outdoor_temperature_sensor)
+        if self._outdoor_humidity_sensor:
+            entities_to_track.append(self._outdoor_humidity_sensor)
 
         self._unsub = async_track_state_change_event(
             self.hass, entities_to_track, self._state_changed
