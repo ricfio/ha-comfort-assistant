@@ -22,7 +22,7 @@ from .helpers import validate_outdoor_sensors, async_get_target_areas
 from .entities import (
     ComfortOutdoorSensor,
     ComfortGroupSensor,
-    ComfortHomeStatusSensor,
+    ComfortGroupStatusSensor,
     ComfortAreaTemperatureSensor,
     ComfortAreaHumiditySensor,
     ComfortAreaAbsoluteHumiditySensor,
@@ -68,7 +68,7 @@ def _create_home_entities(
         ComfortGroupSensor(hass, area_slugs, "relative_humidity", entry_id=entry_id, entry_title=entry_title),
         ComfortGroupSensor(hass, area_slugs, "absolute_humidity", entry_id=entry_id, entry_title=entry_title),
         ComfortGroupSensor(hass, area_slugs, "dew_point", entry_id=entry_id, entry_title=entry_title),
-        ComfortHomeStatusSensor(hass, area_slugs, thresholds_conf, entry_id=entry_id, entry_title=entry_title),
+        ComfortGroupStatusSensor(hass, area_slugs, thresholds_conf, entry_id=entry_id, entry_title=entry_title),
     ]
 
 

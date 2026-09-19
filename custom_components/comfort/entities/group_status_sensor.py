@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from homeassistant.components.sensor import SensorEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.event import async_track_state_change_event
@@ -14,7 +13,9 @@ from ..const import DOMAIN
 _LOGGER = logging.getLogger(__name__)
 
 
-class ComfortHomeStatusSensor(SensorEntity):
+from .group_base import ComfortBaseGroupSensor
+
+class ComfortGroupStatusSensor(ComfortBaseGroupSensor):
     _attr_should_poll = False
 
     def __init__(
@@ -34,19 +35,8 @@ class ComfortHomeStatusSensor(SensorEntity):
         self._attr_unique_id = f"{entry_id}_home_status"
         self._attr_translation_key = "home_status"
         self._attr_suggested_object_id = "home_status"
-        self._attr_has_entity_name = True
         self.entity_id = "sensor.comfort_home_status"
 
-
-    @property
-    def device_info(self):
-        """Return device information for the main Comfort Assistant device."""
-        return {
-            "identifiers": {(DOMAIN, self._entry_id)},
-            "name": f"Indoor",
-            "manufacturer": "Comfort Assistant",
-            "model": "Group Comfort Engine",
-        }
 
     @property
     def area_id(self) -> str | None:

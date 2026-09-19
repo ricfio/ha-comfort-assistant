@@ -9,9 +9,10 @@ from ..const import DOMAIN
 from ..engine import evaluate_temperature_status, evaluate_humidity_status
 
 
-class ComfortGroupSensor(SensorEntity):
+from .group_base import ComfortBaseGroupSensor
+
+class ComfortGroupSensor(ComfortBaseGroupSensor):
     _attr_should_poll = False
-    _attr_has_entity_name = True
 
     def __init__(
         self,
@@ -83,15 +84,6 @@ class ComfortGroupSensor(SensorEntity):
 
         return None
 
-    @property
-    def device_info(self):
-        """Return device information for the main Comfort Assistant device."""
-        return {
-            "identifiers": {(DOMAIN, self._entry_id)},
-            "name": f"Group Sensors",
-            "manufacturer": "Comfort Assistant",
-            "model": "Group Comfort Engine",
-        }
 
 
     @property
