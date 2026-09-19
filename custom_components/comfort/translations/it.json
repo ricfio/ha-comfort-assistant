@@ -48,7 +48,8 @@
       }
     },
     "error": {
-      "invalid_weather": "Seleziona un'entità meteo valida."
+      "invalid_weather": "Seleziona un'entità meteo valida.",
+      "single_instance_allowed": "È consentita solo una singola configurazione di Comfort Assistant."
     }
   },
   "options": {
