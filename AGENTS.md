@@ -4,26 +4,30 @@
 
 Home Assistant Custom Integration: **`comfort`** (`custom_components/comfort`).  
 
-This component dynamically generates room and home-level comfort sensors using Home Assistant's **Area Registry** (no hardcoded IDs) and advanced psychrometric calculations.
+This component dynamically generates room and home-level comfort sensors and interactive number entities using Home Assistant's **Area Registry** (no hardcoded IDs) and advanced psychrometric calculations.
 
 ---
 
 ## Architecture & Core Modules
 
-- [__init__.py](__init__.py): Component setup and initialization (`async_setup`).
-- [sensor.py](sensor.py): Entry point for the sensor platform, coordinating setup (`async_setup_platform`), data coordinator initialization, and entity registration.
-- [coordinator.py](coordinator.py): Centralized `ComfortDataUpdateCoordinator` managing state change listeners for internal area sensors, external sensors, and weather entities, and orchestrating psychrometric updates.
-- [engine.py](engine.py): Pure evaluation engine for comfort metrics (temperature status, humidity status, mold risk, and ventilation advice).
-- [psychrometrics.py](psychrometrics.py): Psychrometric calculations (absolute humidity, dew point, delta absolute humidity).
-- [helpers.py](helpers.py): Setup helpers, configuration validation, and Area Registry querying/filtering.
-- [const.py](const.py): Shared constants, configuration keys, and defaults.
-- [entities/](entities/): Dedicated sub-package containing isolated sensor entity classes:
-  - [entities/area_sensor.py](entities/area_sensor.py): Area-registry physical & derived metrics sensors (`ComfortAreaTemperatureSensor`, `ComfortAreaHumiditySensor`, `ComfortAreaAbsoluteHumiditySensor`, `ComfortAreaDewPointSensor`, `ComfortAreaAlertsSensor`, `ComfortAreaActionsSensor`).
-  - [entities/outdoor_sensor.py](entities/outdoor_sensor.py): Home outdoor sensors (`ComfortOutdoorSensor` for outdoor temperature, relative humidity, and absolute humidity).
-  - [entities/group_sensor.py](entities/group_sensor.py): Group-level aggregated average sensors (`ComfortGroupSensor`).
-  - [entities/home_status.py](entities/home_status.py): Home-level comfort status entity (`ComfortHomeStatusSensor` / `sensor.comfort_home_status`) acting as a rich state/attribute container with synthesized home actions, alerts, and room breakdowns.
+- [__init__.py](custom_components/comfort/__init__.py): Component setup and initialization (`async_setup`), enforcing single instance restriction.
+- [sensor.py](custom_components/comfort/sensor.py): Entry point for the sensor platform, coordinating setup (`async_setup_platform`), data coordinator initialization, and entity registration.
+- [number.py](custom_components/comfort/number.py): Entry point for the number platform, providing interactive threshold number entities for dynamic user configuration of comfort bounds.
+- [coordinator.py](custom_components/comfort/coordinator.py): Centralized `ComfortDataUpdateCoordinator` managing state change listeners for internal area sensors, external sensors, and weather entities, and orchestrating psychrometric updates.
+- [engine.py](custom_components/comfort/engine.py): Pure evaluation engine for comfort metrics (temperature status, humidity status, mold risk, and ventilation advice).
+- [psychrometrics.py](custom_components/comfort/psychrometrics.py): Psychrometric calculations (absolute humidity, dew point, delta absolute humidity).
+- [helpers.py](custom_components/comfort/helpers.py): Setup helpers, configuration validation, formatting utilities, and Area Registry querying/filtering.
+- [const.py](custom_components/comfort/const.py): Shared constants, configuration keys, and defaults.
+- [entities/](custom_components/comfort/entities/): Dedicated sub-package containing isolated sensor entity classes and mixins:
+  - [entities/area_sensor.py](custom_components/comfort/entities/area_sensor.py): Area-registry physical & derived metrics sensors (`ComfortAreaTemperatureSensor`, `ComfortAreaHumiditySensor`, `ComfortAreaAbsoluteHumiditySensor`, `ComfortAreaDewPointSensor`, `ComfortAreaAlertsSensor`, `ComfortAreaActionsSensor`).
+  - [entities/outdoor_sensor.py](custom_components/comfort/entities/outdoor_sensor.py): Home outdoor sensors (`ComfortOutdoorSensor` for outdoor temperature, relative humidity, and absolute humidity).
+  - [entities/group_sensor.py](custom_components/comfort/entities/group_sensor.py): Group-level aggregated average sensors (`ComfortGroupSensor`).
+  - [entities/group_status_sensor.py](custom_components/comfort/entities/group_status_sensor.py): Home-level comfort status entity (`ComfortHomeStatusSensor` / `sensor.comfort_home_status`) acting as a rich state/attribute container with synthesized home actions, alerts, and room breakdowns.
+  - [entities/group_base.py](custom_components/comfort/entities/group_base.py): Base class for group sensors (`ComfortBaseGroupSensor`).
+  - [entities/metrics.py](custom_components/comfort/entities/metrics.py): Reusable metric mixins for DRY sensor definitions.
+- [config_flow.py](custom_components/comfort/config_flow.py): Configuration and options flows for UI setup.
 - [docs/decision_model.md](docs/decision_model.md): Detailed specification of the 5-tier room-level priority hierarchy for `suggested_action`.
-- [translations/](translations/) (`en.json`, `it.json`): Complete localization dictionaries for English and Italian.
+- [translations/](custom_components/comfort/translations/) (`en.json`, `it.json`): Complete localization dictionaries for English and Italian.
 
 ---
 
@@ -32,13 +36,14 @@ This component dynamically generates room and home-level comfort sensors using H
 - **Strict Decoupling**: Separation of concerns across specialized modules (coordination in `coordinator.py`, computation in `engine.py` and `psychrometrics.py`, helpers in `helpers.py`, and domain entity classes grouped under `entities/`).
 - **Rich State Containers**: Home-level entities act as rich state/attribute containers, offering summary states while delegating detailed diagnostics, alerts, and room breakdowns to structured entity attributes.
 - **Dynamic Discovery**: Zero hardcoding of area IDs; entities are dynamically bound to Home Assistant's Area Registry.
+- **Single Instance Constraint**: Restricted to a single instance per Home Assistant installation (`f7dc504`).
 
 ---
 
 ## Configuration & Weather Base
 
-- Configured via YAML (`comfort.yaml` / customizations).
-- Requires `weather.forecast_home` as the weather base with optional temperature/humidity overrides and a nested `internal.areas` list.
+- Configured via UI Config Flow / Options Flow (`config_flow.py`) and YAML (`comfort.yaml` / customizations).
+- Requires `weather.forecast_home` as the weather base with optional temperature/humidity overrides and configured areas.
 
 ---
 
@@ -52,13 +57,38 @@ This component dynamically generates room and home-level comfort sensors using H
 
 ---
 
+## Testing & Quality Assurance (`tests/`)
+
+The repository features a comprehensive unit and integration test suite (`tests/`) covering all core components, entities, config flows, and edge cases.
+
+### Test Files
+- [test_config_flow.py](tests/test_config_flow.py): UI config flow & options flow tests.
+- [test_coordinator.py](tests/test_coordinator.py): Centralized coordinator and update listeners tests.
+- [test_engine.py](tests/test_engine.py): Psychrometric thresholds, mold risk, ventilation advice, and decision model hierarchy tests.
+- [test_entities.py](tests/test_entities.py): Metric mixins and outdoor/area sensor unique ID tests.
+- [test_helpers.py](tests/test_helpers.py): Formatting, outdoor sensor validation, and area registry filtering tests.
+- [test_integration.py](tests/test_integration.py): Full integration setup and platform loading tests.
+- [test_number.py](tests/test_number.py): Interactive threshold number entities and service tests.
+- [test_psychrometrics.py](tests/test_psychrometrics.py): Psychrometric math (absolute humidity, dew point, delta absolute humidity) tests.
+- [conftest.py](tests/conftest.py): Shared pytest fixtures and Home Assistant test stubs.
+
+### Test Commands (`Makefile`)
+- `make test`: Run the full test suite with coverage (`pytest --cov=custom_components/comfort tests/ -v`).
+- `make lint`: Run code quality checks (`ruff check`, `ruff format --check`, `mypy`).
+- `make format`: Auto-format code with Ruff.
+- `make install`: Install test and development dependencies (`requirements_test.txt`).
+
+---
+
 ## Development Status & Objectives
 
 1. **Dynamic Area Registry Integration**: Fully implemented. Generates room comfort sensors automatically from Home Assistant Areas.
 2. **Measurements & Calculations**: Temperature, Humidity, Absolute Humidity, Dew Point, Delta Absolute Humidity (Completed & Tested).
 3. **Classifications & Advice**: Temperature Status, Humidity Status, Ventilation Advice, Mold Risk (Completed & Tested).
 4. **Unified Decision Model**: Room-level priority hierarchy fully implemented (`docs/decision_model.md`).
-5. **Home-Level Aggregates & Status (`sensor.comfort_home_*`, `sensor.comfort_home_status`)**: Dynamic aggregation and synthesis across all configured areas.
+5. **Home-Level Aggregates & Status**: Dynamic aggregation and synthesis across all configured areas (`sensor.comfort_home_*`, `sensor.comfort_home_status`).
+6. **Interactive Threshold Number Entities**: Dynamic tuning of comfort thresholds with full localization support (`number.py`).
+7. **Comprehensive Unit & Integration Test Suite**: Full test coverage across all modules (`tests/`).
 
 ---
 
