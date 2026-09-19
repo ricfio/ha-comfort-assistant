@@ -111,7 +111,7 @@ class ComfortOutdoorBaseSensor(SensorEntity):
         self.async_write_ha_state()
 
 
-class ComfortOutdoorTemperatureSensor(ComfortOutdoorBaseSensor, TemperatureMetricMixin):  # type: ignore[misc]
+class ComfortOutdoorTemperatureSensor(TemperatureMetricMixin, ComfortOutdoorBaseSensor):  # type: ignore[misc]
     """Outdoor temperature sensor."""
 
     _attr_icon = "mdi:thermometer"
@@ -137,7 +137,7 @@ class ComfortOutdoorTemperatureSensor(ComfortOutdoorBaseSensor, TemperatureMetri
 
 
 class ComfortOutdoorRelativeHumiditySensor(  # type: ignore[misc]
-    ComfortOutdoorBaseSensor, RelativeHumidityMetricMixin
+    RelativeHumidityMetricMixin, ComfortOutdoorBaseSensor
 ):
     """Outdoor relative humidity sensor."""
 
@@ -162,7 +162,7 @@ class ComfortOutdoorRelativeHumiditySensor(  # type: ignore[misc]
 
 
 class ComfortOutdoorAbsoluteHumiditySensor(
-    ComfortOutdoorBaseSensor, AbsoluteHumidityMetricMixin
+    AbsoluteHumidityMetricMixin, ComfortOutdoorBaseSensor
 ):
     """Outdoor absolute humidity sensor (reusable DRY metric)."""
 
@@ -190,7 +190,7 @@ class ComfortOutdoorAbsoluteHumiditySensor(
         return None
 
 
-class ComfortOutdoorDewPointSensor(ComfortOutdoorBaseSensor, DewPointMetricMixin):  # type: ignore[misc]
+class ComfortOutdoorDewPointSensor(DewPointMetricMixin, ComfortOutdoorBaseSensor):  # type: ignore[misc]
     """Outdoor dew point sensor (reusable DRY metric)."""
 
     def __init__(

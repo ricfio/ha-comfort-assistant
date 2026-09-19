@@ -71,7 +71,7 @@ class ComfortGroupSensorBase(ComfortBaseGroupSensor):
         self.async_write_ha_state()
 
 
-class ComfortGroupTemperatureSensor(ComfortGroupSensorBase, TemperatureMetricMixin):  # type: ignore[misc]
+class ComfortGroupTemperatureSensor(TemperatureMetricMixin, ComfortGroupSensorBase):  # type: ignore[misc]
     """Group aggregated temperature sensor with comfort status and outdoor delta."""
 
     _attr_icon = "mdi:home-thermometer"
@@ -124,7 +124,7 @@ class ComfortGroupTemperatureSensor(ComfortGroupSensorBase, TemperatureMetricMix
 
 
 class ComfortGroupRelativeHumiditySensor(  # type: ignore[misc]
-    ComfortGroupSensorBase, RelativeHumidityMetricMixin
+    RelativeHumidityMetricMixin, ComfortGroupSensorBase
 ):
     """Group aggregated relative humidity sensor with comfort status."""
 
@@ -169,7 +169,7 @@ class ComfortGroupRelativeHumiditySensor(  # type: ignore[misc]
 
 
 class ComfortGroupAbsoluteHumiditySensor(
-    ComfortGroupSensorBase, AbsoluteHumidityMetricMixin
+    AbsoluteHumidityMetricMixin, ComfortGroupSensorBase
 ):
     """Group aggregated absolute humidity sensor (DRY reusable metric)."""
 
@@ -189,7 +189,7 @@ class ComfortGroupAbsoluteHumiditySensor(
         )
 
 
-class ComfortGroupDewPointSensor(ComfortGroupSensorBase, DewPointMetricMixin):  # type: ignore[misc]
+class ComfortGroupDewPointSensor(DewPointMetricMixin, ComfortGroupSensorBase):  # type: ignore[misc]
     """Group aggregated dew point sensor (DRY reusable metric)."""
 
     def __init__(

@@ -64,7 +64,7 @@ class ComfortAreaBaseSensor(
         return self.coordinator.data.get(self._area_id)
 
 
-class ComfortAreaTemperatureSensor(ComfortAreaBaseSensor, TemperatureMetricMixin):  # type: ignore[misc]
+class ComfortAreaTemperatureSensor(TemperatureMetricMixin, ComfortAreaBaseSensor):  # type: ignore[misc]
     """Area temperature sensor with delta, status, and color attributes."""
 
     _attr_icon = "mdi:thermometer"
@@ -113,7 +113,7 @@ class ComfortAreaTemperatureSensor(ComfortAreaBaseSensor, TemperatureMetricMixin
         }
 
 
-class ComfortAreaHumiditySensor(ComfortAreaBaseSensor, RelativeHumidityMetricMixin):  # type: ignore[misc]
+class ComfortAreaHumiditySensor(RelativeHumidityMetricMixin, ComfortAreaBaseSensor):  # type: ignore[misc]
     """Area relative humidity sensor with status and color attributes."""
 
     def __init__(
@@ -165,7 +165,7 @@ class ComfortAreaHumiditySensor(ComfortAreaBaseSensor, RelativeHumidityMetricMix
 
 
 class ComfortAreaAbsoluteHumiditySensor(
-    ComfortAreaBaseSensor, AbsoluteHumidityMetricMixin
+    AbsoluteHumidityMetricMixin, ComfortAreaBaseSensor
 ):
     """Area absolute humidity diagnostic sensor with delta attribute (DRY reusable metric)."""
 
@@ -203,7 +203,7 @@ class ComfortAreaAbsoluteHumiditySensor(
         }
 
 
-class ComfortAreaDewPointSensor(ComfortAreaBaseSensor, DewPointMetricMixin):  # type: ignore[misc]
+class ComfortAreaDewPointSensor(DewPointMetricMixin, ComfortAreaBaseSensor):  # type: ignore[misc]
     """Area dew point diagnostic sensor (DRY reusable metric)."""
 
     def __init__(
