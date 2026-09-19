@@ -17,34 +17,6 @@
           "humidity": "Umidità esterna (opzionale) per confronto con umidità esterna",
           "areas": "Aree del raggruppamento (opzionale, lascia vuoto per tutte le aree)"
         }
-      },
-      "temperature_thresholds": {
-        "title": "Soglie di Temperatura",
-        "description": "Configura le soglie di temperatura confortevole e critica.",
-        "data": {
-          "min_comfortable": "Temperatura minima confortevole (°C)",
-          "max_comfortable": "Temperatura massima confortevole (°C)",
-          "min_critical": "Temperatura minima critica (°C)",
-          "max_critical": "Temperatura massima critica (°C)"
-        }
-      },
-      "humidity_thresholds": {
-        "title": "Soglie di Umidità",
-        "description": "Configura le soglie di umidità e i livelli di rischio muffa.",
-        "data": {
-          "min_humidity_comfortable": "Umidità minima confortevole (%)",
-          "max_humidity_comfortable": "Umidità massima confortevole (%)",
-          "mold_medium": "Soglia rischio muffa medio (%)",
-          "mold_high": "Soglia rischio muffa alto (%)"
-        }
-      },
-      "ventilation_thresholds": {
-        "title": "Soglie di Ventilazione",
-        "description": "Configura i parametri per il consiglio di ventilazione.",
-        "data": {
-          "ventilation_tolerance": "Tolleranza umidità assoluta ventilazione (g/m³)",
-          "ventilation_min_humidity": "Umidità interna minima ventilazione (%)"
-        }
       }
     },
     "error": {
@@ -62,50 +34,13 @@
           "weather": "Meteo",
           "temperature": "Temperatura esterna (opzionale)",
           "humidity": "Umidità esterna (Opzionale)",
-          "areas": "Aree del raggruppamento",
-          "enable_override": "Abilita override soglie per questa stanza",
-          "min_comfortable": "Temperatura minima confortevole (°C)",
-          "max_comfortable": "Temperatura massima confortevole (°C)",
-          "min_critical": "Temperatura minima critica (°C)",
-          "max_critical": "Temperatura massima critica (°C)",
-          "min_humidity_comfortable": "Umidità minima confortevole (%)",
-          "max_humidity_comfortable": "Umidità massima confortevole (%)",
-          "mold_medium": "Soglia rischio muffa medio (%)",
-          "mold_high": "Soglia rischio muffa alto (%)"
+          "areas": "Aree del raggruppamento"
         },
         "data_description": {
           "weather": "Entità meteo principale (es. weather.forecast_home)",
           "temperature": "Sensore di temperatura esterna (opzionale)",
           "humidity": "Sensore di umidità esterna (opzionale)",
           "areas": "Aree del raggruppamento (lascia vuoto per tutte le aree)"
-        }
-      },
-      "temperature_thresholds": {
-        "title": "Soglie di Temperatura",
-        "description": "Configura le soglie di temperatura confortevole e critica.",
-        "data": {
-          "min_comfortable": "Temperatura minima confortevole (°C)",
-          "max_comfortable": "Temperatura massima confortevole (°C)",
-          "min_critical": "Temperatura minima critica (°C)",
-          "max_critical": "Temperatura massima critica (°C)"
-        }
-      },
-      "humidity_thresholds": {
-        "title": "Soglie di Umidità",
-        "description": "Configura le soglie di umidità e i livelli di rischio muffa.",
-        "data": {
-          "min_humidity_comfortable": "Umidità minima confortevole (%)",
-          "max_humidity_comfortable": "Umidità massima confortevole (%)",
-          "mold_medium": "Soglia rischio muffa medio (%)",
-          "mold_high": "Soglia rischio muffa alto (%)"
-        }
-      },
-      "ventilation_thresholds": {
-        "title": "Soglie di Ventilazione",
-        "description": "Configura i parametri per il consiglio di ventilazione.",
-        "data": {
-          "ventilation_tolerance": "Tolleranza umidità assoluta ventilazione (g/m³)",
-          "ventilation_min_humidity": "Umidità interna minima ventilazione (%)"
         }
       }
     }

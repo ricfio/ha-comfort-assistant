@@ -18,7 +18,7 @@ from .coordinator import ComfortDataUpdateCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
-THRESHOLD_DEFINITIONS = [
+THRESHOLD_DEFINITIONS: list[dict[str, Any]] = [
     {
         "key": "min_comfortable",
         "category": "temperature",
@@ -165,7 +165,7 @@ class ComfortThresholdNumberEntity(NumberEntity):
         self._attr_suggested_object_id = f"threshold_{category}_{key}"
 
     @property
-    def device_info(self) -> dict[str, Any]:
+    def device_info(self):
         """Return device information for the Comfort Assistant."""
         return {
             "identifiers": {(DOMAIN, self._entry_id)},
@@ -190,7 +190,9 @@ class ComfortThresholdNumberEntity(NumberEntity):
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry:
             new_options = dict(entry.options if entry.options else entry.data)
-            new_options.setdefault(CONF_THRESHOLDS, {}).setdefault(self._category, {})[self._key] = value
+            new_options.setdefault(CONF_THRESHOLDS, {}).setdefault(self._category, {})[
+                self._key
+            ] = value
             self.hass.config_entries.async_update_entry(entry, options=new_options)
 
         await self.coordinator.async_request_refresh()

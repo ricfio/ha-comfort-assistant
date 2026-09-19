@@ -17,34 +17,6 @@
           "humidity": "Outdoor humidity (optional) for comparison with indoor humidities",
           "areas": "Areas of the grouping (optional, leave empty for all areas)"
         }
-      },
-      "temperature_thresholds": {
-        "title": "Temperature Thresholds",
-        "description": "Configure comfortable and critical temperature thresholds.",
-        "data": {
-          "min_comfortable": "Min Comfortable Temperature (°C)",
-          "max_comfortable": "Max Comfortable Temperature (°C)",
-          "min_critical": "Min Critical Temperature (°C)",
-          "max_critical": "Max Critical Temperature (°C)"
-        }
-      },
-      "humidity_thresholds": {
-        "title": "Humidity Thresholds",
-        "description": "Configure humidity thresholds and mold risk levels.",
-        "data": {
-          "min_humidity_comfortable": "Min Comfortable Humidity (%)",
-          "max_humidity_comfortable": "Max Comfortable Humidity (%)",
-          "mold_medium": "Mold Risk Medium Threshold (%)",
-          "mold_high": "Mold Risk High Threshold (%)"
-        }
-      },
-      "ventilation_thresholds": {
-        "title": "Ventilation Thresholds",
-        "description": "Configure ventilation advice parameters.",
-        "data": {
-          "ventilation_tolerance": "Ventilation Absolute Humidity Tolerance (g/m³)",
-          "ventilation_min_humidity": "Ventilation Min Indoor Humidity (%)"
-        }
       }
     },
     "error": {
@@ -62,50 +34,13 @@
           "weather": "Weather",
           "temperature": "Outdoor Temperature",
           "humidity": "Outdoor Humidity",
-          "areas": "Areas of the grouping",
-          "enable_override": "Enable threshold overrides for this room",
-          "min_comfortable": "Min Comfortable Temperature (°C)",
-          "max_comfortable": "Max Comfortable Temperature (°C)",
-          "min_critical": "Min Critical Temperature (°C)",
-          "max_critical": "Max Critical Temperature (°C)",
-          "min_humidity_comfortable": "Min Comfortable Humidity (%)",
-          "max_humidity_comfortable": "Max Comfortable Humidity (%)",
-          "mold_medium": "Mold Risk Medium Threshold (%)",
-          "mold_high": "Mold Risk High Threshold (%)"
+          "areas": "Areas of the grouping"
         },
         "data_description": {
           "weather": "Main weather entity (e.g. weather.forecast_home)",
           "temperature": "Outdoor temperature (optional) for comparison with indoor temperatures",
           "humidity": "Outdoor humidity (optional) for comparison with indoor humidities",
           "areas": "Areas of the grouping (optional, leave empty for all areas)"
-        }
-      },
-      "temperature_thresholds": {
-        "title": "Temperature Thresholds",
-        "description": "Configure comfortable and critical temperature thresholds.",
-        "data": {
-          "min_comfortable": "Min Comfortable Temperature (°C)",
-          "max_comfortable": "Max Comfortable Temperature (°C)",
-          "min_critical": "Min Critical Temperature (°C)",
-          "max_critical": "Max Critical Temperature (°C)"
-        }
-      },
-      "humidity_thresholds": {
-        "title": "Humidity Thresholds",
-        "description": "Configure humidity thresholds and mold risk levels.",
-        "data": {
-          "min_humidity_comfortable": "Min Comfortable Humidity (%)",
-          "max_humidity_comfortable": "Max Comfortable Humidity (%)",
-          "mold_medium": "Mold Risk Medium Threshold (%)",
-          "mold_high": "Mold Risk High Threshold (%)"
-        }
-      },
-      "ventilation_thresholds": {
-        "title": "Ventilation Thresholds",
-        "description": "Configure ventilation advice parameters.",
-        "data": {
-          "ventilation_tolerance": "Ventilation Absolute Humidity Tolerance (g/m³)",
-          "ventilation_min_humidity": "Ventilation Min Indoor Humidity (%)"
         }
       }
     }

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.config_entries import ConfigEntryState
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -71,7 +70,11 @@ async def test_number_integration_setup_and_services(
 
     # Find min_comfortable temperature number entity
     min_comp_entity = next(
-        (s for s in number_states if "min_comfortable" in s.entity_id or "temperature" in s.entity_id),
+        (
+            s
+            for s in number_states
+            if "min_comfortable" in s.entity_id or "temperature" in s.entity_id
+        ),
         None,
     )
     assert min_comp_entity is not None
@@ -89,7 +92,10 @@ async def test_number_integration_setup_and_services(
     # Verify state updated and persisted to options
     updated_state = hass.states.get(min_comp_entity.entity_id)
     assert float(updated_state.state) == 16.0
-    assert mock_config_entry.options[CONF_THRESHOLDS]["temperature"]["min_comfortable"] == 16.0
+    assert (
+        mock_config_entry.options[CONF_THRESHOLDS]["temperature"]["min_comfortable"]
+        == 16.0
+    )
 
     # Unload entry
     assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
