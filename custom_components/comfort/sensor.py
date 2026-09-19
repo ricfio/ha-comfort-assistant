@@ -83,7 +83,11 @@ def _create_home_entities(
             hass, area_slugs, entry_id=entry_id, entry_title=entry_title
         ),
         ComfortGroupStatusSensor(
-            hass, area_slugs, thresholds_conf, entry_id=entry_id, entry_title=entry_title
+            hass,
+            area_slugs,
+            thresholds_conf,
+            entry_id=entry_id,
+            entry_title=entry_title,
         ),
     ]
 
@@ -97,7 +101,13 @@ async def async_setup_platform(
     """Set up the Comfort sensors platform from YAML configuration."""
     domain_config = hass.data.get(DOMAIN, {}).get("yaml", config.get(DOMAIN, {}))
     yaml_name = domain_config.get("name", "Home")
-    await _async_setup_sensors(hass, domain_config, async_add_entities, entry_id="comfort_yaml", entry_title=yaml_name)
+    await _async_setup_sensors(
+        hass,
+        domain_config,
+        async_add_entities,
+        entry_id="comfort_yaml",
+        entry_title=yaml_name,
+    )
 
 
 async def async_setup_entry(
@@ -106,8 +116,14 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the Comfort sensors platform from a single config entry."""
-    domain_config = entry.options if entry.options else entry.data
-    await _async_setup_sensors(hass, domain_config, async_add_entities, entry_id=entry.entry_id, entry_title=entry.title)
+    domain_config = dict(entry.options) if entry.options else dict(entry.data)
+    await _async_setup_sensors(
+        hass,
+        domain_config,
+        async_add_entities,
+        entry_id=entry.entry_id,
+        entry_title=entry.title,
+    )
 
 
 async def _async_setup_sensors(
@@ -125,7 +141,11 @@ async def _async_setup_sensors(
 
     outdoor_conf = domain_config.get(CONF_OUTDOOR, {})
     outdoor_temperature, outdoor_humidity = validate_outdoor_sensors(outdoor_conf)
-    entities.extend(_create_outdoor_entities(hass, outdoor_temperature, outdoor_humidity, entry_id=entry_id))
+    entities.extend(
+        _create_outdoor_entities(
+            hass, outdoor_temperature, outdoor_humidity, entry_id=entry_id
+        )
+    )
 
     area_slugs: list[str] = []
 
@@ -134,27 +154,59 @@ async def _async_setup_sensors(
         entities.extend(
             [
                 ComfortAreaTemperatureSensor(
-                    coordinator, area_id, area_data.area_name, area_data.area_slug, entry_id=entry_id
+                    coordinator,
+                    area_id,
+                    area_data.area_name,
+                    area_data.area_slug,
+                    entry_id=entry_id,
                 ),
                 ComfortAreaHumiditySensor(
-                    coordinator, area_id, area_data.area_name, area_data.area_slug, entry_id=entry_id
+                    coordinator,
+                    area_id,
+                    area_data.area_name,
+                    area_data.area_slug,
+                    entry_id=entry_id,
                 ),
                 ComfortAreaAbsoluteHumiditySensor(
-                    coordinator, area_id, area_data.area_name, area_data.area_slug, entry_id=entry_id
+                    coordinator,
+                    area_id,
+                    area_data.area_name,
+                    area_data.area_slug,
+                    entry_id=entry_id,
                 ),
                 ComfortAreaDewPointSensor(
-                    coordinator, area_id, area_data.area_name, area_data.area_slug, entry_id=entry_id
+                    coordinator,
+                    area_id,
+                    area_data.area_name,
+                    area_data.area_slug,
+                    entry_id=entry_id,
                 ),
                 ComfortAreaAlertsSensor(
-                    coordinator, area_id, area_data.area_name, area_data.area_slug, entry_id=entry_id
+                    coordinator,
+                    area_id,
+                    area_data.area_name,
+                    area_data.area_slug,
+                    entry_id=entry_id,
                 ),
                 ComfortAreaActionsSensor(
-                    coordinator, area_id, area_data.area_name, area_data.area_slug, entry_id=entry_id
+                    coordinator,
+                    area_id,
+                    area_data.area_name,
+                    area_data.area_slug,
+                    entry_id=entry_id,
                 ),
             ]
         )
 
     thresholds_conf = domain_config.get(CONF_THRESHOLDS, {})
-    entities.extend(_create_home_entities(hass, area_slugs, thresholds_conf, entry_id=entry_id, entry_title=entry_title))
+    entities.extend(
+        _create_home_entities(
+            hass,
+            area_slugs,
+            thresholds_conf,
+            entry_id=entry_id,
+            entry_title=entry_title,
+        )
+    )
 
     async_add_entities(entities, True)

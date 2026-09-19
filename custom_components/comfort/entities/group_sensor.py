@@ -71,7 +71,7 @@ class ComfortGroupSensorBase(ComfortBaseGroupSensor):
         self.async_write_ha_state()
 
 
-class ComfortGroupTemperatureSensor(ComfortGroupSensorBase, TemperatureMetricMixin):
+class ComfortGroupTemperatureSensor(ComfortGroupSensorBase, TemperatureMetricMixin):  # type: ignore[misc]
     """Group aggregated temperature sensor with comfort status and outdoor delta."""
 
     _attr_icon = "mdi:home-thermometer"
@@ -83,7 +83,9 @@ class ComfortGroupTemperatureSensor(ComfortGroupSensorBase, TemperatureMetricMix
         entry_id: str = "comfort",
         entry_title: str = "Home",
     ) -> None:
-        super().__init__(hass, area_slugs, "temperature", entry_id=entry_id, entry_title=entry_title)
+        super().__init__(
+            hass, area_slugs, "temperature", entry_id=entry_id, entry_title=entry_title
+        )
 
     @property
     def extra_state_attributes(self):
@@ -121,7 +123,9 @@ class ComfortGroupTemperatureSensor(ComfortGroupSensorBase, TemperatureMetricMix
         return {}
 
 
-class ComfortGroupRelativeHumiditySensor(ComfortGroupSensorBase, RelativeHumidityMetricMixin):
+class ComfortGroupRelativeHumiditySensor(  # type: ignore[misc]
+    ComfortGroupSensorBase, RelativeHumidityMetricMixin
+):
     """Group aggregated relative humidity sensor with comfort status."""
 
     def __init__(
@@ -132,7 +136,11 @@ class ComfortGroupRelativeHumiditySensor(ComfortGroupSensorBase, RelativeHumidit
         entry_title: str = "Home",
     ) -> None:
         super().__init__(
-            hass, area_slugs, "relative_humidity", entry_id=entry_id, entry_title=entry_title
+            hass,
+            area_slugs,
+            "relative_humidity",
+            entry_id=entry_id,
+            entry_title=entry_title,
         )
 
     @property
@@ -160,7 +168,9 @@ class ComfortGroupRelativeHumiditySensor(ComfortGroupSensorBase, RelativeHumidit
         return {}
 
 
-class ComfortGroupAbsoluteHumiditySensor(ComfortGroupSensorBase, AbsoluteHumidityMetricMixin):
+class ComfortGroupAbsoluteHumiditySensor(
+    ComfortGroupSensorBase, AbsoluteHumidityMetricMixin
+):
     """Group aggregated absolute humidity sensor (DRY reusable metric)."""
 
     def __init__(
@@ -171,11 +181,15 @@ class ComfortGroupAbsoluteHumiditySensor(ComfortGroupSensorBase, AbsoluteHumidit
         entry_title: str = "Home",
     ) -> None:
         super().__init__(
-            hass, area_slugs, "absolute_humidity", entry_id=entry_id, entry_title=entry_title
+            hass,
+            area_slugs,
+            "absolute_humidity",
+            entry_id=entry_id,
+            entry_title=entry_title,
         )
 
 
-class ComfortGroupDewPointSensor(ComfortGroupSensorBase, DewPointMetricMixin):
+class ComfortGroupDewPointSensor(ComfortGroupSensorBase, DewPointMetricMixin):  # type: ignore[misc]
     """Group aggregated dew point sensor (DRY reusable metric)."""
 
     def __init__(

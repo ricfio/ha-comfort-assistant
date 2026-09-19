@@ -10,7 +10,7 @@ This document outlines recommended tasks and future improvements for the **Comfo
   - **Description**: Implement a standard Home Assistant `config_flow` allowing users to set up and configure the integration (selecting/filtering areas, configuring thresholds, and linking weather/external sensors) directly through the UI (Settings -> Devices & Services) instead of relying solely on `configuration.yaml`.
   - **Impact**: Dramatically improves user onboarding and accessibility.
 
-- [ ] **2. Automated Test Suite (`tests/`)**
+- [x] **2. Automated Test Suite (`tests/`)**
   - **Description**: Create a robust `tests/` directory using `pytest-homeassistant-custom-component`. Add unit tests for:
     - Psychrometric calculations (`psychrometrics.py`).
     - Evaluation rules and decision model (`engine.py`).

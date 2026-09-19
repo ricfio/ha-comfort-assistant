@@ -64,7 +64,7 @@ class ComfortAreaBaseSensor(
         return self.coordinator.data.get(self._area_id)
 
 
-class ComfortAreaTemperatureSensor(ComfortAreaBaseSensor, TemperatureMetricMixin):
+class ComfortAreaTemperatureSensor(ComfortAreaBaseSensor, TemperatureMetricMixin):  # type: ignore[misc]
     """Area temperature sensor with delta, status, and color attributes."""
 
     _attr_icon = "mdi:thermometer"
@@ -77,7 +77,9 @@ class ComfortAreaTemperatureSensor(ComfortAreaBaseSensor, TemperatureMetricMixin
         area_slug: str,
         entry_id: str = "comfort",
     ) -> None:
-        super().__init__(coordinator, area_id, area_name, area_slug, "temperature", entry_id=entry_id)
+        super().__init__(
+            coordinator, area_id, area_name, area_slug, "temperature", entry_id=entry_id
+        )
 
     @property
     def native_value(self):
@@ -111,7 +113,7 @@ class ComfortAreaTemperatureSensor(ComfortAreaBaseSensor, TemperatureMetricMixin
         }
 
 
-class ComfortAreaHumiditySensor(ComfortAreaBaseSensor, RelativeHumidityMetricMixin):
+class ComfortAreaHumiditySensor(ComfortAreaBaseSensor, RelativeHumidityMetricMixin):  # type: ignore[misc]
     """Area relative humidity sensor with status and color attributes."""
 
     def __init__(
@@ -123,7 +125,12 @@ class ComfortAreaHumiditySensor(ComfortAreaBaseSensor, RelativeHumidityMetricMix
         entry_id: str = "comfort",
     ) -> None:
         super().__init__(
-            coordinator, area_id, area_name, area_slug, "relative_humidity", entry_id=entry_id
+            coordinator,
+            area_id,
+            area_name,
+            area_slug,
+            "relative_humidity",
+            entry_id=entry_id,
         )
 
     @property
@@ -157,7 +164,9 @@ class ComfortAreaHumiditySensor(ComfortAreaBaseSensor, RelativeHumidityMetricMix
         }
 
 
-class ComfortAreaAbsoluteHumiditySensor(ComfortAreaBaseSensor, AbsoluteHumidityMetricMixin):
+class ComfortAreaAbsoluteHumiditySensor(
+    ComfortAreaBaseSensor, AbsoluteHumidityMetricMixin
+):
     """Area absolute humidity diagnostic sensor with delta attribute (DRY reusable metric)."""
 
     def __init__(
@@ -169,7 +178,12 @@ class ComfortAreaAbsoluteHumiditySensor(ComfortAreaBaseSensor, AbsoluteHumidityM
         entry_id: str = "comfort",
     ) -> None:
         super().__init__(
-            coordinator, area_id, area_name, area_slug, "absolute_humidity", entry_id=entry_id
+            coordinator,
+            area_id,
+            area_name,
+            area_slug,
+            "absolute_humidity",
+            entry_id=entry_id,
         )
 
     @property
@@ -189,7 +203,7 @@ class ComfortAreaAbsoluteHumiditySensor(ComfortAreaBaseSensor, AbsoluteHumidityM
         }
 
 
-class ComfortAreaDewPointSensor(ComfortAreaBaseSensor, DewPointMetricMixin):
+class ComfortAreaDewPointSensor(ComfortAreaBaseSensor, DewPointMetricMixin):  # type: ignore[misc]
     """Area dew point diagnostic sensor (DRY reusable metric)."""
 
     def __init__(
@@ -200,7 +214,9 @@ class ComfortAreaDewPointSensor(ComfortAreaBaseSensor, DewPointMetricMixin):
         area_slug: str,
         entry_id: str = "comfort",
     ) -> None:
-        super().__init__(coordinator, area_id, area_name, area_slug, "dew_point", entry_id=entry_id)
+        super().__init__(
+            coordinator, area_id, area_name, area_slug, "dew_point", entry_id=entry_id
+        )
 
     @property
     def native_value(self):
@@ -221,7 +237,9 @@ class ComfortAreaAlertsSensor(ComfortAreaBaseSensor):
         area_slug: str,
         entry_id: str = "comfort",
     ) -> None:
-        super().__init__(coordinator, area_id, area_name, area_slug, "alerts", entry_id=entry_id)
+        super().__init__(
+            coordinator, area_id, area_name, area_slug, "alerts", entry_id=entry_id
+        )
 
     @property
     def native_value(self):
@@ -251,7 +269,9 @@ class ComfortAreaActionsSensor(ComfortAreaBaseSensor):
         area_slug: str,
         entry_id: str = "comfort",
     ) -> None:
-        super().__init__(coordinator, area_id, area_name, area_slug, "actions", entry_id=entry_id)
+        super().__init__(
+            coordinator, area_id, area_name, area_slug, "actions", entry_id=entry_id
+        )
 
     @property
     def native_value(self):

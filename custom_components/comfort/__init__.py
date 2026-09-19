@@ -22,9 +22,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Comfort from a config entry."""
     hass.data.setdefault(DOMAIN, {})
-    hass.data[DOMAIN][entry.entry_id] = (
-        entry.options if entry.options else entry.data
-    )
+    hass.data[DOMAIN][entry.entry_id] = entry.options if entry.options else entry.data
 
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
 

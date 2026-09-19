@@ -1,31 +1,36 @@
 from __future__ import annotations
 
+from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.const import EntityCategory
 
 
 class TemperatureMetricMixin:
     """Mixin for temperature metrics."""
-    _attr_device_class = "temperature"
-    _attr_native_unit_of_measurement = "°C"
+
+    _attr_device_class: SensorDeviceClass | None = SensorDeviceClass.TEMPERATURE
+    _attr_native_unit_of_measurement: str | None = "°C"
 
 
 class RelativeHumidityMetricMixin:
     """Mixin for relative humidity metrics."""
-    _attr_device_class = "humidity"
-    _attr_native_unit_of_measurement = "%"
-    _attr_icon = "mdi:water-percent"
+
+    _attr_device_class: str | None = "humidity"
+    _attr_native_unit_of_measurement: str | None = "%"
+    _attr_icon: str | None = "mdi:water-percent"
 
 
 class AbsoluteHumidityMetricMixin:
     """Reusable mixin for absolute humidity metrics (g/m³)."""
-    _attr_native_unit_of_measurement = "g/m³"
-    _attr_icon = "mdi:water-opacity"
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    _attr_native_unit_of_measurement: str | None = "g/m³"
+    _attr_icon: str | None = "mdi:water-opacity"
+    _attr_entity_category: EntityCategory | None = EntityCategory.DIAGNOSTIC
 
 
 class DewPointMetricMixin:
     """Reusable mixin for dew point metrics (°C)."""
-    _attr_device_class = "temperature"
-    _attr_native_unit_of_measurement = "°C"
-    _attr_icon = "mdi:thermometer-water"
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    _attr_device_class: SensorDeviceClass | None = SensorDeviceClass.TEMPERATURE
+    _attr_native_unit_of_measurement: str | None = "°C"
+    _attr_icon: str | None = "mdi:thermometer-water"
+    _attr_entity_category: EntityCategory | None = EntityCategory.DIAGNOSTIC

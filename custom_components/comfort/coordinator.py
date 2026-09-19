@@ -87,8 +87,8 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
         )
         self.config = config
         outdoor_conf = config.get(CONF_OUTDOOR, {})
-        self._outdoor_temperature_sensor, self._outdoor_humidity_sensor = validate_outdoor_sensors(
-            outdoor_conf
+        self._outdoor_temperature_sensor, self._outdoor_humidity_sensor = (
+            validate_outdoor_sensors(outdoor_conf)
         )
         self._weather_entity = outdoor_conf.get(
             CONF_OUTDOOR_WEATHER_ENTITY, "weather.forecast_home"
@@ -119,8 +119,10 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                     area_id=area.id,
                     area_name=area.name,
                     area_slug=area_slug,
-                    temperature_entity_id=area.temperature_entity_id,
-                    humidity_entity_id=area.humidity_entity_id,
+                    temperature_entity_id=getattr(area, "temperature_entity_id", None)
+                    or f"sensor.{area_slug}_temperature",
+                    humidity_entity_id=getattr(area, "humidity_entity_id", None)
+                    or f"sensor.{area_slug}_humidity",
                 )
         else:
             internal_conf = self.config.get("internal", {})
@@ -136,8 +138,10 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                     area_id=area.id,
                     area_name=area.name,
                     area_slug=area_slug,
-                    temperature_entity_id=area.temperature_entity_id,
-                    humidity_entity_id=area.humidity_entity_id,
+                    temperature_entity_id=getattr(area, "temperature_entity_id", None)
+                    or f"sensor.{area_slug}_temperature",
+                    humidity_entity_id=getattr(area, "humidity_entity_id", None)
+                    or f"sensor.{area_slug}_humidity",
                 )
 
     def _setup_listeners(self) -> None:
@@ -199,9 +203,13 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
             if weather_state and weather_state.state not in ("unknown", "unavailable"):
                 try:
                     if outdoor_temperature is None:
-                        outdoor_temperature = float(weather_state.attributes.get("temperature"))
+                        temp_val = weather_state.attributes.get("temperature")
+                        if temp_val is not None:
+                            outdoor_temperature = float(temp_val)
                     if outdoor_humidity is None:
-                        outdoor_humidity = float(weather_state.attributes.get("humidity"))
+                        hum_val = weather_state.attributes.get("humidity")
+                        if hum_val is not None:
+                            outdoor_humidity = float(hum_val)
                 except (ValueError, TypeError, AttributeError):
                     pass
 
@@ -230,14 +238,28 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
             room_temp_conf = room_overrides.get("temperature", temp_conf)
             room_hum_conf = room_overrides.get("humidity", hum_conf)
 
-            min_comp_temp = room_temp_conf.get("min_comfortable", temp_conf.get("min_comfortable", 18.0))
-            max_comp_temp = room_temp_conf.get("max_comfortable", temp_conf.get("max_comfortable", 26.0))
-            min_crit_temp = room_temp_conf.get("min_critical", temp_conf.get("min_critical", 16.0))
-            max_crit_temp = room_temp_conf.get("max_critical", temp_conf.get("max_critical", 28.0))
+            min_comp_temp = room_temp_conf.get(
+                "min_comfortable", temp_conf.get("min_comfortable", 18.0)
+            )
+            max_comp_temp = room_temp_conf.get(
+                "max_comfortable", temp_conf.get("max_comfortable", 26.0)
+            )
+            min_crit_temp = room_temp_conf.get(
+                "min_critical", temp_conf.get("min_critical", 16.0)
+            )
+            max_crit_temp = room_temp_conf.get(
+                "max_critical", temp_conf.get("max_critical", 28.0)
+            )
 
-            min_comp_hum = room_hum_conf.get("min_comfortable", hum_conf.get("min_comfortable", 40.0))
-            max_comp_hum = room_hum_conf.get("max_comfortable", hum_conf.get("max_comfortable", 60.0))
-            mold_med = room_hum_conf.get("mold_medium", hum_conf.get("mold_medium", 70.0))
+            min_comp_hum = room_hum_conf.get(
+                "min_comfortable", hum_conf.get("min_comfortable", 40.0)
+            )
+            max_comp_hum = room_hum_conf.get(
+                "max_comfortable", hum_conf.get("max_comfortable", 60.0)
+            )
+            mold_med = room_hum_conf.get(
+                "mold_medium", hum_conf.get("mold_medium", 70.0)
+            )
             mold_hi = room_hum_conf.get("mold_high", hum_conf.get("mold_high", 75.0))
 
             temp = None
@@ -295,13 +317,17 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
 
             # Absolute humidity delta vs outdoor
             if abs_hum is not None and outdoor_absolute_humidity is not None:
-                area_data.humidity_absolute_delta = round(abs_hum - outdoor_absolute_humidity, 2)
+                area_data.humidity_absolute_delta = round(
+                    abs_hum - outdoor_absolute_humidity, 2
+                )
             else:
                 area_data.humidity_absolute_delta = None
 
             # Ventilation advice evaluation
             vent_advice = (
-                evaluate_ventilation_advice(temp, humidity, outdoor_temperature, outdoor_humidity, vent_tol)
+                evaluate_ventilation_advice(
+                    temp, humidity, outdoor_temperature, outdoor_humidity, vent_tol
+                )
                 if (temp is not None and humidity is not None)
                 else "unknown"
             )
@@ -354,8 +380,15 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
 
             open_windows = False
             close_windows = False
-            if abs_hum is not None and outdoor_absolute_humidity is not None and humidity is not None:
-                if abs_hum > (outdoor_absolute_humidity + vent_tol) and humidity > vent_min_hum:
+            if (
+                abs_hum is not None
+                and outdoor_absolute_humidity is not None
+                and humidity is not None
+            ):
+                if (
+                    abs_hum > (outdoor_absolute_humidity + vent_tol)
+                    and humidity > vent_min_hum
+                ):
                     open_windows = True
                 elif outdoor_absolute_humidity > (abs_hum + vent_tol):
                     close_windows = True

@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 from homeassistant.components.sensor import SensorEntity
-from homeassistant.core import HomeAssistant
 
 from ..const import DOMAIN
+
 
 class ComfortBaseGroupSensor(SensorEntity):
     """Base class for Comfort Assistant group sensors."""
@@ -15,7 +15,7 @@ class ComfortBaseGroupSensor(SensorEntity):
         """Return device information for the Comfort Assistant."""
         return {
             "identifiers": {(DOMAIN, self._entry_id)},
-            "name": f"Indoor Comfort",
+            "name": "Indoor Comfort",
             "manufacturer": "Comfort Assistant",
             "model": "Group Comfort Engine",
         }

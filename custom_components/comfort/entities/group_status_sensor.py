@@ -1,19 +1,16 @@
 from __future__ import annotations
 
+import logging
+
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import slugify
-import logging
 
-
-from ..const import DOMAIN
-
+from .group_base import ComfortBaseGroupSensor
 
 _LOGGER = logging.getLogger(__name__)
 
-
-from .group_base import ComfortBaseGroupSensor
 
 class ComfortGroupStatusSensor(ComfortBaseGroupSensor):
     _attr_should_poll = False
@@ -37,10 +34,9 @@ class ComfortGroupStatusSensor(ComfortBaseGroupSensor):
         self._attr_suggested_object_id = "home_status"
         self.entity_id = "sensor.comfort_home_status"
 
-
     @property
     def area_id(self) -> str | None:
-        return self._area_id
+        return None
 
     @property
     def native_value(self):
@@ -70,8 +66,8 @@ class ComfortGroupStatusSensor(ComfortBaseGroupSensor):
             "OK": 5,
         }
 
-        room_actions = {}
-        rooms_for_action = {
+        room_actions: dict[str, list[str]] = {}
+        rooms_for_action: dict[str, list[str]] = {
             "Verificare": [],
             "Deumidificare": [],
             "Riscaldare": [],
@@ -193,8 +189,22 @@ class ComfortGroupStatusSensor(ComfortBaseGroupSensor):
                 if slugify(a.name) == slug:
                     area_obj = a
                     break
-            has_temp = bool(area_obj and area_obj.temperature_entity_id)
-            has_hum = bool(area_obj and area_obj.humidity_entity_id)
+            temp_ent = f"sensor.{slug}_temperature"
+            hum_ent = f"sensor.{slug}_humidity"
+            has_temp = bool(
+                area_obj
+                and (
+                    getattr(area_obj, "temperature_entity_id", None)
+                    or self.hass.states.get(temp_ent)
+                )
+            )
+            has_hum = bool(
+                area_obj
+                and (
+                    getattr(area_obj, "humidity_entity_id", None)
+                    or self.hass.states.get(hum_ent)
+                )
+            )
 
             if has_temp:
                 entities_to_track.append(f"sensor.comfort_{slug}_temperature")

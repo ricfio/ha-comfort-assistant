@@ -198,6 +198,8 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 class ComfortOptionsFlow(config_entries.OptionsFlow):
     """Handle options flow for Comfort Assistant sequentially."""
 
+    config_entry: config_entries.ConfigEntry
+
     def __init__(self) -> None:
         """Initialize options flow."""
         self._data: dict[str, Any] = {}

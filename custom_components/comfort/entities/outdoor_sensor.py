@@ -63,7 +63,9 @@ class ComfortOutdoorBaseSensor(SensorEntity):
         weather_state = self.hass.states.get("weather.forecast_home")
         if weather_state and weather_state.state not in ("unknown", "unavailable"):
             try:
-                return float(weather_state.attributes.get("temperature"))
+                temp_val = weather_state.attributes.get("temperature")
+                if temp_val is not None:
+                    return float(temp_val)
             except (ValueError, TypeError, AttributeError):
                 pass
         return None
@@ -80,7 +82,9 @@ class ComfortOutdoorBaseSensor(SensorEntity):
         weather_state = self.hass.states.get("weather.forecast_home")
         if weather_state and weather_state.state not in ("unknown", "unavailable"):
             try:
-                return float(weather_state.attributes.get("humidity"))
+                hum_val = weather_state.attributes.get("humidity")
+                if hum_val is not None:
+                    return float(hum_val)
             except (ValueError, TypeError, AttributeError):
                 pass
         return None
@@ -107,7 +111,7 @@ class ComfortOutdoorBaseSensor(SensorEntity):
         self.async_write_ha_state()
 
 
-class ComfortOutdoorTemperatureSensor(ComfortOutdoorBaseSensor, TemperatureMetricMixin):
+class ComfortOutdoorTemperatureSensor(ComfortOutdoorBaseSensor, TemperatureMetricMixin):  # type: ignore[misc]
     """Outdoor temperature sensor."""
 
     _attr_icon = "mdi:thermometer"
@@ -120,7 +124,11 @@ class ComfortOutdoorTemperatureSensor(ComfortOutdoorBaseSensor, TemperatureMetri
         entry_id: str = "comfort",
     ) -> None:
         super().__init__(
-            hass, "temperature", outdoor_temperature_sensor, outdoor_humidity_sensor, entry_id
+            hass,
+            "temperature",
+            outdoor_temperature_sensor,
+            outdoor_humidity_sensor,
+            entry_id,
         )
 
     @property
@@ -128,7 +136,9 @@ class ComfortOutdoorTemperatureSensor(ComfortOutdoorBaseSensor, TemperatureMetri
         return self._get_outdoor_temperature()
 
 
-class ComfortOutdoorRelativeHumiditySensor(ComfortOutdoorBaseSensor, RelativeHumidityMetricMixin):
+class ComfortOutdoorRelativeHumiditySensor(  # type: ignore[misc]
+    ComfortOutdoorBaseSensor, RelativeHumidityMetricMixin
+):
     """Outdoor relative humidity sensor."""
 
     def __init__(
@@ -139,7 +149,11 @@ class ComfortOutdoorRelativeHumiditySensor(ComfortOutdoorBaseSensor, RelativeHum
         entry_id: str = "comfort",
     ) -> None:
         super().__init__(
-            hass, "relative_humidity", outdoor_temperature_sensor, outdoor_humidity_sensor, entry_id
+            hass,
+            "relative_humidity",
+            outdoor_temperature_sensor,
+            outdoor_humidity_sensor,
+            entry_id,
         )
 
     @property
@@ -147,7 +161,9 @@ class ComfortOutdoorRelativeHumiditySensor(ComfortOutdoorBaseSensor, RelativeHum
         return self._get_outdoor_humidity()
 
 
-class ComfortOutdoorAbsoluteHumiditySensor(ComfortOutdoorBaseSensor, AbsoluteHumidityMetricMixin):
+class ComfortOutdoorAbsoluteHumiditySensor(
+    ComfortOutdoorBaseSensor, AbsoluteHumidityMetricMixin
+):
     """Outdoor absolute humidity sensor (reusable DRY metric)."""
 
     def __init__(
@@ -158,7 +174,11 @@ class ComfortOutdoorAbsoluteHumiditySensor(ComfortOutdoorBaseSensor, AbsoluteHum
         entry_id: str = "comfort",
     ) -> None:
         super().__init__(
-            hass, "absolute_humidity", outdoor_temperature_sensor, outdoor_humidity_sensor, entry_id
+            hass,
+            "absolute_humidity",
+            outdoor_temperature_sensor,
+            outdoor_humidity_sensor,
+            entry_id,
         )
 
     @property
@@ -170,7 +190,7 @@ class ComfortOutdoorAbsoluteHumiditySensor(ComfortOutdoorBaseSensor, AbsoluteHum
         return None
 
 
-class ComfortOutdoorDewPointSensor(ComfortOutdoorBaseSensor, DewPointMetricMixin):
+class ComfortOutdoorDewPointSensor(ComfortOutdoorBaseSensor, DewPointMetricMixin):  # type: ignore[misc]
     """Outdoor dew point sensor (reusable DRY metric)."""
 
     def __init__(
@@ -181,7 +201,11 @@ class ComfortOutdoorDewPointSensor(ComfortOutdoorBaseSensor, DewPointMetricMixin
         entry_id: str = "comfort",
     ) -> None:
         super().__init__(
-            hass, "dew_point", outdoor_temperature_sensor, outdoor_humidity_sensor, entry_id
+            hass,
+            "dew_point",
+            outdoor_temperature_sensor,
+            outdoor_humidity_sensor,
+            entry_id,
         )
 
     @property
