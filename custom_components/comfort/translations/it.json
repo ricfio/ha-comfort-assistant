@@ -165,6 +165,38 @@
           "Verificare": "Verificare"
         }
       }
+    },
+    "number": {
+      "min_comfortable": {
+        "name": "Temperatura minima confortevole"
+      },
+      "max_comfortable": {
+        "name": "Temperatura massima confortevole"
+      },
+      "min_critical": {
+        "name": "Temperatura minima critica"
+      },
+      "max_critical": {
+        "name": "Temperatura massima critica"
+      },
+      "min_humidity_comfortable": {
+        "name": "Umidità minima confortevole"
+      },
+      "max_humidity_comfortable": {
+        "name": "Umidità massima confortevole"
+      },
+      "mold_medium": {
+        "name": "Soglia rischio muffa medio"
+      },
+      "mold_high": {
+        "name": "Soglia rischio muffa alto"
+      },
+      "ventilation_tolerance": {
+        "name": "Tolleranza umidità assoluta ventilazione"
+      },
+      "ventilation_min_humidity": {
+        "name": "Umidità interna minima ventilazione"
+      }
     }
   }
 }

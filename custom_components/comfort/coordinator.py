@@ -85,15 +85,15 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
             name="comfort",
             update_interval=None,
         )
-        self.config = config
-        outdoor_conf = config.get(CONF_OUTDOOR, {})
+        self.config = dict(config)
+        outdoor_conf = self.config.get(CONF_OUTDOOR, {})
         self._outdoor_temperature_sensor, self._outdoor_humidity_sensor = (
             validate_outdoor_sensors(outdoor_conf)
         )
         self._weather_entity = outdoor_conf.get(
             CONF_OUTDOOR_WEATHER_ENTITY, "weather.forecast_home"
         )
-        self._thresholds = config.get(CONF_THRESHOLDS, {})
+        self._thresholds = self.config.get(CONF_THRESHOLDS, {})
         self._unsub_trackers: list = []
         self._areas_data: dict[str, AreaComfortData] = {}
 

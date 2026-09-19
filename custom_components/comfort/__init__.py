@@ -16,6 +16,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         hass.async_create_task(
             discovery.async_load_platform(hass, "sensor", DOMAIN, {}, config)
         )
+        hass.async_create_task(
+            discovery.async_load_platform(hass, "number", DOMAIN, {}, config)
+        )
     return True
 
 
@@ -26,7 +29,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
 
-    await hass.config_entries.async_forward_entry_setups(entry, ["sensor"])
+    await hass.config_entries.async_forward_entry_setups(entry, ["sensor", "number"])
     return True
 
 
@@ -37,7 +40,7 @@ async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
-    unload_ok = await hass.config_entries.async_unload_platforms(entry, ["sensor"])
+    unload_ok = await hass.config_entries.async_unload_platforms(entry, ["sensor", "number"])
     if unload_ok:
         hass.data[DOMAIN].pop(entry.entry_id, None)
 

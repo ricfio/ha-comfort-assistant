@@ -165,6 +165,38 @@
           "Verificare": "Verify"
         }
       }
+    },
+    "number": {
+      "min_comfortable": {
+        "name": "Min Comfortable Temperature"
+      },
+      "max_comfortable": {
+        "name": "Max Comfortable Temperature"
+      },
+      "min_critical": {
+        "name": "Min Critical Temperature"
+      },
+      "max_critical": {
+        "name": "Max Critical Temperature"
+      },
+      "min_humidity_comfortable": {
+        "name": "Min Comfortable Humidity"
+      },
+      "max_humidity_comfortable": {
+        "name": "Max Comfortable Humidity"
+      },
+      "mold_medium": {
+        "name": "Mold Risk Medium Threshold"
+      },
+      "mold_high": {
+        "name": "Mold Risk High Threshold"
+      },
+      "ventilation_tolerance": {
+        "name": "Ventilation Absolute Humidity Tolerance"
+      },
+      "ventilation_min_humidity": {
+        "name": "Ventilation Min Indoor Humidity"
+      }
     }
   }
 }
