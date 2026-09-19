@@ -1,5 +1,21 @@
-from .outdoor_sensor import ComfortOutdoorSensor
-from .group_sensor import ComfortGroupSensor
+from .metrics import (
+    TemperatureMetricMixin,
+    RelativeHumidityMetricMixin,
+    AbsoluteHumidityMetricMixin,
+    DewPointMetricMixin,
+)
+from .outdoor_sensor import (
+    ComfortOutdoorTemperatureSensor,
+    ComfortOutdoorRelativeHumiditySensor,
+    ComfortOutdoorAbsoluteHumiditySensor,
+    ComfortOutdoorDewPointSensor,
+)
+from .group_sensor import (
+    ComfortGroupTemperatureSensor,
+    ComfortGroupRelativeHumiditySensor,
+    ComfortGroupAbsoluteHumiditySensor,
+    ComfortGroupDewPointSensor,
+)
 from .group_status_sensor import ComfortGroupStatusSensor
 from .area_sensor import (
     ComfortAreaTemperatureSensor,
@@ -11,8 +27,18 @@ from .area_sensor import (
 )
 
 __all__ = [
-    "ComfortOutdoorSensor",
-    "ComfortGroupSensor",
+    "TemperatureMetricMixin",
+    "RelativeHumidityMetricMixin",
+    "AbsoluteHumidityMetricMixin",
+    "DewPointMetricMixin",
+    "ComfortOutdoorTemperatureSensor",
+    "ComfortOutdoorRelativeHumiditySensor",
+    "ComfortOutdoorAbsoluteHumiditySensor",
+    "ComfortOutdoorDewPointSensor",
+    "ComfortGroupTemperatureSensor",
+    "ComfortGroupRelativeHumiditySensor",
+    "ComfortGroupAbsoluteHumiditySensor",
+    "ComfortGroupDewPointSensor",
     "ComfortGroupStatusSensor",
     "ComfortAreaTemperatureSensor",
     "ComfortAreaHumiditySensor",

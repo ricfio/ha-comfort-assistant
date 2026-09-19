@@ -7,21 +7,23 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import ConfigType
-from homeassistant.helpers import area_registry as ar
-from homeassistant.util import slugify
 
 from .const import (
     DOMAIN,
     CONF_OUTDOOR,
-    CONF_INTERNAL,
-    CONF_INTERNAL_AREAS,
     CONF_THRESHOLDS,
 )
 from .coordinator import ComfortDataUpdateCoordinator
-from .helpers import validate_outdoor_sensors, async_get_target_areas
+from .helpers import validate_outdoor_sensors
 from .entities import (
-    ComfortOutdoorSensor,
-    ComfortGroupSensor,
+    ComfortOutdoorTemperatureSensor,
+    ComfortOutdoorRelativeHumiditySensor,
+    ComfortOutdoorAbsoluteHumiditySensor,
+    ComfortOutdoorDewPointSensor,
+    ComfortGroupTemperatureSensor,
+    ComfortGroupRelativeHumiditySensor,
+    ComfortGroupAbsoluteHumiditySensor,
+    ComfortGroupDewPointSensor,
     ComfortGroupStatusSensor,
     ComfortAreaTemperatureSensor,
     ComfortAreaHumiditySensor,
@@ -42,13 +44,17 @@ def _create_outdoor_entities(
 ) -> list[SensorEntity]:
     """Create outdoor comfort sensors."""
     return [
-        ComfortOutdoorSensor(hass, "temperature", outdoor_temperature_sensor, entry_id=entry_id),
-        ComfortOutdoorSensor(hass, "relative_humidity", outdoor_humidity_sensor, entry_id=entry_id),
-        ComfortOutdoorSensor(
-            hass, "absolute_humidity", outdoor_temperature_sensor, outdoor_humidity_sensor, entry_id=entry_id
+        ComfortOutdoorTemperatureSensor(
+            hass, outdoor_temperature_sensor, outdoor_humidity_sensor, entry_id=entry_id
         ),
-        ComfortOutdoorSensor(
-            hass, "dew_point", outdoor_temperature_sensor, outdoor_humidity_sensor, entry_id=entry_id
+        ComfortOutdoorRelativeHumiditySensor(
+            hass, outdoor_temperature_sensor, outdoor_humidity_sensor, entry_id=entry_id
+        ),
+        ComfortOutdoorAbsoluteHumiditySensor(
+            hass, outdoor_temperature_sensor, outdoor_humidity_sensor, entry_id=entry_id
+        ),
+        ComfortOutdoorDewPointSensor(
+            hass, outdoor_temperature_sensor, outdoor_humidity_sensor, entry_id=entry_id
         ),
     ]
 
@@ -64,11 +70,21 @@ def _create_home_entities(
     if not area_slugs:
         return []
     return [
-        ComfortGroupSensor(hass, area_slugs, "temperature", entry_id=entry_id, entry_title=entry_title),
-        ComfortGroupSensor(hass, area_slugs, "relative_humidity", entry_id=entry_id, entry_title=entry_title),
-        ComfortGroupSensor(hass, area_slugs, "absolute_humidity", entry_id=entry_id, entry_title=entry_title),
-        ComfortGroupSensor(hass, area_slugs, "dew_point", entry_id=entry_id, entry_title=entry_title),
-        ComfortGroupStatusSensor(hass, area_slugs, thresholds_conf, entry_id=entry_id, entry_title=entry_title),
+        ComfortGroupTemperatureSensor(
+            hass, area_slugs, entry_id=entry_id, entry_title=entry_title
+        ),
+        ComfortGroupRelativeHumiditySensor(
+            hass, area_slugs, entry_id=entry_id, entry_title=entry_title
+        ),
+        ComfortGroupAbsoluteHumiditySensor(
+            hass, area_slugs, entry_id=entry_id, entry_title=entry_title
+        ),
+        ComfortGroupDewPointSensor(
+            hass, area_slugs, entry_id=entry_id, entry_title=entry_title
+        ),
+        ComfortGroupStatusSensor(
+            hass, area_slugs, thresholds_conf, entry_id=entry_id, entry_title=entry_title
+        ),
     ]
 
 

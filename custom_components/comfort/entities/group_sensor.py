@@ -1,160 +1,61 @@
 from __future__ import annotations
 
-from homeassistant.components.sensor import SensorEntity
-from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
 
-from ..const import DOMAIN
 from ..engine import evaluate_temperature_status, evaluate_humidity_status
-
-
 from .group_base import ComfortBaseGroupSensor
+from .metrics import (
+    TemperatureMetricMixin,
+    RelativeHumidityMetricMixin,
+    AbsoluteHumidityMetricMixin,
+    DewPointMetricMixin,
+)
 
-class ComfortGroupSensor(ComfortBaseGroupSensor):
+
+class ComfortGroupSensorBase(ComfortBaseGroupSensor):
+    """Base class for home/group aggregated sensors."""
+
     _attr_should_poll = False
 
     def __init__(
         self,
         hass: HomeAssistant,
         area_slugs: list[str],
-        home_sensor_type: str,
+        sensor_type: str,
         entry_id: str = "comfort",
         entry_title: str = "Home",
     ) -> None:
         self.hass = hass
         self._area_slugs = area_slugs
-        self.home_sensor_type = home_sensor_type
+        self.sensor_type = sensor_type
         self._entry_id = entry_id
         self._entry_title = entry_title
         self._unsub = None
-        self._attr_unique_id = f"{entry_id}_home_{home_sensor_type}"
-        self._attr_translation_key = f"home_{home_sensor_type}"
-        self._attr_suggested_object_id = f"comfort_home_{home_sensor_type}"
-        self.entity_id = f"sensor.comfort_home_{home_sensor_type}"
-
-        if home_sensor_type in ("temperature", "dew_point"):
-            self._attr_device_class = "temperature"
-            self._attr_native_unit_of_measurement = "°C"
-            self._attr_icon = (
-                "mdi:home-thermometer"
-                if home_sensor_type == "temperature"
-                else "mdi:thermometer-water"
-            )
-            if home_sensor_type == "dew_point":
-                self._attr_entity_category = EntityCategory.DIAGNOSTIC
-        elif home_sensor_type in ("relative_humidity", "absolute_humidity"):
-            if home_sensor_type == "relative_humidity":
-                self._attr_device_class = "humidity"
-                self._attr_native_unit_of_measurement = "%"
-                self._attr_icon = "mdi:water-percent"
-            else:
-                self._attr_native_unit_of_measurement = "g/m³"
-                self._attr_icon = "mdi:water-opacity"
-                self._attr_entity_category = EntityCategory.DIAGNOSTIC
+        self._attr_unique_id = f"{entry_id}_home_{sensor_type}"
+        self._attr_translation_key = f"home_{sensor_type}"
+        self._attr_suggested_object_id = f"comfort_home_{sensor_type}"
+        self.entity_id = f"sensor.comfort_home_{sensor_type}"
 
     @property
     def native_value(self):
-        if self.home_sensor_type in (
-            "temperature",
-            "relative_humidity",
-            "absolute_humidity",
-            "dew_point",
-        ):
-            values = []
-            for slug in self._area_slugs:
-                if self.home_sensor_type == "temperature":
-                    entity_id = f"sensor.comfort_{slug}_temperature"
-                elif self.home_sensor_type == "relative_humidity":
-                    entity_id = f"sensor.comfort_{slug}_relative_humidity"
-                elif self.home_sensor_type == "absolute_humidity":
-                    entity_id = f"sensor.comfort_{slug}_absolute_humidity"
-                else:
-                    entity_id = f"sensor.comfort_{slug}_dew_point"
-
-                state = self.hass.states.get(entity_id)
-                if state and state.state not in ("unknown", "unavailable"):
-                    try:
-                        values.append(float(state.state))
-                    except (ValueError, TypeError):
-                        pass
-            if not values:
-                return None
-            return round(sum(values) / len(values), 2)
-
-        return None
-
-
-
-    @property
-    def extra_state_attributes(self):
-        if self.home_sensor_type == "temperature":
-            val = self.native_value
-            if val is not None:
-                status = evaluate_temperature_status(val)
-                color_map = {
-                    "cold": "blue",
-                    "comfortable": "green",
-                    "hot": "red",
-                    "unknown": "grey",
-                }
-                hex_map = {
-                    "cold": "#3498db",
-                    "comfortable": "#2ecc71",
-                    "hot": "#e74c3c",
-                    "unknown": "#95a5a6",
-                }
-                outdoor_state = self.hass.states.get("sensor.comfort_outdoor_temperature")
-                outdoor_temperature = None
-                if outdoor_state and outdoor_state.state not in ("unknown", "unavailable"):
-                    try:
-                        outdoor_temperature = float(outdoor_state.state)
-                    except (ValueError, TypeError):
-                        pass
-                return {
-                    "status": status,
-                    "color": color_map.get(status, "grey"),
-                    "hex_color": hex_map.get(status, "#95a5a6"),
-                    "outdoor_temperature": outdoor_temperature,
-                    "temperature_delta_outdoor": round(val - outdoor_temperature, 2)
-                    if outdoor_temperature is not None
-                    else None,
-                }
-        elif self.home_sensor_type == "relative_humidity":
-            val = self.native_value
-            if val is not None:
-                status = evaluate_humidity_status(val)
-                color_map = {
-                    "dry": "amber",
-                    "comfortable": "green",
-                    "humid": "blue",
-                    "unknown": "grey",
-                }
-                hex_map = {
-                    "dry": "#f39c12",
-                    "comfortable": "#2ecc71",
-                    "humid": "#3498db",
-                    "unknown": "#95a5a6",
-                }
-                return {
-                    "status": status,
-                    "color": color_map.get(status, "grey"),
-                    "hex_color": hex_map.get(status, "#95a5a6"),
-                }
-        return {}
+        values = []
+        for slug in self._area_slugs:
+            entity_id = f"sensor.comfort_{slug}_{self.sensor_type}"
+            state = self.hass.states.get(entity_id)
+            if state and state.state not in ("unknown", "unavailable"):
+                try:
+                    values.append(float(state.state))
+                except (ValueError, TypeError):
+                    pass
+        if not values:
+            return None
+        return round(sum(values) / len(values), 2)
 
     async def async_added_to_hass(self) -> None:
-        entities_to_track = []
-        for slug in self._area_slugs:
-            if self.home_sensor_type == "temperature":
-                entities_to_track.append(f"sensor.comfort_{slug}_temperature")
-            elif self.home_sensor_type == "relative_humidity":
-                entities_to_track.append(f"sensor.comfort_{slug}_relative_humidity")
-            elif self.home_sensor_type == "absolute_humidity":
-                entities_to_track.append(f"sensor.comfort_{slug}_absolute_humidity")
-            elif self.home_sensor_type == "dew_point":
-                entities_to_track.append(f"sensor.comfort_{slug}_dew_point")
-
+        entities_to_track = [
+            f"sensor.comfort_{slug}_{self.sensor_type}" for slug in self._area_slugs
+        ]
         self._unsub = async_track_state_change_event(
             self.hass, entities_to_track, self._state_changed
         )
@@ -168,3 +69,122 @@ class ComfortGroupSensor(ComfortBaseGroupSensor):
     @callback
     def _state_changed(self, event) -> None:
         self.async_write_ha_state()
+
+
+class ComfortGroupTemperatureSensor(ComfortGroupSensorBase, TemperatureMetricMixin):
+    """Group aggregated temperature sensor with comfort status and outdoor delta."""
+
+    _attr_icon = "mdi:home-thermometer"
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        area_slugs: list[str],
+        entry_id: str = "comfort",
+        entry_title: str = "Home",
+    ) -> None:
+        super().__init__(hass, area_slugs, "temperature", entry_id=entry_id, entry_title=entry_title)
+
+    @property
+    def extra_state_attributes(self):
+        val = self.native_value
+        if val is not None:
+            status = evaluate_temperature_status(val)
+            color_map = {
+                "cold": "blue",
+                "comfortable": "green",
+                "hot": "red",
+                "unknown": "grey",
+            }
+            hex_map = {
+                "cold": "#3498db",
+                "comfortable": "#2ecc71",
+                "hot": "#e74c3c",
+                "unknown": "#95a5a6",
+            }
+            outdoor_state = self.hass.states.get("sensor.comfort_outdoor_temperature")
+            outdoor_temperature = None
+            if outdoor_state and outdoor_state.state not in ("unknown", "unavailable"):
+                try:
+                    outdoor_temperature = float(outdoor_state.state)
+                except (ValueError, TypeError):
+                    pass
+            return {
+                "status": status,
+                "color": color_map.get(status, "grey"),
+                "hex_color": hex_map.get(status, "#95a5a6"),
+                "outdoor_temperature": outdoor_temperature,
+                "temperature_delta_outdoor": round(val - outdoor_temperature, 2)
+                if outdoor_temperature is not None
+                else None,
+            }
+        return {}
+
+
+class ComfortGroupRelativeHumiditySensor(ComfortGroupSensorBase, RelativeHumidityMetricMixin):
+    """Group aggregated relative humidity sensor with comfort status."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        area_slugs: list[str],
+        entry_id: str = "comfort",
+        entry_title: str = "Home",
+    ) -> None:
+        super().__init__(
+            hass, area_slugs, "relative_humidity", entry_id=entry_id, entry_title=entry_title
+        )
+
+    @property
+    def extra_state_attributes(self):
+        val = self.native_value
+        if val is not None:
+            status = evaluate_humidity_status(val)
+            color_map = {
+                "dry": "amber",
+                "comfortable": "green",
+                "humid": "blue",
+                "unknown": "grey",
+            }
+            hex_map = {
+                "dry": "#f39c12",
+                "comfortable": "#2ecc71",
+                "humid": "#3498db",
+                "unknown": "#95a5a6",
+            }
+            return {
+                "status": status,
+                "color": color_map.get(status, "grey"),
+                "hex_color": hex_map.get(status, "#95a5a6"),
+            }
+        return {}
+
+
+class ComfortGroupAbsoluteHumiditySensor(ComfortGroupSensorBase, AbsoluteHumidityMetricMixin):
+    """Group aggregated absolute humidity sensor (DRY reusable metric)."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        area_slugs: list[str],
+        entry_id: str = "comfort",
+        entry_title: str = "Home",
+    ) -> None:
+        super().__init__(
+            hass, area_slugs, "absolute_humidity", entry_id=entry_id, entry_title=entry_title
+        )
+
+
+class ComfortGroupDewPointSensor(ComfortGroupSensorBase, DewPointMetricMixin):
+    """Group aggregated dew point sensor (DRY reusable metric)."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        area_slugs: list[str],
+        entry_id: str = "comfort",
+        entry_title: str = "Home",
+    ) -> None:
+        super().__init__(
+            hass, area_slugs, "dew_point", entry_id=entry_id, entry_title=entry_title
+        )

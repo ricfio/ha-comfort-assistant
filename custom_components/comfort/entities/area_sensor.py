@@ -1,12 +1,17 @@
 from __future__ import annotations
 
 from homeassistant.components.sensor import SensorEntity
-from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from ..const import DOMAIN
 from ..coordinator import ComfortDataUpdateCoordinator
 from ..helpers import format_value
+from .metrics import (
+    TemperatureMetricMixin,
+    RelativeHumidityMetricMixin,
+    AbsoluteHumidityMetricMixin,
+    DewPointMetricMixin,
+)
 
 
 class ComfortAreaBaseSensor(
@@ -59,11 +64,10 @@ class ComfortAreaBaseSensor(
         return self.coordinator.data.get(self._area_id)
 
 
-class ComfortAreaTemperatureSensor(ComfortAreaBaseSensor):
+class ComfortAreaTemperatureSensor(ComfortAreaBaseSensor, TemperatureMetricMixin):
     """Area temperature sensor with delta, status, and color attributes."""
 
-    _attr_device_class = "temperature"
-    _attr_native_unit_of_measurement = "°C"
+    _attr_icon = "mdi:thermometer"
 
     def __init__(
         self,
@@ -107,11 +111,8 @@ class ComfortAreaTemperatureSensor(ComfortAreaBaseSensor):
         }
 
 
-class ComfortAreaHumiditySensor(ComfortAreaBaseSensor):
+class ComfortAreaHumiditySensor(ComfortAreaBaseSensor, RelativeHumidityMetricMixin):
     """Area relative humidity sensor with status and color attributes."""
-
-    _attr_device_class = "humidity"
-    _attr_native_unit_of_measurement = "%"
 
     def __init__(
         self,
@@ -156,12 +157,8 @@ class ComfortAreaHumiditySensor(ComfortAreaBaseSensor):
         }
 
 
-class ComfortAreaAbsoluteHumiditySensor(ComfortAreaBaseSensor):
-    """Area absolute humidity diagnostic sensor with delta attribute."""
-
-    _attr_native_unit_of_measurement = "g/m³"
-    _attr_icon = "mdi:water-opacity"
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
+class ComfortAreaAbsoluteHumiditySensor(ComfortAreaBaseSensor, AbsoluteHumidityMetricMixin):
+    """Area absolute humidity diagnostic sensor with delta attribute (DRY reusable metric)."""
 
     def __init__(
         self,
@@ -192,13 +189,8 @@ class ComfortAreaAbsoluteHumiditySensor(ComfortAreaBaseSensor):
         }
 
 
-class ComfortAreaDewPointSensor(ComfortAreaBaseSensor):
-    """Area dew point diagnostic sensor."""
-
-    _attr_device_class = "temperature"
-    _attr_native_unit_of_measurement = "°C"
-    _attr_icon = "mdi:thermometer-water"
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
+class ComfortAreaDewPointSensor(ComfortAreaBaseSensor, DewPointMetricMixin):
+    """Area dew point diagnostic sensor (DRY reusable metric)."""
 
     def __init__(
         self,
