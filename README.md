@@ -2,35 +2,59 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Comfort Assistant** is an advanced Home Assistant custom integration that dynamically generates room and home-level comfort sensors using Home Assistant's **Area Registry** (zero hardcoded IDs) and rigorous psychrometric calculations.
+**Comfort Assistant** (`comfort`) is an advanced Home Assistant custom integration that dynamically generates room and home-level comfort sensors and interactive threshold number entities using Home Assistant's **Area Registry** (zero hardcoded IDs) and rigorous psychrometric calculations.
 
 ---
 
 ## Features
 
-- **Dynamic Area Registry Discovery**: Automatically discovers areas configured in Home Assistant and creates dedicated comfort sensors for each.
+- **Dynamic Area Registry Discovery**: Automatically discovers areas configured in Home Assistant and creates dedicated physical & derived comfort sensors for each.
 - **Advanced Psychrometrics**: Computes absolute humidity, dew point, and delta absolute humidity (`delta_ah`).
 - **Comprehensive Evaluation Engine**: Assesses temperature status, relative humidity status, mold risk, and ventilation advice.
 - **Unified Decision Model**: Implements a 5-tier room-level priority hierarchy for actionable advice (`suggested_action`).
-- **Home-Level Aggregates & Status**: Aggregates comfort data across all areas into summary sensors (`sensor.comfort_home_status`).
+- **Interactive Threshold Number Entities**: Dynamic tuning of comfort bounds (temperature/humidity thresholds) directly via Home Assistant UI/entities (`number.py`).
+- **Window Sensor Support**: Optional window sensor tracking per area, integrated into alerts and ventilation suggestions.
+- **Home-Level Aggregates & Status**: Aggregates comfort data across all configured areas into summary sensors (`sensor.comfort_home_status`) with detailed attributes.
+- **Config Entry Diagnostics**: Full Home Assistant diagnostics support for troubleshooting and bug reporting (`diagnostics.py`).
 - **Bilingual Support**: Fully localized in English and Italian (`en`, `it`).
 
 ---
 
-## Installation
+## Architecture & Core Modules
 
-### Manual Installation
-1. Copy the `custom_components/comfort` directory into your Home Assistant `config/custom_components/` directory.
-2. Restart Home Assistant.
+- `__init__.py`: Component setup, initialization, and single-instance restriction.
+- `sensor.py`: Sensor platform entry point and coordinator data coordination.
+- `number.py`: Interactive threshold number entities for dynamic user configuration.
+- `coordinator.py`: Centralized `ComfortDataUpdateCoordinator` managing state listeners and psychrometric updates.
+- `engine.py`: Pure evaluation engine for comfort status, mold risk, and ventilation advice.
+- `psychrometrics.py`: Psychrometric formulas (absolute humidity, dew point, delta absolute humidity).
+- `helpers.py`: Setup helpers, validation, formatting utilities, and Area Registry querying.
+- `entities/`: Sub-package containing isolated sensor entity classes and reusable metric mixins (`area_sensor.py`, `outdoor_sensor.py`, `group_sensor.py`, `group_status_sensor.py`, `metrics.py`).
+- `config_flow.py`: UI configuration and options flows.
+- `diagnostics.py`: Config entry diagnostics support.
 
 ---
 
-## Configuration
+## Installation & Configuration
 
+### Installation
+1. Copy the `custom_components/comfort` directory into your Home Assistant `config/custom_components/` directory.
+2. Restart Home Assistant.
+
+### Configuration
 Configure the integration directly through the Home Assistant UI:
 1. Go to **Settings** > **Devices & Services** > **Integrations**.
 2. Click **Add Integration** and search for **Comfort Assistant**.
-3. Follow the setup wizard to configure outdoor sensors, target areas, and custom thresholds.
+3. Follow the setup wizard to configure outdoor sensors, target areas, window sensors, and custom comfort thresholds. Options can be adjusted anytime via the integration's **Configure** menu (Options Flow).
+
+---
+
+## Development & Testing
+
+This project includes a robust test suite (`tests/`) and code quality tooling:
+- Run tests with coverage: `make test`
+- Run linters and type checking: `make lint`
+- Auto-format code: `make format`
 
 ---
 
@@ -38,7 +62,6 @@ Configure the integration directly through the Home Assistant UI:
 
 Explore the detailed documentation in [docs/](docs/):
 - [Decision Model & Priority Hierarchy](docs/decision_model.md)
-- [Area Sensors Specification](docs/area_sensors.md)
 
 ---
 

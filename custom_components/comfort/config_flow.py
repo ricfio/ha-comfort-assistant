@@ -6,7 +6,7 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant import config_entries
-from homeassistant.helpers import selector, area_registry as ar, entity_registry as er
+from homeassistant.helpers import selector, area_registry as ar
 
 from .const import (
     DOMAIN,
@@ -122,15 +122,7 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             area_name = area.name if area else area_id
 
             current_val = self._area_window_map.get(area_id, vol.UNDEFINED)
-            entity_reg = er.async_get(self.hass)
-            binary_sensors = [
-                entry.entity_id
-                for entry in er.async_entries_for_area(entity_reg, area_id)
-                if entry.domain == "binary_sensor"
-            ]
             selector_config = selector.EntitySelectorConfig(domain="binary_sensor")
-            if binary_sensors:
-                selector_config["include_entities"] = binary_sensors
 
             schema = vol.Schema(
                 {
@@ -294,15 +286,7 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
             area_name = area.name if area else area_id
 
             current_val = self._area_window_map.get(area_id, vol.UNDEFINED)
-            entity_reg = er.async_get(self.hass)
-            binary_sensors = [
-                entry.entity_id
-                for entry in er.async_entries_for_area(entity_reg, area_id)
-                if entry.domain == "binary_sensor"
-            ]
             selector_config = selector.EntitySelectorConfig(domain="binary_sensor")
-            if binary_sensors:
-                selector_config["include_entities"] = binary_sensors
 
             schema = vol.Schema(
                 {

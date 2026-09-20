@@ -19,13 +19,13 @@
         }
       },
       "area_window": {
-        "title": "Configura sensori finestra per area",
-        "description": "Specifica facoltativamente un sensore porta/finestra per ciascuna area selezionata.",
+        "title": "Configura Area {area_name}",
+        "description": "Seleziona le opzioni specifiche per l'area {area_name}.",
         "data": {
           "window_sensor": "Sensore finestra"
         },
         "data_description": {
-          "window_sensor": "Sensore porta o finestra opzionale per questa area"
+          "window_sensor": "Sensore porta o finestra (opzionale)"
         }
       }
     },
@@ -51,6 +51,16 @@
           "temperature": "Sensore di temperatura esterna (opzionale)",
           "humidity": "Sensore di umidità esterna (opzionale)",
           "areas": "Aree del raggruppamento (lascia vuoto per tutte le aree)"
+        }
+      },
+      "area_window": {
+        "title": "Configura area {area_name}",
+        "description": "Seleziona le opzioni specifiche per l'area {area_name}.",
+        "data": {
+          "window_sensor": "Sensore finestra"
+        },
+        "data_description": {
+          "window_sensor": "Sensore porta o finestra (opzionale)"
         }
       }
     }
@@ -111,7 +121,7 @@
         }
       },
       "window": {
-        "name": "Stato finestra",
+        "name": "Finestra",
         "state": {
           "open": "Aperta",
           "closed": "Chiusa",

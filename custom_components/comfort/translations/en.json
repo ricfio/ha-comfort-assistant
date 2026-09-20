@@ -19,13 +19,13 @@
         }
       },
       "area_window": {
-        "title": "Configure Area Window Sensors",
-        "description": "Optionally specify a door/window sensor for each selected area.",
+        "title": "Configure Area {area_name}",
+        "description": "Select specific options for area {area_name}.",
         "data": {
           "window_sensor": "Window Sensor"
         },
         "data_description": {
-          "window_sensor": "Optional door or window sensor for this area"
+          "window_sensor": "Door or window sensor (optional)"
         }
       }
     },
@@ -51,6 +51,16 @@
           "temperature": "Outdoor temperature (optional) for comparison with indoor temperatures",
           "humidity": "Outdoor humidity (optional) for comparison with indoor humidities",
           "areas": "Areas of the grouping (optional, leave empty for all areas)"
+        }
+      },
+      "area_window": {
+        "title": "Configure area {area_name}",
+        "description": "Select specific options for area {area_name}.",
+        "data": {
+          "window_sensor": "Window Sensor"
+        },
+        "data_description": {
+          "window_sensor": "Door or window sensor (optional)"
         }
       }
     }
@@ -111,7 +121,7 @@
         }
       },
       "window": {
-        "name": "Window Status",
+        "name": "Window",
         "state": {
           "open": "Open",
           "closed": "Closed",
