@@ -25,7 +25,7 @@ This document outlines recommended tasks and future improvements for the **Comfo
   - **Description**: Implement an options flow handler allowing users to modify temperature/humidity thresholds, toggle specific areas, or change external sensors dynamically after initial setup.
   - **Impact**: Eliminates the need to restart Home Assistant or manually edit configuration files when tuning comfort parameters.
 
-- [ ] **4. Diagnostics Support (`diagnostics.py`)**
+- [x] **4. Diagnostics Support (`diagnostics.py`)**
   - **Description**: Implement Home Assistant diagnostics support (`async_get_config_entry_diagnostics`) to let users easily download anonymized state and configuration snapshots for troubleshooting and bug reporting.
   - **Impact**: Simplifies support and issue triage.
 
