@@ -17,6 +17,16 @@
           "humidity": "Umidità esterna (opzionale) per confronto con umidità esterna",
           "areas": "Aree del raggruppamento (opzionale, lascia vuoto per tutte le aree)"
         }
+      },
+      "area_window": {
+        "title": "Configura sensori finestra per area",
+        "description": "Specifica facoltativamente un sensore porta/finestra per ciascuna area selezionata.",
+        "data": {
+          "window_sensor": "Sensore finestra"
+        },
+        "data_description": {
+          "window_sensor": "Sensore porta o finestra opzionale per questa area"
+        }
       }
     },
     "error": {
@@ -98,6 +108,15 @@
           "Deumidificare": "Deumidificare",
           "Ventilare": "Ventilare",
           "Verificare": "Verificare"
+        }
+      },
+      "window": {
+        "name": "Stato finestra",
+        "state": {
+          "open": "Aperta",
+          "closed": "Chiusa",
+          "not_configured": "Non configurato",
+          "unknown": "Sconosciuto"
         }
       }
     },

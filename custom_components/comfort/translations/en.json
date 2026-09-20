@@ -17,6 +17,16 @@
           "humidity": "Outdoor humidity (optional) for comparison with indoor humidities",
           "areas": "Areas of the grouping (optional, leave empty for all areas)"
         }
+      },
+      "area_window": {
+        "title": "Configure Area Window Sensors",
+        "description": "Optionally specify a door/window sensor for each selected area.",
+        "data": {
+          "window_sensor": "Window Sensor"
+        },
+        "data_description": {
+          "window_sensor": "Optional door or window sensor for this area"
+        }
       }
     },
     "error": {
@@ -98,6 +108,15 @@
           "Deumidificare": "Dehumidify",
           "Ventilare": "Ventilate",
           "Verificare": "Verify"
+        }
+      },
+      "window": {
+        "name": "Window Status",
+        "state": {
+          "open": "Open",
+          "closed": "Closed",
+          "not_configured": "Not configured",
+          "unknown": "Unknown"
         }
       }
     },

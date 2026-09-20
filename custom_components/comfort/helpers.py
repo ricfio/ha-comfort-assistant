@@ -37,22 +37,45 @@ def format_value(
     return f"{prefix}{sign_prefix}{formatted_val}{suffix}"
 
 
+def parse_area_config(
+    area_item: str | dict,
+) -> tuple[str | None, str | None, str | None]:
+    """Parse an area config item (string or dict) into (area_id, area_name, window_sensor)."""
+    if isinstance(area_item, str):
+        return (area_item, area_item, None)
+    if isinstance(area_item, dict):
+        area_id = area_item.get("area_id") or area_item.get("area")
+        area_name = area_item.get("area_name")
+        window_sensor = area_item.get("window_sensor") or area_item.get("window")
+        return (area_id, area_name, window_sensor)
+    return (None, None, None)
+
+
 def async_get_target_areas(
-    hass: HomeAssistant, area_names: list[str] | None = None
-) -> list[ar.AreaEntry]:
-    """Get target areas from area registry based on configuration."""
+    hass: HomeAssistant, area_configs: list[str | dict] | None = None
+) -> list[tuple[ar.AreaEntry, str | None]]:
+    """Get target areas and optional window sensors from area registry based on configuration."""
     area_reg = ar.async_get(hass)
     areas = list(area_reg.async_list_areas())
 
-    if not area_names:
-        return areas
+    if not area_configs:
+        return [(area, None) for area in areas]
 
-    area_names_lower = [name.lower() for name in area_names]
-    return [
-        area
-        for area in areas
-        if area.id in area_names or area.name.lower() in area_names_lower
-    ]
+    result = []
+    for item in area_configs:
+        area_id, area_name, window_sensor = parse_area_config(item)
+        for area in areas:
+            if (
+                (area_id and area.id == area_id)
+                or (area_name and area.name.lower() == area_name.lower())
+                or (
+                    isinstance(item, str)
+                    and (area.id == item or area.name.lower() == item.lower())
+                )
+            ):
+                result.append((area, window_sensor))
+                break
+    return result
 
 
 def validate_outdoor_sensors(outdoor_conf: dict) -> tuple[str | None, str | None]:

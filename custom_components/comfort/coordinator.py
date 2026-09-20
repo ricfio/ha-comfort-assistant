@@ -38,6 +38,7 @@ class AreaComfortData:
     area_slug: str
     temperature_entity_id: str | None = None
     humidity_entity_id: str | None = None
+    window_sensor_entity_id: str | None = None
     temperature: float | None = None
     humidity: float | None = None
     temperature_delta: float | None = None
@@ -46,6 +47,7 @@ class AreaComfortData:
     humidity_absolute: float | None = None
     humidity_absolute_delta: float | None = None
     dew_point: float | None = None
+    window_open: bool | None = None
     ventilation_advice: str = "unknown"
     mold_risk: str = "low"
     status: str = "OK"
@@ -129,7 +131,7 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
             area_names = internal_conf.get("areas")
             target_areas = async_get_target_areas(self.hass, area_names)
 
-            for area in target_areas:
+            for area, window_sensor in target_areas:
                 from homeassistant.util import slugify
 
                 area_slug = slugify(area.name)
@@ -142,6 +144,7 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                     or f"sensor.{area_slug}_temperature",
                     humidity_entity_id=getattr(area, "humidity_entity_id", None)
                     or f"sensor.{area_slug}_humidity",
+                    window_sensor_entity_id=window_sensor,
                 )
 
     def _setup_listeners(self) -> None:
@@ -164,6 +167,8 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                 entities_to_track.append(area_data.temperature_entity_id)
             if area_data.humidity_entity_id:
                 entities_to_track.append(area_data.humidity_entity_id)
+            if area_data.window_sensor_entity_id:
+                entities_to_track.append(area_data.window_sensor_entity_id)
 
         if entities_to_track:
             self._unsub_trackers.append(
@@ -280,6 +285,13 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                     except (ValueError, TypeError):
                         pass
 
+            window_open = None
+            if area_data.window_sensor_entity_id:
+                state = self.hass.states.get(area_data.window_sensor_entity_id)
+                if state and state.state not in ("unknown", "unavailable"):
+                    window_open = state.state in ("on", "open", "true", "1")
+            area_data.window_open = window_open
+
             area_data.temperature = temp
             area_data.humidity = humidity
 
@@ -333,7 +345,7 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
             )
             area_data.ventilation_advice = vent_advice
 
-            # Alerts evaluation
+            # Risk & threshold evaluations
             mold_risk_val = (
                 evaluate_mold_risk(humidity, mold_med, mold_hi)
                 if humidity is not None
@@ -345,31 +357,6 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
             temp_too_cold = temp is not None and temp < min_crit_temp
             hum_too_high = humidity is not None and humidity > max_comp_hum
             hum_too_low = humidity is not None and humidity < min_comp_hum
-
-            alerts_list = []
-            if mold_risk_bool:
-                alerts_list.append("Rischio muffa")
-            if temp_too_hot:
-                alerts_list.append("Temperatura troppo alta")
-            if temp_too_cold:
-                alerts_list.append("Temperatura troppo bassa")
-            if hum_too_high:
-                alerts_list.append("Umidità troppo alta")
-            if hum_too_low:
-                alerts_list.append("Umidità troppo bassa")
-
-            alerts_count = len(alerts_list)
-            alerts_message = ", ".join(alerts_list) if alerts_list else "Nessun allarme"
-
-            area_data.alerts = {
-                "count": alerts_count,
-                "mold_risk": mold_risk_bool,
-                "temperature_high": temp_too_hot,
-                "temperature_low": temp_too_cold,
-                "humidity_high": hum_too_high,
-                "humidity_low": hum_too_low,
-                "message": alerts_message,
-            }
 
             # Actions evaluation (independent booleans)
             heating = temp is not None and temp < min_comp_temp
@@ -393,6 +380,42 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                 elif outdoor_absolute_humidity > (abs_hum + vent_tol):
                     close_windows = True
 
+            # Alerts evaluation
+            window_open_alert = window_open is True and (
+                heating or cooling or mold_risk_bool
+            )
+            if window_open is True and close_windows:
+                window_open_alert = True
+
+            alerts_list = []
+            if mold_risk_bool:
+                alerts_list.append("Rischio muffa")
+            if temp_too_hot:
+                alerts_list.append("Temperatura troppo alta")
+            if temp_too_cold:
+                alerts_list.append("Temperatura troppo bassa")
+            if hum_too_high:
+                alerts_list.append("Umidità troppo alta")
+            if hum_too_low:
+                alerts_list.append("Umidità troppo bassa")
+            if window_open_alert:
+                alerts_list.append("Finestra aperta con condizioni non ottimali")
+
+            alerts_count = len(alerts_list)
+            alerts_message = ", ".join(alerts_list) if alerts_list else "Nessun allarme"
+
+            area_data.alerts = {
+                "count": alerts_count,
+                "mold_risk": mold_risk_bool,
+                "temperature_high": temp_too_hot,
+                "temperature_low": temp_too_cold,
+                "humidity_high": hum_too_high,
+                "humidity_low": hum_too_low,
+                "window_open": window_open,
+                "window_open_alert": window_open_alert,
+                "message": alerts_message,
+            }
+
             action_list = []
             if heating:
                 action_list.append("Riscaldare")
@@ -400,9 +423,9 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                 action_list.append("Raffrescare")
             if dehumidification:
                 action_list.append("Deumidificare")
-            if open_windows:
+            if open_windows and window_open is not True:
                 action_list.append("Aprire le finestre")
-            if close_windows:
+            if close_windows and window_open is not False:
                 action_list.append("Chiudere le finestre")
 
             actions_count = len(action_list)

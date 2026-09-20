@@ -47,7 +47,17 @@ async def test_async_get_target_areas(hass: HomeAssistant, mock_area_registry):
     """Test async_get_target_areas helper with and without filters."""
     all_areas = async_get_target_areas(hass, None)
     assert len(all_areas) >= 2
+    assert all_areas[0][1] is None
 
     filtered = async_get_target_areas(hass, ["Living Room"])
     assert len(filtered) == 1
-    assert filtered[0].name == "Living Room"
+    assert filtered[0][0].name == "Living Room"
+    assert filtered[0][1] is None
+
+    dict_config = [
+        {"area_id": "living_room", "window_sensor": "binary_sensor.living_room_window"}
+    ]
+    filtered_dict = async_get_target_areas(hass, dict_config)
+    assert len(filtered_dict) == 1
+    assert filtered_dict[0][0].name == "Living Room"
+    assert filtered_dict[0][1] == "binary_sensor.living_room_window"
