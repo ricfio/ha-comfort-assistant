@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from homeassistant.components.sensor import SensorEntity
+from homeassistant.const import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from ..const import DOMAIN
@@ -228,6 +229,7 @@ class ComfortAreaAlertsSensor(ComfortAreaBaseSensor):
     """Area alerts summary sensor with boolean flag attributes and message state."""
 
     _attr_icon = "mdi:alert-circle"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(
         self,
