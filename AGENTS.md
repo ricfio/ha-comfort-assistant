@@ -19,7 +19,7 @@ This component dynamically generates room and home-level comfort sensors and int
 - [helpers.py](custom_components/comfort/helpers.py): Setup helpers, configuration validation, formatting utilities, and Area Registry querying/filtering.
 - [const.py](custom_components/comfort/const.py): Shared constants, configuration keys, and defaults.
 - [entities/](custom_components/comfort/entities/): Dedicated sub-package containing isolated sensor entity classes and mixins:
-  - [entities/area_sensor.py](custom_components/comfort/entities/area_sensor.py): Area-registry physical & derived metrics sensors (`ComfortAreaTemperatureSensor`, `ComfortAreaHumiditySensor`, `ComfortAreaAbsoluteHumiditySensor`, `ComfortAreaDewPointSensor`, `ComfortAreaAlertsSensor`, `ComfortAreaActionsSensor`).
+  - [entities/area/](custom_components/comfort/entities/area/): Area-registry physical & derived metrics sensors (`ComfortAreaTemperatureSensor`, `ComfortAreaHumiditySensor`, `ComfortAreaAbsoluteHumiditySensor`, `ComfortAreaDewPointSensor`, `ComfortAreaAlertsSensor`, `ComfortAreaActionsSensor`, `ComfortAreaWindowSensor`).
   - [entities/outdoor_sensor.py](custom_components/comfort/entities/outdoor_sensor.py): Home outdoor sensors (`ComfortOutdoorSensor` for outdoor temperature, relative humidity, and absolute humidity).
   - [entities/group_sensor.py](custom_components/comfort/entities/group_sensor.py): Group-level aggregated average sensors (`ComfortGroupSensor`).
   - [entities/group_status_sensor.py](custom_components/comfort/entities/group_status_sensor.py): Home-level comfort status entity (`ComfortHomeStatusSensor` / `sensor.comfort_home_status`) acting as a rich state/attribute container with synthesized home actions, alerts, and room breakdowns.

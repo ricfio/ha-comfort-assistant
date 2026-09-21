@@ -29,7 +29,7 @@
 - `engine.py`: Pure evaluation engine for comfort status, mold risk, and ventilation advice.
 - `psychrometrics.py`: Psychrometric formulas (absolute humidity, dew point, delta absolute humidity).
 - `helpers.py`: Setup helpers, validation, formatting utilities, and Area Registry querying.
-- `entities/`: Sub-package containing isolated sensor entity classes and reusable metric mixins (`area_sensor.py`, `outdoor_sensor.py`, `group_sensor.py`, `group_status_sensor.py`, `metrics.py`).
+- `entities/`: Sub-package containing isolated sensor entity classes and reusable metric mixins (`area/`, `outdoor_sensor.py`, `group_sensor.py`, `group_status_sensor.py`, `metrics.py`).
 - `config_flow.py`: UI configuration and options flows.
 - `diagnostics.py`: Config entry diagnostics support.
 

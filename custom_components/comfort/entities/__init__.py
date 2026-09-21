@@ -17,7 +17,8 @@ from .group_sensor import (
     ComfortGroupDewPointSensor,
 )
 from .group_status_sensor import ComfortGroupStatusSensor
-from .area_sensor import (
+from .area import (
+    ComfortAreaBaseSensor,
     ComfortAreaTemperatureSensor,
     ComfortAreaHumiditySensor,
     ComfortAreaAbsoluteHumiditySensor,
@@ -41,6 +42,7 @@ __all__ = [
     "ComfortGroupAbsoluteHumiditySensor",
     "ComfortGroupDewPointSensor",
     "ComfortGroupStatusSensor",
+    "ComfortAreaBaseSensor",
     "ComfortAreaTemperatureSensor",
     "ComfortAreaHumiditySensor",
     "ComfortAreaAbsoluteHumiditySensor",
