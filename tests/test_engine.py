@@ -8,6 +8,10 @@ from custom_components.comfort.engine import (
     evaluate_mold_risk,
     evaluate_ventilation_advice,
     evaluate_suggested_action,
+    evaluate_area_alerts,
+    Level,
+    MoldRisk,
+    Ventilation,
 )
 
 
@@ -101,3 +105,55 @@ def test_evaluate_suggested_action_hierarchy(
     """Test comprehensive decision model priority hierarchy from docs/decision_model.md."""
     action = evaluate_suggested_action(temp, humidity, ext_temp, ext_hum)
     assert action == expected_action
+
+
+def test_evaluate_area_alerts():
+    """Test evaluate_area_alerts logic, count, missing inputs, and hysteresis."""
+    # Optimal comfort -> 0 alerts
+    alerts = evaluate_area_alerts(21.0, 50.0, 21.0, 50.0)
+    assert alerts.temperature == Level.OK
+    assert alerts.humidity == Level.OK
+    assert alerts.mold_risk == MoldRisk.OK
+    assert alerts.ventilation == Ventilation.OK
+    assert alerts.count == 0
+
+    # Cold, dry -> 2 alerts
+    alerts = evaluate_area_alerts(15.0, 30.0, 10.0, 80.0)
+    assert alerts.temperature == Level.LOW
+    assert alerts.humidity == Level.LOW
+    assert alerts.mold_risk == MoldRisk.OK
+    assert alerts.count == 2
+
+    # Mold high risk (hum > 75)
+    alerts = evaluate_area_alerts(22.0, 80.0, 15.0, 50.0)
+    assert alerts.mold_risk == MoldRisk.HIGH
+    assert alerts.ventilation == Ventilation.REQUIRED
+    assert alerts.count == 3
+
+    # Missing inputs -> unknown, not counted
+    alerts = evaluate_area_alerts(None, None, None, None)
+    assert alerts.temperature == Level.UNKNOWN
+    assert alerts.humidity == Level.UNKNOWN
+    assert alerts.mold_risk == MoldRisk.UNKNOWN
+    assert alerts.ventilation == Ventilation.UNKNOWN
+    assert alerts.count == 0
+
+    # Mold risk hysteresis testing
+    a1 = evaluate_area_alerts(22.0, 73.0)
+    assert a1.mold_risk == MoldRisk.MEDIUM
+
+    a2 = evaluate_area_alerts(
+        22.0, 74.5, previous_mold_risk=MoldRisk.HIGH, mold_hysteresis=1.0
+    )
+    assert a2.mold_risk == MoldRisk.HIGH
+
+    a3 = evaluate_area_alerts(
+        22.0, 73.5, previous_mold_risk=MoldRisk.HIGH, mold_hysteresis=1.0
+    )
+    assert a3.mold_risk == MoldRisk.MEDIUM
+
+    # Immutability check
+    import pytest
+
+    with pytest.raises(AttributeError):
+        alerts.temperature = Level.HIGH  # type: ignore

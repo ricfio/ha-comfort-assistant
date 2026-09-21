@@ -1,6 +1,128 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+from enum import StrEnum
+
 from .psychrometrics import calculate_absolute_humidity
+
+
+class Level(StrEnum):
+    OK = "ok"
+    LOW = "low"
+    HIGH = "high"
+    UNKNOWN = "unknown"
+
+
+class MoldRisk(StrEnum):
+    OK = "ok"
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    UNKNOWN = "unknown"
+
+
+class Ventilation(StrEnum):
+    OK = "ok"
+    RECOMMENDED = "recommended"
+    REQUIRED = "required"
+    UNKNOWN = "unknown"
+
+
+@dataclass(frozen=True)
+class AreaAlerts:
+    temperature: Level
+    humidity: Level
+    mold_risk: MoldRisk
+    ventilation: Ventilation
+
+    @property
+    def count(self) -> int:
+        return sum(
+            v not in ("ok", "unknown")
+            for v in (self.temperature, self.humidity, self.mold_risk, self.ventilation)
+        )
+
+
+def evaluate_area_alerts(
+    temp: float | None,
+    humidity: float | None,
+    ext_temp: float | None = None,
+    ext_hum: float | None = None,
+    min_comfortable_temp: float = 18.0,
+    max_comfortable_temp: float = 26.0,
+    min_comfortable_hum: float = 40.0,
+    max_comfortable_hum: float = 60.0,
+    mold_medium: float = 70.0,
+    mold_high: float = 75.0,
+    vent_tolerance: float = 1.5,
+    vent_min_hum: float = 60.0,
+    previous_mold_risk: MoldRisk | str | None = None,
+    mold_hysteresis: float = 1.0,
+) -> AreaAlerts:
+    """Evaluate comprehensive area alerts based on environmental parameters and thresholds."""
+    if temp is None:
+        temp_level = Level.UNKNOWN
+    elif temp < min_comfortable_temp:
+        temp_level = Level.LOW
+    elif temp > max_comfortable_temp:
+        temp_level = Level.HIGH
+    else:
+        temp_level = Level.OK
+
+    if humidity is None:
+        hum_level = Level.UNKNOWN
+    elif humidity < min_comfortable_hum:
+        hum_level = Level.LOW
+    elif humidity > max_comfortable_hum:
+        hum_level = Level.HIGH
+    else:
+        hum_level = Level.OK
+
+    if humidity is None:
+        mold_level = MoldRisk.UNKNOWN
+    else:
+        prev = str(previous_mold_risk).lower() if previous_mold_risk else None
+        if prev == "high":
+            if humidity > (mold_high - mold_hysteresis):
+                mold_level = MoldRisk.HIGH
+            elif humidity > mold_medium:
+                mold_level = MoldRisk.MEDIUM
+            else:
+                mold_level = MoldRisk.OK
+        elif prev == "medium":
+            if humidity > mold_high:
+                mold_level = MoldRisk.HIGH
+            elif humidity > (mold_medium - mold_hysteresis):
+                mold_level = MoldRisk.MEDIUM
+            else:
+                mold_level = MoldRisk.OK
+        else:
+            if humidity > mold_high:
+                mold_level = MoldRisk.HIGH
+            elif humidity > mold_medium:
+                mold_level = MoldRisk.MEDIUM
+            else:
+                mold_level = MoldRisk.OK
+
+    if temp is None or humidity is None or ext_temp is None or ext_hum is None:
+        vent_level = Ventilation.UNKNOWN
+    else:
+        abs_int = calculate_absolute_humidity(temp, humidity)
+        abs_ext = calculate_absolute_humidity(ext_temp, ext_hum)
+        if abs_int > (abs_ext + vent_tolerance) and humidity > vent_min_hum:
+            if mold_level == MoldRisk.HIGH:
+                vent_level = Ventilation.REQUIRED
+            else:
+                vent_level = Ventilation.RECOMMENDED
+        else:
+            vent_level = Ventilation.OK
+
+    return AreaAlerts(
+        temperature=temp_level,
+        humidity=hum_level,
+        mold_risk=mold_level,
+        ventilation=vent_level,
+    )
 
 
 def evaluate_ventilation_advice(

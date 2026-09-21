@@ -3,6 +3,7 @@ from __future__ import annotations
 from homeassistant.core import HomeAssistant
 
 from custom_components.comfort.coordinator import ComfortDataUpdateCoordinator
+from custom_components.comfort.engine import AreaAlerts, Level
 
 
 async def test_coordinator_setup_and_update(
@@ -67,8 +68,8 @@ async def test_coordinator_window_sensor(
     assert "living_room" in data
     living = data["living_room"]
     assert living.window_open is True
-    assert living.alerts["window_open"] is True
-    assert living.alerts["window_open_alert"] is True
+    assert isinstance(living.alerts, AreaAlerts)
+    assert living.alerts.temperature == Level.LOW
 
 
 async def test_area_window_sensor_entity(

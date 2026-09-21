@@ -26,6 +26,11 @@ from .engine import (
     evaluate_humidity_status,
     evaluate_mold_risk,
     evaluate_ventilation_advice,
+    evaluate_area_alerts,
+    AreaAlerts,
+    Level,
+    MoldRisk,
+    Ventilation,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -54,15 +59,13 @@ class AreaComfortData:
     actions_list: list[str] = field(default_factory=lambda: ["OK"])
     message: str = "Tutto OK nella norma"
     icon: str = "mdi:check-circle"
-    alerts: dict[str, Any] = field(
-        default_factory=lambda: {
-            "count": 0,
-            "mold_risk": False,
-            "temperature_high": False,
-            "temperature_low": False,
-            "humidity_high": False,
-            "humidity_low": False,
-        }
+    alerts: AreaAlerts = field(
+        default_factory=lambda: AreaAlerts(
+            temperature=Level.OK,
+            humidity=Level.OK,
+            mold_risk=MoldRisk.OK,
+            ventilation=Ventilation.OK,
+        )
     )
     actions: dict[str, Any] = field(
         default_factory=lambda: {
@@ -249,12 +252,6 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
             max_comp_temp = room_temp_conf.get(
                 "max_comfortable", temp_conf.get("max_comfortable", 26.0)
             )
-            min_crit_temp = room_temp_conf.get(
-                "min_critical", temp_conf.get("min_critical", 16.0)
-            )
-            max_crit_temp = room_temp_conf.get(
-                "max_critical", temp_conf.get("max_critical", 28.0)
-            )
 
             min_comp_hum = room_hum_conf.get(
                 "min_comfortable", hum_conf.get("min_comfortable", 40.0)
@@ -353,10 +350,6 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
             )
             area_data.mold_risk = mold_risk_val
             mold_risk_bool = mold_risk_val in ("medium", "high")
-            temp_too_hot = temp is not None and temp > max_crit_temp
-            temp_too_cold = temp is not None and temp < min_crit_temp
-            hum_too_high = humidity is not None and humidity > max_comp_hum
-            hum_too_low = humidity is not None and humidity < min_comp_hum
 
             # Actions evaluation (independent booleans)
             heating = temp is not None and temp < min_comp_temp
@@ -381,40 +374,30 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                     close_windows = True
 
             # Alerts evaluation
-            window_open_alert = window_open is True and (
-                heating or cooling or mold_risk_bool
+            prev_mold = (
+                area_data.alerts.mold_risk
+                if isinstance(area_data.alerts, AreaAlerts)
+                else None
             )
-            if window_open is True and close_windows:
-                window_open_alert = True
-
-            alerts_list = []
-            if mold_risk_bool:
-                alerts_list.append("Rischio muffa")
-            if temp_too_hot:
-                alerts_list.append("Temperatura troppo alta")
-            if temp_too_cold:
-                alerts_list.append("Temperatura troppo bassa")
-            if hum_too_high:
-                alerts_list.append("Umidità troppo alta")
-            if hum_too_low:
-                alerts_list.append("Umidità troppo bassa")
-            if window_open_alert:
-                alerts_list.append("Finestra aperta con condizioni non ottimali")
-
-            alerts_count = len(alerts_list)
-            alerts_message = ", ".join(alerts_list) if alerts_list else "Nessun allarme"
-
-            area_data.alerts = {
-                "count": alerts_count,
-                "mold_risk": mold_risk_bool,
-                "temperature_high": temp_too_hot,
-                "temperature_low": temp_too_cold,
-                "humidity_high": hum_too_high,
-                "humidity_low": hum_too_low,
-                "window_open": window_open,
-                "window_open_alert": window_open_alert,
-                "message": alerts_message,
-            }
+            area_data.alerts = evaluate_area_alerts(
+                temp=temp,
+                humidity=humidity,
+                ext_temp=outdoor_temperature,
+                ext_hum=outdoor_humidity,
+                min_comfortable_temp=min_comp_temp,
+                max_comfortable_temp=max_comp_temp,
+                min_comfortable_hum=min_comp_hum,
+                max_comfortable_hum=max_comp_hum,
+                mold_medium=mold_med,
+                mold_high=mold_hi,
+                vent_tolerance=vent_tol,
+                vent_min_hum=vent_min_hum,
+                previous_mold_risk=prev_mold,
+            )
+            mold_risk_bool = area_data.alerts.mold_risk in (
+                MoldRisk.MEDIUM,
+                MoldRisk.HIGH,
+            )
 
             action_list = []
             if heating:
