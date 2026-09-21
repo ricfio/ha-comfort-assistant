@@ -7,7 +7,7 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import slugify
 
-from .group_base import ComfortBaseGroupSensor
+from .base import ComfortBaseGroupSensor
 
 _LOGGER = logging.getLogger(__name__)
 
