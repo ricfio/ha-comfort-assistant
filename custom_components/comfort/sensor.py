@@ -11,7 +11,6 @@ from homeassistant.helpers.typing import ConfigType
 from .const import (
     DOMAIN,
     CONF_OUTDOOR,
-    CONF_THRESHOLDS,
 )
 from .coordinator import ComfortDataUpdateCoordinator
 from .helpers import validate_outdoor_sensors
@@ -24,7 +23,6 @@ from .entities import (
     ComfortGroupRelativeHumiditySensor,
     ComfortGroupAbsoluteHumiditySensor,
     ComfortGroupDewPointSensor,
-    ComfortGroupStatusSensor,
     ComfortAreaTemperatureSensor,
     ComfortAreaHumiditySensor,
     ComfortAreaAbsoluteHumiditySensor,
@@ -63,7 +61,6 @@ def _create_outdoor_entities(
 def _create_home_entities(
     hass: HomeAssistant,
     area_slugs: list[str],
-    thresholds_conf: dict,
     entry_id: str = "comfort",
     entry_title: str = "Home",
 ) -> list[SensorEntity]:
@@ -82,13 +79,6 @@ def _create_home_entities(
         ),
         ComfortGroupDewPointSensor(
             hass, area_slugs, entry_id=entry_id, entry_title=entry_title
-        ),
-        ComfortGroupStatusSensor(
-            hass,
-            area_slugs,
-            thresholds_conf,
-            entry_id=entry_id,
-            entry_title=entry_title,
         ),
     ]
 
@@ -206,12 +196,10 @@ async def _async_setup_sensors(
             ]
         )
 
-    thresholds_conf = domain_config.get(CONF_THRESHOLDS, {})
     entities.extend(
         _create_home_entities(
             hass,
             area_slugs,
-            thresholds_conf,
             entry_id=entry_id,
             entry_title=entry_title,
         )

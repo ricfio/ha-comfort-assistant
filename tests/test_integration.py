@@ -65,10 +65,6 @@ async def test_comfort_integration_setup(
     assert state_living_temp is not None
     assert state_living_temp.state == "21.5"
 
-    # Verify home status sensor
-    state_home_status = hass.states.get("sensor.comfort_home_status")
-    assert state_home_status is not None
-
     # Unload entry
     assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
     await hass.async_block_till_done()

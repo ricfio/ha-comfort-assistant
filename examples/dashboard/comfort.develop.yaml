@@ -9,11 +9,6 @@ sections:
       - type: heading
         heading: 🏠 Comfort casa
         heading_style: title
-        badges:
-          - type: entity
-            show_state: true
-            show_icon: true
-            entity: sensor.comfort_home_status
       - type: entities
         show_header_toggle: false
         entities:

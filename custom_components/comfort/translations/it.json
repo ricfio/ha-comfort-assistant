@@ -109,17 +109,6 @@
       "home_dew_point": {
         "name": "Punto di rugiada casa"
       },
-      "home_status": {
-        "name": "Comfort Casa",
-        "state": {
-          "OK": "OK",
-          "Riscaldare": "Riscaldare",
-          "Raffrescare": "Raffrescare",
-          "Deumidificare": "Deumidificare",
-          "Ventilare": "Ventilare",
-          "Verificare": "Verificare"
-        }
-      },
       "window": {
         "name": "Finestra",
         "state": {

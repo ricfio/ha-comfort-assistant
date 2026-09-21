@@ -14,7 +14,7 @@
 - **Unified Decision Model**: Implements a 5-tier room-level priority hierarchy for actionable advice (`suggested_action`).
 - **Interactive Threshold Number Entities**: Dynamic tuning of comfort bounds (temperature/humidity thresholds) directly via Home Assistant UI/entities (`number.py`).
 - **Window Sensor Support**: Optional window sensor tracking per area, integrated into alerts and ventilation suggestions.
-- **Home-Level Aggregates & Status**: Aggregates comfort data across all configured areas into summary sensors (`sensor.comfort_home_status`) with detailed attributes.
+- **Home-Level Aggregates**: Aggregates comfort data across all configured areas into summary sensors (`sensor.comfort_home_temperature`, `sensor.comfort_home_relative_humidity`, etc.).
 - **Config Entry Diagnostics**: Full Home Assistant diagnostics support for troubleshooting and bug reporting (`diagnostics.py`).
 - **Bilingual Support**: Fully localized in English and Italian (`en`, `it`).
 

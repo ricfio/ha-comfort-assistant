@@ -20,7 +20,7 @@ This component dynamically generates room and home-level comfort sensors and int
 - [const.py](custom_components/comfort/const.py): Shared constants, configuration keys, and defaults.
 - [entities/](custom_components/comfort/entities/): Dedicated sub-package containing isolated sensor entity classes and mixins:
   - [entities/area/](custom_components/comfort/entities/area/): Area-registry physical & derived metrics sensors (`ComfortAreaBaseSensor`, `ComfortAreaTemperatureSensor`, `ComfortAreaHumiditySensor`, `ComfortAreaAbsoluteHumiditySensor`, `ComfortAreaDewPointSensor`, `ComfortAreaAlertsSensor`, `ComfortAreaAdviceSensor`, `ComfortAreaWindowSensor`).
-  - [entities/group/](custom_components/comfort/entities/group/): Group-level aggregated sensors and home status (`ComfortBaseGroupSensor`, `ComfortGroupSensorBase`, `ComfortGroupTemperatureSensor`, `ComfortGroupRelativeHumiditySensor`, `ComfortGroupAbsoluteHumiditySensor`, `ComfortGroupDewPointSensor`, `ComfortGroupStatusSensor`).
+  - [entities/group/](custom_components/comfort/entities/group/): Group-level aggregated sensors (`ComfortBaseGroupSensor`, `ComfortGroupSensorBase`, `ComfortGroupTemperatureSensor`, `ComfortGroupRelativeHumiditySensor`, `ComfortGroupAbsoluteHumiditySensor`, `ComfortGroupDewPointSensor`).
   - [entities/outdoor/](custom_components/comfort/entities/outdoor/): Home outdoor sensors (`ComfortOutdoorBaseSensor`, `ComfortOutdoorTemperatureSensor`, `ComfortOutdoorRelativeHumiditySensor`, `ComfortOutdoorAbsoluteHumiditySensor`, `ComfortOutdoorDewPointSensor`).
   - [entities/metrics.py](custom_components/comfort/entities/metrics.py): Reusable metric mixins (`TemperatureMetricMixin`, `RelativeHumidityMetricMixin`, `AbsoluteHumidityMetricMixin`, `DewPointMetricMixin`).
 - [config_flow.py](custom_components/comfort/config_flow.py): Configuration and options flows for UI setup.
@@ -84,7 +84,7 @@ The repository features a comprehensive unit and integration test suite (`tests/
 2. **Measurements & Calculations**: Temperature, Humidity, Absolute Humidity, Dew Point, Delta Absolute Humidity (Completed & Tested).
 3. **Classifications & Advice**: Temperature Status, Humidity Status, Ventilation Advice, Mold Risk (Completed & Tested).
 4. **Unified Decision Model**: Room-level priority hierarchy fully implemented (`docs/decision_model.md`).
-5. **Home-Level Aggregates & Status**: Dynamic aggregation and synthesis across all configured areas (`sensor.comfort_home_*`, `sensor.comfort_home_status`).
+5. **Home-Level Aggregates**: Dynamic aggregation across all configured areas (`sensor.comfort_home_*`).
 6. **Interactive Threshold Number Entities**: Dynamic tuning of comfort thresholds with full localization support (`number.py`).
 7. **Comprehensive Unit & Integration Test Suite**: Full test coverage across all modules (`tests/`).
 

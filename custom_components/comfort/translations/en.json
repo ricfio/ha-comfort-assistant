@@ -109,17 +109,6 @@
       "home_dew_point": {
         "name": "Home Dew Point"
       },
-      "home_status": {
-        "name": "Group Comfort",
-        "state": {
-          "OK": "OK",
-          "Riscaldare": "Heat",
-          "Raffrescare": "Cool",
-          "Deumidificare": "Dehumidify",
-          "Ventilare": "Ventilate",
-          "Verificare": "Verify"
-        }
-      },
       "window": {
         "name": "Window",
         "state": {

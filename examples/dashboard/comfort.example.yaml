@@ -9,10 +9,6 @@ sections:
       - type: heading
         heading: 🏠 Sintesi Comfort
         heading_style: title
-      - type: entity
-        entity: sensor.comfort_home_status
-        name: Stato Comfort
-        icon: mdi:home-heart
   - type: grid
     cards:
       - type: heading
@@ -66,13 +62,6 @@ sections:
             'climate_action': 'Climatizzare',
             'none': 'Nessuna azione'
           } %}
-
-          {% set home_action = states('sensor.comfort_home_status') %}
-
-          {% if home_action not in ['none', 'unknown', 'unavailable'] %}
-            {% set action = labels.get(home_action, home_action) %}
-            {% set ns.actions = ns.actions + ['🏠 **Casa:** ' ~ action] %}
-          {% endif %}
 
           {% for s in states.sensor
              if s.entity_id.startswith('sensor.comfort_')
