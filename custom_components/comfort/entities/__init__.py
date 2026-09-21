@@ -4,7 +4,8 @@ from .metrics import (
     AbsoluteHumidityMetricMixin,
     DewPointMetricMixin,
 )
-from .outdoor_sensor import (
+from .outdoor import (
+    ComfortOutdoorBaseSensor,
     ComfortOutdoorTemperatureSensor,
     ComfortOutdoorRelativeHumiditySensor,
     ComfortOutdoorAbsoluteHumiditySensor,
@@ -35,6 +36,7 @@ __all__ = [
     "RelativeHumidityMetricMixin",
     "AbsoluteHumidityMetricMixin",
     "DewPointMetricMixin",
+    "ComfortOutdoorBaseSensor",
     "ComfortOutdoorTemperatureSensor",
     "ComfortOutdoorRelativeHumiditySensor",
     "ComfortOutdoorAbsoluteHumiditySensor",
