@@ -31,14 +31,12 @@ async def test_coordinator_setup_and_update(
     assert living.humidity_status == "comfortable"
     assert living.humidity_absolute is not None
     assert living.dew_point is not None
-    assert living.status == "OK"
 
     bedroom = data["bedroom"]
     assert bedroom.temperature == 19.0
     assert bedroom.humidity == 55.0
     assert bedroom.temperature_status == "comfortable"
     assert bedroom.humidity_status == "comfortable"
-    assert bedroom.status == "OK"
 
 
 async def test_coordinator_window_sensor(
@@ -113,3 +111,37 @@ async def test_area_window_sensor_entity(
     )
     assert sensor_bedroom.native_value == "not_configured"
     assert sensor_bedroom.extra_state_attributes["source_entity"] is None
+
+
+async def test_area_advice_sensor_entity(
+    hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
+):
+    """Test ComfortAreaAdviceSensor entity values and attributes."""
+    mock_states("sensor.living_room_temperature", "22.0")
+    mock_states("sensor.living_room_humidity", "50.0")
+    mock_states("binary_sensor.living_room_window", "off")
+    mock_states("sensor.outdoor_temperature", "22.0")
+    mock_states("sensor.outdoor_humidity", "50.0")
+
+    config = dict(mock_config_entry.data)
+    config["internal"] = {
+        "areas": [
+            {
+                "area_id": "living_room",
+                "window_sensor": "binary_sensor.living_room_window",
+            }
+        ]
+    }
+
+    coordinator = ComfortDataUpdateCoordinator(hass, config)
+    await coordinator.async_setup()
+
+    from custom_components.comfort.entities import ComfortAreaAdviceSensor
+
+    sensor = ComfortAreaAdviceSensor(
+        coordinator, "living_room", "Living Room", "living_room", "comfort"
+    )
+    assert sensor.native_value == 0
+    assert sensor.extra_state_attributes["window_advice"] == "ok"
+    assert sensor.icon == "mdi:check-circle-outline"
+

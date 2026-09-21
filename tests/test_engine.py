@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import timedelta
 import pytest
 
 from custom_components.comfort.engine import (
@@ -9,9 +10,13 @@ from custom_components.comfort.engine import (
     evaluate_ventilation_advice,
     evaluate_suggested_action,
     evaluate_area_alerts,
+    evaluate_area_advice,
     Level,
     MoldRisk,
     Ventilation,
+    WindowState,
+    WindowAdvice,
+    AreaAdvice,
 )
 
 
@@ -157,3 +162,61 @@ def test_evaluate_area_alerts():
 
     with pytest.raises(AttributeError):
         alerts.temperature = Level.HIGH  # type: ignore
+
+
+def test_evaluate_area_advice():
+    """Test evaluate_area_advice matrix, durations, thresholds, and immutability."""
+    max_dur = timedelta(minutes=30)
+
+    # 1. Ventilation recommended/required + closed -> open
+    adv = evaluate_area_advice(Ventilation.RECOMMENDED, WindowState.CLOSED, None, max_dur)
+    assert adv.window_advice == WindowAdvice.OPEN
+    assert adv.count == 1
+
+    adv = evaluate_area_advice(Ventilation.REQUIRED, WindowState.CLOSED, None, max_dur)
+    assert adv.window_advice == WindowAdvice.OPEN
+    assert adv.count == 1
+
+    # 2. Ventilation recommended/required + open + duration -> ok
+    adv = evaluate_area_advice(Ventilation.RECOMMENDED, WindowState.OPEN, timedelta(minutes=10), max_dur)
+    assert adv.window_advice == WindowAdvice.OK
+    assert adv.count == 0
+
+    # 3. Ventilation OK + open + duration <= threshold -> ok
+    adv = evaluate_area_advice(Ventilation.OK, WindowState.OPEN, timedelta(minutes=20), max_dur)
+    assert adv.window_advice == WindowAdvice.OK
+    assert adv.count == 0
+
+    # Exact threshold duration -> ok (inclusive/exclusive rule: > max is close, == max is ok)
+    adv = evaluate_area_advice(Ventilation.OK, WindowState.OPEN, timedelta(minutes=30), max_dur)
+    assert adv.window_advice == WindowAdvice.OK
+    assert adv.count == 0
+
+    # 4. Ventilation OK + open + duration > threshold -> close
+    adv = evaluate_area_advice(Ventilation.OK, WindowState.OPEN, timedelta(minutes=31), max_dur)
+    assert adv.window_advice == WindowAdvice.CLOSE
+    assert adv.count == 1
+
+    # 5. Ventilation OK + closed -> ok
+    adv = evaluate_area_advice(Ventilation.OK, WindowState.CLOSED, None, max_dur)
+    assert adv.window_advice == WindowAdvice.OK
+    assert adv.count == 0
+
+    # 6. Unknown inputs -> unknown
+    adv = evaluate_area_advice(Ventilation.UNKNOWN, WindowState.OPEN, timedelta(minutes=10), max_dur)
+    assert adv.window_advice == WindowAdvice.UNKNOWN
+    assert adv.count == 0
+
+    adv = evaluate_area_advice(Ventilation.OK, WindowState.UNKNOWN, None, max_dur)
+    assert adv.window_advice == WindowAdvice.UNKNOWN
+    assert adv.count == 0
+
+    # 7. Window open but duration is None -> unknown
+    adv = evaluate_area_advice(Ventilation.OK, WindowState.OPEN, None, max_dur)
+    assert adv.window_advice == WindowAdvice.UNKNOWN
+    assert adv.count == 0
+
+    # Immutability check
+    with pytest.raises(AttributeError):
+        adv.window_advice = WindowAdvice.CLOSE  # type: ignore
+

@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
+from datetime import timedelta
 from typing import Any
 
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.util import dt as dt_util
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
@@ -27,10 +29,14 @@ from .engine import (
     evaluate_mold_risk,
     evaluate_ventilation_advice,
     evaluate_area_alerts,
+    evaluate_area_advice,
     AreaAlerts,
+    AreaAdvice,
     Level,
     MoldRisk,
     Ventilation,
+    WindowState,
+    WindowAdvice,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -55,10 +61,6 @@ class AreaComfortData:
     window_open: bool | None = None
     ventilation_advice: str = "unknown"
     mold_risk: str = "low"
-    status: str = "OK"
-    actions_list: list[str] = field(default_factory=lambda: ["OK"])
-    message: str = "Tutto OK nella norma"
-    icon: str = "mdi:check-circle"
     alerts: AreaAlerts = field(
         default_factory=lambda: AreaAlerts(
             temperature=Level.OK,
@@ -67,16 +69,8 @@ class AreaComfortData:
             ventilation=Ventilation.OK,
         )
     )
-    actions: dict[str, Any] = field(
-        default_factory=lambda: {
-            "count": 0,
-            "cooling": False,
-            "heating": False,
-            "open_windows": False,
-            "close_windows": False,
-            "dehumidification": False,
-            "message": "Tutto OK nella norma",
-        }
+    advice: AreaAdvice = field(
+        default_factory=lambda: AreaAdvice(window_advice=WindowAdvice.UNKNOWN)
     )
 
 
@@ -283,10 +277,17 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                         pass
 
             window_open = None
+            window_open = None
+            window_state = WindowState.UNKNOWN
+            window_open_duration = None
             if area_data.window_sensor_entity_id:
                 state = self.hass.states.get(area_data.window_sensor_entity_id)
                 if state and state.state not in ("unknown", "unavailable"):
-                    window_open = state.state in ("on", "open", "true", "1")
+                    is_open = state.state in ("on", "open", "true", "1")
+                    window_open = is_open
+                    window_state = WindowState.OPEN if is_open else WindowState.CLOSED
+                    if is_open and state.last_changed:
+                        window_open_duration = dt_util.utcnow() - state.last_changed
             area_data.window_open = window_open
 
             area_data.temperature = temp
@@ -349,29 +350,6 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                 else "low"
             )
             area_data.mold_risk = mold_risk_val
-            mold_risk_bool = mold_risk_val in ("medium", "high")
-
-            # Actions evaluation (independent booleans)
-            heating = temp is not None and temp < min_comp_temp
-            cooling = temp is not None and temp > max_comp_temp
-            dehumidification = (
-                humidity is not None and humidity > max_comp_hum
-            ) or mold_risk_bool
-
-            open_windows = False
-            close_windows = False
-            if (
-                abs_hum is not None
-                and outdoor_absolute_humidity is not None
-                and humidity is not None
-            ):
-                if (
-                    abs_hum > (outdoor_absolute_humidity + vent_tol)
-                    and humidity > vent_min_hum
-                ):
-                    open_windows = True
-                elif outdoor_absolute_humidity > (abs_hum + vent_tol):
-                    close_windows = True
 
             # Alerts evaluation
             prev_mold = (
@@ -394,116 +372,23 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                 vent_min_hum=vent_min_hum,
                 previous_mold_risk=prev_mold,
             )
-            mold_risk_bool = area_data.alerts.mold_risk in (
-                MoldRisk.MEDIUM,
-                MoldRisk.HIGH,
+
+            # Advice evaluation
+            window_conf = self._thresholds.get("window", {})
+            max_open_seconds = window_conf.get("max_open_duration", 1800)
+            max_open_duration = timedelta(seconds=max_open_seconds)
+
+            vent_val = (
+                area_data.alerts.ventilation
+                if isinstance(area_data.alerts, AreaAlerts)
+                else Ventilation.UNKNOWN
             )
-
-            action_list = []
-            if heating:
-                action_list.append("Riscaldare")
-            if cooling:
-                action_list.append("Raffrescare")
-            if dehumidification:
-                action_list.append("Deumidificare")
-            if open_windows and window_open is not True:
-                action_list.append("Aprire le finestre")
-            if close_windows and window_open is not False:
-                action_list.append("Chiudere le finestre")
-
-            actions_count = len(action_list)
-
-            area_data.actions = {
-                "count": actions_count,
-                "cooling": cooling,
-                "heating": heating,
-                "open_windows": open_windows,
-                "close_windows": close_windows,
-                "dehumidification": dehumidification,
-            }
-
-            # Overall Status Evaluation (Priority-based single status container)
-            action_priority = {
-                "Verificare": 0,
-                "Deumidificare": 1,
-                "Riscaldare": 2,
-                "Raffrescare": 3,
-                "Ventilare": 4,
-                "OK": 5,
-            }
-
-            has_temp = bool(area_data.temperature_entity_id)
-            has_hum = bool(area_data.humidity_entity_id)
-            has_unknown = False
-            if has_temp and temp is None:
-                has_unknown = True
-            if has_hum and humidity is None:
-                has_unknown = True
-
-            status_actions = []
-            if area_data.temperature_status == "cold":
-                status_actions.append("Riscaldare")
-            elif area_data.temperature_status == "hot":
-                status_actions.append("Raffrescare")
-
-            if (
-                mold_risk_val in ("medium", "high")
-                or area_data.humidity_status == "humid"
-            ):
-                status_actions.append("Deumidificare")
-
-            if vent_advice == "ventilate":
-                status_actions.append("Ventilare")
-
-            if not status_actions:
-                status_actions.append("OK")
-
-            if has_unknown:
-                primary = "Verificare"
-                actions_list_status = ["Verificare"]
-            else:
-                valid_actions = [
-                    act
-                    for act in [
-                        "Deumidificare",
-                        "Riscaldare",
-                        "Raffrescare",
-                        "Ventilare",
-                        "OK",
-                    ]
-                    if act in status_actions
-                ]
-                if not valid_actions:
-                    primary = "OK"
-                    actions_list_status = ["OK"]
-                else:
-                    valid_actions.sort(key=lambda a: action_priority.get(a, 99))
-                    primary = valid_actions[0]
-                    actions_list_status = valid_actions
-
-            if primary == "OK":
-                status_message = "Tutto OK nella norma"
-                status_icon = "mdi:check-circle"
-            elif primary == "Verificare":
-                status_message = "Verificare sensori o dati mancanti"
-                status_icon = "mdi:alert-circle"
-            else:
-                status_message = f"Azione consigliata: {primary}"
-                if primary == "Riscaldare":
-                    status_icon = "mdi:fire"
-                elif primary == "Raffrescare":
-                    status_icon = "mdi:snowflake"
-                elif primary == "Deumidificare":
-                    status_icon = "mdi:water-percent"
-                elif primary == "Ventilare":
-                    status_icon = "mdi:window-open"
-                else:
-                    status_icon = "mdi:home-assistant"
-
-            area_data.status = primary
-            area_data.actions_list = actions_list_status
-            area_data.message = status_message
-            area_data.icon = status_icon
+            area_data.advice = evaluate_area_advice(
+                ventilation=vent_val,
+                window_state=window_state,
+                window_open_duration=window_open_duration,
+                max_open_duration=max_open_duration,
+            )
 
         self.data = self._areas_data
         self.async_set_updated_data(self.data)

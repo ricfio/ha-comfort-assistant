@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import timedelta
 from enum import StrEnum
 
 from .psychrometrics import calculate_absolute_humidity
@@ -26,6 +27,69 @@ class Ventilation(StrEnum):
     RECOMMENDED = "recommended"
     REQUIRED = "required"
     UNKNOWN = "unknown"
+
+
+class WindowState(StrEnum):
+    CLOSED = "closed"
+    OPEN = "open"
+    UNKNOWN = "unknown"
+
+
+class WindowAdvice(StrEnum):
+    OK = "ok"
+    OPEN = "open"
+    CLOSE = "close"
+    UNKNOWN = "unknown"
+
+
+@dataclass(frozen=True)
+class AreaAdvice:
+    window_advice: WindowAdvice
+
+    @property
+    def count(self) -> int:
+        return int(self.window_advice not in (WindowAdvice.OK, WindowAdvice.UNKNOWN))
+
+
+def evaluate_area_advice(
+    ventilation: Ventilation | str,
+    window_state: WindowState | str,
+    window_open_duration: timedelta | None,
+    max_open_duration: timedelta = timedelta(minutes=30),
+) -> AreaAdvice:
+    """Evaluate window advice based on ventilation requirement and window state/duration."""
+    try:
+        vent_enum = Ventilation(str(ventilation).lower())
+    except ValueError:
+        vent_enum = Ventilation.UNKNOWN
+
+    try:
+        win_enum = WindowState(str(window_state).lower())
+    except ValueError:
+        win_enum = WindowState.UNKNOWN
+
+    if vent_enum == Ventilation.UNKNOWN or win_enum == WindowState.UNKNOWN:
+        return AreaAdvice(window_advice=WindowAdvice.UNKNOWN)
+
+    if vent_enum in (Ventilation.RECOMMENDED, Ventilation.REQUIRED):
+        if win_enum == WindowState.CLOSED:
+            return AreaAdvice(window_advice=WindowAdvice.OPEN)
+        if win_enum == WindowState.OPEN:
+            if window_open_duration is None:
+                return AreaAdvice(window_advice=WindowAdvice.UNKNOWN)
+            return AreaAdvice(window_advice=WindowAdvice.OK)
+
+    if vent_enum == Ventilation.OK:
+        if win_enum == WindowState.CLOSED:
+            return AreaAdvice(window_advice=WindowAdvice.OK)
+        if win_enum == WindowState.OPEN:
+            if window_open_duration is None:
+                return AreaAdvice(window_advice=WindowAdvice.UNKNOWN)
+            if window_open_duration > max_open_duration:
+                return AreaAdvice(window_advice=WindowAdvice.CLOSE)
+            return AreaAdvice(window_advice=WindowAdvice.OK)
+
+    return AreaAdvice(window_advice=WindowAdvice.UNKNOWN)
 
 
 @dataclass(frozen=True)
