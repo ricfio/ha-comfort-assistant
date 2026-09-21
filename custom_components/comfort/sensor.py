@@ -30,7 +30,7 @@ from .entities import (
     ComfortAreaAbsoluteHumiditySensor,
     ComfortAreaDewPointSensor,
     ComfortAreaAlertsSensor,
-    ComfortAreaActionsSensor,
+    ComfortAreaAdviceSensor,
     ComfortAreaWindowSensor,
 )
 
@@ -189,7 +189,7 @@ async def _async_setup_sensors(
                     area_data.area_slug,
                     entry_id=entry_id,
                 ),
-                ComfortAreaActionsSensor(
+                ComfortAreaAdviceSensor(
                     coordinator,
                     area_id,
                     area_data.area_name,

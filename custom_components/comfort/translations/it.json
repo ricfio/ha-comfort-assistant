@@ -82,8 +82,8 @@
       "alerts": {
         "name": "Avvisi"
       },
-      "actions": {
-        "name": "Suggerimenti"
+      "advice": {
+        "name": "Consigli"
       },
       "outdoor_temperature": {
         "name": "Temperatura esterna"

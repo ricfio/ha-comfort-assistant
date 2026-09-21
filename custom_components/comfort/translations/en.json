@@ -82,8 +82,8 @@
       "alerts": {
         "name": "Alerts"
       },
-      "actions": {
-        "name": "Actions"
+      "advice": {
+        "name": "Advice"
       },
       "outdoor_temperature": {
         "name": "Outdoor Temperature"

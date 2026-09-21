@@ -4,8 +4,8 @@ from ...coordinator import ComfortDataUpdateCoordinator
 from .base import ComfortAreaBaseSensor
 
 
-class ComfortAreaActionsSensor(ComfortAreaBaseSensor):
-    """Area actions summary sensor with independent boolean action flags and message."""
+class ComfortAreaAdviceSensor(ComfortAreaBaseSensor):
+    """Area advice summary sensor with independent boolean action flags and message."""
 
     def __init__(
         self,
@@ -16,7 +16,7 @@ class ComfortAreaActionsSensor(ComfortAreaBaseSensor):
         entry_id: str = "comfort",
     ) -> None:
         super().__init__(
-            coordinator, area_id, area_name, area_slug, "actions", entry_id=entry_id
+            coordinator, area_id, area_name, area_slug, "advice", entry_id=entry_id
         )
 
     @property
