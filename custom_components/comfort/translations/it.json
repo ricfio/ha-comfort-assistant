@@ -83,7 +83,12 @@
         "name": "Avvisi"
       },
       "advice": {
-        "name": "Consigli"
+        "name": "Consigli",
+        "state": {
+          "none": "Nessuno",
+          "open_window": "Apri finestra",
+          "close_window": "Chiudi finestra"
+        }
       },
       "outdoor_temperature": {
         "name": "Temperatura esterna"

@@ -83,7 +83,12 @@
         "name": "Alerts"
       },
       "advice": {
-        "name": "Advice"
+        "name": "Advice",
+        "state": {
+          "none": "None",
+          "open_window": "Open window",
+          "close_window": "Close window"
+        }
       },
       "outdoor_temperature": {
         "name": "Outdoor Temperature"

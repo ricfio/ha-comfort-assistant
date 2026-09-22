@@ -58,10 +58,27 @@ This project includes a robust test suite (`tests/`) and code quality tooling:
 
 ---
 
+## Area Advice Sensor (`sensor.comfort_<area>_advice`)
+
+The area advice sensor provides actionable recommendations for room climate control (heating, cooling, dehumidification, ventilation, and window management) based on psychrometric evaluations, temperature/humidity thresholds, mold risk, and real-time window sensor status.
+
+### Main State (`native_value`)
+- **`count`** (`int`): Total count of active advice recommendations across all evaluated dimensions (`0` when all dimensions are optimal or unknown, up to `N` when multiple interventions are advised).
+
+### Supported Attributes (`extra_state_attributes`)
+- **`window_advice`** (`str`): Window state recommendation (`ok`, `open`, `close`, `unknown`).
+- **`heating`** (`str`): Heating recommendation (`ok`, `heating`, `unknown`).
+- **`cooling`** (`str`): Cooling recommendation (`ok`, `cooling`, `unknown`).
+- **`dehumidification`** (`str`): Dehumidification recommendation (`ok`, `dehumidification`, `unknown`).
+- **`ventilation`** (`str`): Ventilation recommendation (`ok`, `ventilate`, `unknown`).
+
+---
+
 ## Documentation
 
 Explore the detailed documentation in [docs/](docs/):
 - [Decision Model & Priority Hierarchy](docs/decision_model.md)
+- [Area Sensors Specification](docs/area_sensors.md)
 
 ---
 

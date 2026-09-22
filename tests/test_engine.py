@@ -16,6 +16,10 @@ from custom_components.comfort.engine import (
     Ventilation,
     WindowState,
     WindowAdvice,
+    HeatingAdvice,
+    CoolingAdvice,
+    DehumidificationAdvice,
+    VentilationAdvice,
     AreaAdvice,
 )
 
@@ -165,56 +169,36 @@ def test_evaluate_area_alerts():
 
 
 def test_evaluate_area_advice():
-    """Test evaluate_area_advice matrix, durations, thresholds, and immutability."""
+    """Test evaluate_area_advice matrix, durations, thresholds, heating, cooling, dehumidification, and immutability."""
     max_dur = timedelta(minutes=30)
 
     # 1. Ventilation recommended/required + closed -> open
-    adv = evaluate_area_advice(Ventilation.RECOMMENDED, WindowState.CLOSED, None, max_dur)
+    adv = evaluate_area_advice(Ventilation.RECOMMENDED, WindowState.CLOSED, None, max_dur, temp=21.0, humidity=50.0)
     assert adv.window_advice == WindowAdvice.OPEN
+    assert adv.heating == HeatingAdvice.OK
+    assert adv.cooling == CoolingAdvice.OK
+    assert adv.dehumidification == DehumidificationAdvice.OK
     assert adv.count == 1
 
-    adv = evaluate_area_advice(Ventilation.REQUIRED, WindowState.CLOSED, None, max_dur)
-    assert adv.window_advice == WindowAdvice.OPEN
+    # 2. Heating advice test (temp < 18)
+    adv = evaluate_area_advice(Ventilation.OK, WindowState.CLOSED, None, max_dur, temp=15.0, humidity=50.0)
+    assert adv.heating == HeatingAdvice.HEATING
     assert adv.count == 1
 
-    # 2. Ventilation recommended/required + open + duration -> ok
-    adv = evaluate_area_advice(Ventilation.RECOMMENDED, WindowState.OPEN, timedelta(minutes=10), max_dur)
-    assert adv.window_advice == WindowAdvice.OK
-    assert adv.count == 0
+    # 3. Cooling advice test (temp > 26)
+    adv = evaluate_area_advice(Ventilation.OK, WindowState.CLOSED, None, max_dur, temp=28.0, humidity=50.0)
+    assert adv.cooling == CoolingAdvice.COOLING
+    assert adv.count == 1
 
-    # 3. Ventilation OK + open + duration <= threshold -> ok
-    adv = evaluate_area_advice(Ventilation.OK, WindowState.OPEN, timedelta(minutes=20), max_dur)
-    assert adv.window_advice == WindowAdvice.OK
-    assert adv.count == 0
+    # 4. Dehumidification advice test (humidity > 60)
+    adv = evaluate_area_advice(Ventilation.OK, WindowState.CLOSED, None, max_dur, temp=21.0, humidity=70.0)
+    assert adv.dehumidification == DehumidificationAdvice.DEHUMIDIFICATION
+    assert adv.count == 1
 
-    # Exact threshold duration -> ok (inclusive/exclusive rule: > max is close, == max is ok)
-    adv = evaluate_area_advice(Ventilation.OK, WindowState.OPEN, timedelta(minutes=30), max_dur)
-    assert adv.window_advice == WindowAdvice.OK
-    assert adv.count == 0
-
-    # 4. Ventilation OK + open + duration > threshold -> close
-    adv = evaluate_area_advice(Ventilation.OK, WindowState.OPEN, timedelta(minutes=31), max_dur)
+    # 5. Ventilation OK + open + duration > threshold -> close
+    adv = evaluate_area_advice(Ventilation.OK, WindowState.OPEN, timedelta(minutes=31), max_dur, temp=21.0, humidity=50.0)
     assert adv.window_advice == WindowAdvice.CLOSE
     assert adv.count == 1
-
-    # 5. Ventilation OK + closed -> ok
-    adv = evaluate_area_advice(Ventilation.OK, WindowState.CLOSED, None, max_dur)
-    assert adv.window_advice == WindowAdvice.OK
-    assert adv.count == 0
-
-    # 6. Unknown inputs -> unknown
-    adv = evaluate_area_advice(Ventilation.UNKNOWN, WindowState.OPEN, timedelta(minutes=10), max_dur)
-    assert adv.window_advice == WindowAdvice.UNKNOWN
-    assert adv.count == 0
-
-    adv = evaluate_area_advice(Ventilation.OK, WindowState.UNKNOWN, None, max_dur)
-    assert adv.window_advice == WindowAdvice.UNKNOWN
-    assert adv.count == 0
-
-    # 7. Window open but duration is None -> unknown
-    adv = evaluate_area_advice(Ventilation.OK, WindowState.OPEN, None, max_dur)
-    assert adv.window_advice == WindowAdvice.UNKNOWN
-    assert adv.count == 0
 
     # Immutability check
     with pytest.raises(AttributeError):

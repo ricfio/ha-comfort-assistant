@@ -42,13 +42,49 @@ class WindowAdvice(StrEnum):
     UNKNOWN = "unknown"
 
 
+class HeatingAdvice(StrEnum):
+    OK = "ok"
+    HEATING = "heating"
+    UNKNOWN = "unknown"
+
+
+class CoolingAdvice(StrEnum):
+    OK = "ok"
+    COOLING = "cooling"
+    UNKNOWN = "unknown"
+
+
+class DehumidificationAdvice(StrEnum):
+    OK = "ok"
+    DEHUMIDIFICATION = "dehumidification"
+    UNKNOWN = "unknown"
+
+
+class VentilationAdvice(StrEnum):
+    OK = "ok"
+    VENTILATE = "ventilate"
+    UNKNOWN = "unknown"
+
+
 @dataclass(frozen=True)
 class AreaAdvice:
     window_advice: WindowAdvice
+    heating: HeatingAdvice = HeatingAdvice.OK
+    cooling: CoolingAdvice = CoolingAdvice.OK
+    dehumidification: DehumidificationAdvice = DehumidificationAdvice.OK
+    ventilation: VentilationAdvice = VentilationAdvice.OK
 
     @property
     def count(self) -> int:
-        return int(self.window_advice not in (WindowAdvice.OK, WindowAdvice.UNKNOWN))
+        return sum(
+            1 for v in (
+                self.window_advice.value,
+                self.heating.value,
+                self.cooling.value,
+                self.dehumidification.value,
+            )
+            if v not in ("ok", "unknown")
+        )
 
 
 def evaluate_area_advice(
@@ -56,8 +92,44 @@ def evaluate_area_advice(
     window_state: WindowState | str,
     window_open_duration: timedelta | None,
     max_open_duration: timedelta = timedelta(minutes=30),
+    temp: float | None = None,
+    humidity: float | None = None,
+    min_comfortable_temp: float = 18.0,
+    max_comfortable_temp: float = 26.0,
+    max_comfortable_hum: float = 60.0,
+    mold_risk: MoldRisk | str | None = None,
 ) -> AreaAdvice:
-    """Evaluate window advice based on ventilation requirement and window state/duration."""
+    """Evaluate comprehensive area advice including window, heating, cooling, and dehumidification."""
+    # Heating advice
+    if temp is None:
+        heating = HeatingAdvice.UNKNOWN
+    elif temp < min_comfortable_temp:
+        heating = HeatingAdvice.HEATING
+    else:
+        heating = HeatingAdvice.OK
+
+    # Cooling advice
+    if temp is None:
+        cooling = CoolingAdvice.UNKNOWN
+    elif temp > max_comfortable_temp:
+        cooling = CoolingAdvice.COOLING
+    else:
+        cooling = CoolingAdvice.OK
+
+    # Dehumidification advice
+    try:
+        mold_enum = MoldRisk(str(mold_risk).lower()) if mold_risk else MoldRisk.OK
+    except ValueError:
+        mold_enum = MoldRisk.OK
+
+    if humidity is None:
+        dehumidification = DehumidificationAdvice.UNKNOWN
+    elif humidity > max_comfortable_hum or mold_enum in (MoldRisk.MEDIUM, MoldRisk.HIGH):
+        dehumidification = DehumidificationAdvice.DEHUMIDIFICATION
+    else:
+        dehumidification = DehumidificationAdvice.OK
+
+    # Ventilation & Window advice
     try:
         vent_enum = Ventilation(str(ventilation).lower())
     except ValueError:
@@ -69,27 +141,43 @@ def evaluate_area_advice(
         win_enum = WindowState.UNKNOWN
 
     if vent_enum == Ventilation.UNKNOWN or win_enum == WindowState.UNKNOWN:
-        return AreaAdvice(window_advice=WindowAdvice.UNKNOWN)
-
-    if vent_enum in (Ventilation.RECOMMENDED, Ventilation.REQUIRED):
+        window_advice = WindowAdvice.UNKNOWN
+        ventilation_advice = VentilationAdvice.UNKNOWN
+    elif vent_enum in (Ventilation.RECOMMENDED, Ventilation.REQUIRED):
+        ventilation_advice = VentilationAdvice.VENTILATE
         if win_enum == WindowState.CLOSED:
-            return AreaAdvice(window_advice=WindowAdvice.OPEN)
-        if win_enum == WindowState.OPEN:
+            window_advice = WindowAdvice.OPEN
+        elif win_enum == WindowState.OPEN:
             if window_open_duration is None:
-                return AreaAdvice(window_advice=WindowAdvice.UNKNOWN)
-            return AreaAdvice(window_advice=WindowAdvice.OK)
-
-    if vent_enum == Ventilation.OK:
+                window_advice = WindowAdvice.UNKNOWN
+            else:
+                window_advice = WindowAdvice.OK
+        else:
+            window_advice = WindowAdvice.UNKNOWN
+    elif vent_enum == Ventilation.OK:
+        ventilation_advice = VentilationAdvice.OK
         if win_enum == WindowState.CLOSED:
-            return AreaAdvice(window_advice=WindowAdvice.OK)
-        if win_enum == WindowState.OPEN:
+            window_advice = WindowAdvice.OK
+        elif win_enum == WindowState.OPEN:
             if window_open_duration is None:
-                return AreaAdvice(window_advice=WindowAdvice.UNKNOWN)
-            if window_open_duration > max_open_duration:
-                return AreaAdvice(window_advice=WindowAdvice.CLOSE)
-            return AreaAdvice(window_advice=WindowAdvice.OK)
+                window_advice = WindowAdvice.UNKNOWN
+            elif window_open_duration > max_open_duration:
+                window_advice = WindowAdvice.CLOSE
+            else:
+                window_advice = WindowAdvice.OK
+        else:
+            window_advice = WindowAdvice.UNKNOWN
+    else:
+        window_advice = WindowAdvice.UNKNOWN
+        ventilation_advice = VentilationAdvice.UNKNOWN
 
-    return AreaAdvice(window_advice=WindowAdvice.UNKNOWN)
+    return AreaAdvice(
+        window_advice=window_advice,
+        heating=heating,
+        cooling=cooling,
+        dehumidification=dehumidification,
+        ventilation=ventilation_advice,
+    )
 
 
 @dataclass(frozen=True)

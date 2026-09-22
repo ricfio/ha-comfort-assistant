@@ -143,5 +143,9 @@ async def test_area_advice_sensor_entity(
     )
     assert sensor.native_value == 0
     assert sensor.extra_state_attributes["window_advice"] == "ok"
+    assert sensor.extra_state_attributes["heating"] == "ok"
+    assert sensor.extra_state_attributes["cooling"] == "ok"
+    assert sensor.extra_state_attributes["dehumidification"] == "ok"
+    assert sensor.extra_state_attributes["ventilation"] == "ok"
     assert sensor.icon == "mdi:check-circle-outline"
 

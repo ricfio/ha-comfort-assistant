@@ -1,15 +1,22 @@
 from __future__ import annotations
 
-from homeassistant.components.sensor import SensorStateClass
 from homeassistant.const import EntityCategory
+from homeassistant.components.sensor import SensorStateClass
 
 from ...coordinator import ComfortDataUpdateCoordinator
-from ...engine import AreaAdvice, WindowAdvice
+from ...engine import (
+    AreaAdvice,
+    WindowAdvice,
+    HeatingAdvice,
+    CoolingAdvice,
+    DehumidificationAdvice,
+    VentilationAdvice,
+)
 from .base import ComfortAreaBaseSensor
 
 
 class ComfortAreaAdviceSensor(ComfortAreaBaseSensor):
-    """Area advice summary sensor with count native value and window_advice attribute."""
+    """Area advice sensor with count native value and advice attributes."""
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_state_class = SensorStateClass.MEASUREMENT
@@ -37,6 +44,12 @@ class ComfortAreaAdviceSensor(ComfortAreaBaseSensor):
     def icon(self) -> str:
         data = self.area_data
         if data and isinstance(data.advice, AreaAdvice):
+            if data.advice.heating == HeatingAdvice.HEATING:
+                return "mdi:fire"
+            if data.advice.cooling == CoolingAdvice.COOLING:
+                return "mdi:snowflake"
+            if data.advice.dehumidification == DehumidificationAdvice.DEHUMIDIFICATION:
+                return "mdi:water-percent"
             advice = data.advice.window_advice
             if advice == WindowAdvice.CLOSE:
                 return "mdi:window-closed-variant"
@@ -50,5 +63,17 @@ class ComfortAreaAdviceSensor(ComfortAreaBaseSensor):
     def extra_state_attributes(self) -> dict[str, str]:
         data = self.area_data
         if not data or not isinstance(data.advice, AreaAdvice):
-            return {"window_advice": "unknown"}
-        return {"window_advice": data.advice.window_advice.value}
+            return {
+                "window_advice": "unknown",
+                "heating": "unknown",
+                "cooling": "unknown",
+                "dehumidification": "unknown",
+                "ventilation": "unknown",
+            }
+        return {
+            "window_advice": data.advice.window_advice.value,
+            "heating": data.advice.heating.value,
+            "cooling": data.advice.cooling.value,
+            "dehumidification": data.advice.dehumidification.value,
+            "ventilation": data.advice.ventilation.value,
+        }

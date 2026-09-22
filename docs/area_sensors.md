@@ -48,12 +48,13 @@ To prevent entity proliferation, each area registered in Home Assistant generate
   - `humidity_high`: Boolean flag for excessive humidity
   - `humidity_low`: Boolean flag for excessive dryness
 
-### 6. Actions (`sensor.comfort_<area>_actions`)
-- **State:** Primary area action/status (`OK`, `Riscaldare`, `Raffrescare`, `Deumidificare`, `Ventilare`, `Verificare`)
-- **Icon:** Dynamic icon based on primary status (`mdi:check-circle`, `mdi:snowflake`, `mdi:fire`, etc.)
+### 6. Advice (`sensor.comfort_<area>_advice`)
+- **Entity Category:** Diagnostic
+- **State:** Total count of active advice recommendations (`int`)
+- **Icon:** Dynamic icon based on active advice (`mdi:fire`, `mdi:snowflake`, `mdi:water-percent`, `mdi:window-open-variant`, `mdi:window-closed-variant`, `mdi:check-circle-outline`)
 - **Attributes:**
-  - `cooling`: Boolean action flag
-  - `heating`: Boolean action flag
-  - `open_windows`: Boolean action flag
-  - `close_windows`: Boolean action flag
-  - `dehumidification`: Boolean action flag
+  - `window_advice`: Window recommendation (`ok`, `open`, `close`, `unknown`)
+  - `heating`: Heating recommendation (`ok`, `heating`, `unknown`)
+  - `cooling`: Cooling recommendation (`ok`, `cooling`, `unknown`)
+  - `dehumidification`: Dehumidification recommendation (`ok`, `dehumidification`, `unknown`)
+  - `ventilation`: Ventilation recommendation (`ok`, `ventilate`, `unknown`)

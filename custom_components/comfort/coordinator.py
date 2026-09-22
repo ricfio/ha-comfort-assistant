@@ -70,7 +70,7 @@ class AreaComfortData:
         )
     )
     advice: AreaAdvice = field(
-        default_factory=lambda: AreaAdvice(window_advice=WindowAdvice.UNKNOWN)
+        default_factory=lambda: AreaAdvice(window_advice=WindowAdvice.OK)
     )
 
 
@@ -388,6 +388,12 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                 window_state=window_state,
                 window_open_duration=window_open_duration,
                 max_open_duration=max_open_duration,
+                temp=temp,
+                humidity=humidity,
+                min_comfortable_temp=min_comp_temp,
+                max_comfortable_temp=max_comp_temp,
+                max_comfortable_hum=max_comp_hum,
+                mold_risk=area_data.alerts.mold_risk,
             )
 
         self.data = self._areas_data
