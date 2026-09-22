@@ -184,6 +184,7 @@ def test_evaluate_area_advice():
     assert adv.cooling == CoolingAdvice.OK
     assert adv.dehumidification == DehumidificationAdvice.OK
     assert adv.count == 1
+    assert adv.action == "open_window"
 
     # 2. Heating advice test (temp < 18)
     adv = evaluate_area_advice(
@@ -191,6 +192,7 @@ def test_evaluate_area_advice():
     )
     assert adv.heating == HeatingAdvice.HEATING
     assert adv.count == 1
+    assert adv.action == "heat"
 
     # 3. Cooling advice test (temp > 26)
     adv = evaluate_area_advice(
@@ -198,6 +200,7 @@ def test_evaluate_area_advice():
     )
     assert adv.cooling == CoolingAdvice.COOLING
     assert adv.count == 1
+    assert adv.action == "cool"
 
     # 4. Dehumidification advice test (humidity > 60)
     adv = evaluate_area_advice(
@@ -205,6 +208,7 @@ def test_evaluate_area_advice():
     )
     assert adv.dehumidification == DehumidificationAdvice.DEHUMIDIFICATION
     assert adv.count == 1
+    assert adv.action == "dehumidify"
 
     # 5. Ventilation OK + open + duration > threshold -> close
     adv = evaluate_area_advice(
@@ -217,6 +221,7 @@ def test_evaluate_area_advice():
     )
     assert adv.window_advice == WindowAdvice.CLOSE
     assert adv.count == 1
+    assert adv.action == "close_window"
 
     # Immutability check
     with pytest.raises(AttributeError):

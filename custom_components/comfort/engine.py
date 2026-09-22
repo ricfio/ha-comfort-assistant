@@ -87,6 +87,28 @@ class AreaAdvice:
             if v not in ("ok", "unknown")
         )
 
+    @property
+    def action(self) -> str:
+        """Determine primary imperative action based on priority hierarchy."""
+        if self.dehumidification == DehumidificationAdvice.DEHUMIDIFICATION:
+            return "dehumidify"
+        if self.heating == HeatingAdvice.HEATING:
+            return "heat"
+        if self.cooling == CoolingAdvice.COOLING:
+            return "cool"
+        if self.window_advice == WindowAdvice.OPEN:
+            return "open_window"
+        if self.window_advice == WindowAdvice.CLOSE:
+            return "close_window"
+        if self.ventilation == VentilationAdvice.VENTILATE:
+            return "ventilate"
+        if any(
+            v in (WindowAdvice.UNKNOWN, HeatingAdvice.UNKNOWN, CoolingAdvice.UNKNOWN, DehumidificationAdvice.UNKNOWN, VentilationAdvice.UNKNOWN)
+            for v in (self.window_advice, self.heating, self.cooling, self.dehumidification, self.ventilation)
+        ):
+            return "unknown"
+        return "none"
+
 
 def evaluate_area_advice(
     ventilation: Ventilation | str,

@@ -141,7 +141,8 @@ async def test_area_advice_sensor_entity(
     sensor = ComfortAreaAdviceSensor(
         coordinator, "living_room", "Living Room", "living_room", "comfort"
     )
-    assert sensor.native_value == 0
+    assert sensor.native_value == "none"
+    assert sensor.extra_state_attributes["count"] == 0
     assert sensor.extra_state_attributes["window_advice"] == "ok"
     assert sensor.extra_state_attributes["heating"] == "ok"
     assert sensor.extra_state_attributes["cooling"] == "ok"

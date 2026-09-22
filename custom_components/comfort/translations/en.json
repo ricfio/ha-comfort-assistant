@@ -99,7 +99,12 @@
         "state": {
           "none": "None",
           "open_window": "Open window",
-          "close_window": "Close window"
+          "close_window": "Close window",
+          "heat": "Heat",
+          "cool": "Cool",
+          "dehumidify": "Dehumidify",
+          "ventilate": "Ventilate",
+          "unknown": "Unknown"
         }
       },
       "outdoor_temperature": {

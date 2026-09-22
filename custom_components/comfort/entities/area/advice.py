@@ -15,10 +15,9 @@ from .base import ComfortAreaBaseSensor
 
 
 class ComfortAreaAdviceSensor(ComfortAreaBaseSensor):
-    """Area advice sensor with count native value and advice attributes."""
+    """Area advice sensor with imperative state and advice attributes."""
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_state_class = SensorStateClass.MEASUREMENT
 
     def __init__(
         self,
@@ -33,11 +32,11 @@ class ComfortAreaAdviceSensor(ComfortAreaBaseSensor):
         )
 
     @property
-    def native_value(self) -> int | None:
+    def native_value(self) -> str | None:
         data = self.area_data
         if not data or not isinstance(data.advice, AreaAdvice):
             return None
-        return data.advice.count
+        return data.advice.action
 
     @property
     def icon(self) -> str:
@@ -59,7 +58,7 @@ class ComfortAreaAdviceSensor(ComfortAreaBaseSensor):
         return "mdi:help-circle-outline"
 
     @property
-    def extra_state_attributes(self) -> dict[str, str]:
+    def extra_state_attributes(self) -> dict[str, str | int]:
         data = self.area_data
         if not data or not isinstance(data.advice, AreaAdvice):
             return {
@@ -68,6 +67,7 @@ class ComfortAreaAdviceSensor(ComfortAreaBaseSensor):
                 "cooling": "unknown",
                 "dehumidification": "unknown",
                 "ventilation": "unknown",
+                "count": 0,
             }
         return {
             "window_advice": data.advice.window_advice.value,
@@ -75,4 +75,5 @@ class ComfortAreaAdviceSensor(ComfortAreaBaseSensor):
             "cooling": data.advice.cooling.value,
             "dehumidification": data.advice.dehumidification.value,
             "ventilation": data.advice.ventilation.value,
+            "count": data.advice.count,
         }

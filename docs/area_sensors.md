@@ -50,9 +50,10 @@ To prevent entity proliferation, each area registered in Home Assistant generate
 
 ### 6. Advice (`sensor.comfort_<area>_advice`)
 - **Entity Category:** Diagnostic
-- **State:** Total count of active advice recommendations (`int`)
+- **State:** Concise imperative advice action (`none`, `open_window`, `close_window`, `heat`, `cool`, `dehumidify`, `ventilate`, `unknown`)
 - **Icon:** Dynamic icon based on active advice (`mdi:fire`, `mdi:snowflake`, `mdi:water-percent`, `mdi:window-open-variant`, `mdi:window-closed-variant`, `mdi:check-circle-outline`)
 - **Attributes:**
+  - `count`: Total count of active advice recommendations (`int`)
   - `window_advice`: Window recommendation (`ok`, `open`, `close`, `unknown`)
   - `heating`: Heating recommendation (`ok`, `heating`, `unknown`)
   - `cooling`: Cooling recommendation (`ok`, `cooling`, `unknown`)
