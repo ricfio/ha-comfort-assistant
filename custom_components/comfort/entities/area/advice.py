@@ -10,7 +10,6 @@ from ...engine import (
     HeatingAdvice,
     CoolingAdvice,
     DehumidificationAdvice,
-    VentilationAdvice,
 )
 from .base import ComfortAreaBaseSensor
 

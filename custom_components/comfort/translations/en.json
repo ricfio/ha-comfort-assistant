@@ -18,14 +18,20 @@
           "areas": "Areas of the grouping (optional, leave empty for all areas)"
         }
       },
-      "area_window": {
+      "area": {
         "title": "Configure Area {area_name}",
         "description": "Select specific options for area {area_name}.",
         "data": {
-          "window_sensor": "Window Sensor"
+          "window_sensor": "Window Sensor",
+          "heating_sensor": "Heating Sensor",
+          "cooling_sensor": "Cooling Sensor",
+          "dehumidification_sensor": "Dehumidification Sensor"
         },
         "data_description": {
-          "window_sensor": "Door or window sensor (optional)"
+          "window_sensor": "Window open sensor (optional)",
+          "heating_sensor": "Heating active sensor (optional)",
+          "cooling_sensor": "Cooling active sensor (optional)",
+          "dehumidification_sensor": "Dehumidification active sensor (optional)"
         }
       }
     },
@@ -53,14 +59,20 @@
           "areas": "Areas of the grouping (optional, leave empty for all areas)"
         }
       },
-      "area_window": {
+      "area": {
         "title": "Configure area {area_name}",
         "description": "Select specific options for area {area_name}.",
         "data": {
-          "window_sensor": "Window Sensor"
+          "window_sensor": "Window Sensor",
+          "heating_sensor": "Heating Sensor",
+          "cooling_sensor": "Cooling Sensor",
+          "dehumidification_sensor": "Dehumidification Sensor"
         },
         "data_description": {
-          "window_sensor": "Door or window sensor (optional)"
+          "window_sensor": "Window open sensor (optional)",
+          "heating_sensor": "Heating active sensor (optional)",
+          "cooling_sensor": "Cooling active sensor (optional)",
+          "dehumidification_sensor": "Dehumidification active sensor (optional)"
         }
       }
     }
@@ -119,6 +131,33 @@
         "state": {
           "open": "Open",
           "closed": "Closed",
+          "not_configured": "Not configured",
+          "unknown": "Unknown"
+        }
+      },
+      "heating": {
+        "name": "Heating",
+        "state": {
+          "on": "On",
+          "off": "Off",
+          "not_configured": "Not configured",
+          "unknown": "Unknown"
+        }
+      },
+      "cooling": {
+        "name": "Cooling",
+        "state": {
+          "on": "On",
+          "off": "Off",
+          "not_configured": "Not configured",
+          "unknown": "Unknown"
+        }
+      },
+      "dehumidification": {
+        "name": "Dehumidification",
+        "state": {
+          "on": "On",
+          "off": "Off",
           "not_configured": "Not configured",
           "unknown": "Unknown"
         }

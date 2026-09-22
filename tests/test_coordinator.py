@@ -149,3 +149,66 @@ async def test_area_advice_sensor_entity(
     assert sensor.extra_state_attributes["ventilation"] == "ok"
     assert sensor.icon == "mdi:check-circle-outline"
 
+
+async def test_area_heating_cooling_dehumidification_sensor_entities(
+    hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
+):
+    """Test ComfortAreaHeatingSensor, ComfortAreaCoolingSensor, and ComfortAreaDehumidificationSensor entity values and attributes."""
+    mock_states("sensor.living_room_temperature", "20.0")
+    mock_states("sensor.living_room_humidity", "50.0")
+    mock_states("binary_sensor.living_room_heating", "on")
+    mock_states("binary_sensor.living_room_cooling", "off")
+    mock_states("binary_sensor.living_room_dehumidification", "on")
+    mock_states("sensor.outdoor_temperature", "20.0")
+    mock_states("sensor.outdoor_humidity", "50.0")
+
+    config = dict(mock_config_entry.data)
+    config["internal"] = {
+        "areas": [
+            {
+                "area_id": "living_room",
+                "heating_sensor": "binary_sensor.living_room_heating",
+                "cooling_sensor": "binary_sensor.living_room_cooling",
+                "dehumidification_sensor": "binary_sensor.living_room_dehumidification",
+            }
+        ]
+    }
+
+    coordinator = ComfortDataUpdateCoordinator(hass, config)
+    await coordinator.async_setup()
+
+    from custom_components.comfort.entities import (
+        ComfortAreaHeatingSensor,
+        ComfortAreaCoolingSensor,
+        ComfortAreaDehumidificationSensor,
+    )
+
+    sensor_heating = ComfortAreaHeatingSensor(
+        coordinator, "living_room", "Living Room", "living_room", "comfort"
+    )
+    assert sensor_heating.native_value == "on"
+    assert sensor_heating.extra_state_attributes["heating_on"] is True
+    assert (
+        sensor_heating.extra_state_attributes["source_entity"]
+        == "binary_sensor.living_room_heating"
+    )
+
+    sensor_cooling = ComfortAreaCoolingSensor(
+        coordinator, "living_room", "Living Room", "living_room", "comfort"
+    )
+    assert sensor_cooling.native_value == "off"
+    assert sensor_cooling.extra_state_attributes["cooling_on"] is False
+    assert (
+        sensor_cooling.extra_state_attributes["source_entity"]
+        == "binary_sensor.living_room_cooling"
+    )
+
+    sensor_dehumidification = ComfortAreaDehumidificationSensor(
+        coordinator, "living_room", "Living Room", "living_room", "comfort"
+    )
+    assert sensor_dehumidification.native_value == "on"
+    assert sensor_dehumidification.extra_state_attributes["dehumidification_on"] is True
+    assert (
+        sensor_dehumidification.extra_state_attributes["source_entity"]
+        == "binary_sensor.living_room_dehumidification"
+    )

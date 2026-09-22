@@ -19,8 +19,6 @@ from custom_components.comfort.engine import (
     HeatingAdvice,
     CoolingAdvice,
     DehumidificationAdvice,
-    VentilationAdvice,
-    AreaAdvice,
 )
 
 
@@ -173,7 +171,14 @@ def test_evaluate_area_advice():
     max_dur = timedelta(minutes=30)
 
     # 1. Ventilation recommended/required + closed -> open
-    adv = evaluate_area_advice(Ventilation.RECOMMENDED, WindowState.CLOSED, None, max_dur, temp=21.0, humidity=50.0)
+    adv = evaluate_area_advice(
+        Ventilation.RECOMMENDED,
+        WindowState.CLOSED,
+        None,
+        max_dur,
+        temp=21.0,
+        humidity=50.0,
+    )
     assert adv.window_advice == WindowAdvice.OPEN
     assert adv.heating == HeatingAdvice.OK
     assert adv.cooling == CoolingAdvice.OK
@@ -181,26 +186,38 @@ def test_evaluate_area_advice():
     assert adv.count == 1
 
     # 2. Heating advice test (temp < 18)
-    adv = evaluate_area_advice(Ventilation.OK, WindowState.CLOSED, None, max_dur, temp=15.0, humidity=50.0)
+    adv = evaluate_area_advice(
+        Ventilation.OK, WindowState.CLOSED, None, max_dur, temp=15.0, humidity=50.0
+    )
     assert adv.heating == HeatingAdvice.HEATING
     assert adv.count == 1
 
     # 3. Cooling advice test (temp > 26)
-    adv = evaluate_area_advice(Ventilation.OK, WindowState.CLOSED, None, max_dur, temp=28.0, humidity=50.0)
+    adv = evaluate_area_advice(
+        Ventilation.OK, WindowState.CLOSED, None, max_dur, temp=28.0, humidity=50.0
+    )
     assert adv.cooling == CoolingAdvice.COOLING
     assert adv.count == 1
 
     # 4. Dehumidification advice test (humidity > 60)
-    adv = evaluate_area_advice(Ventilation.OK, WindowState.CLOSED, None, max_dur, temp=21.0, humidity=70.0)
+    adv = evaluate_area_advice(
+        Ventilation.OK, WindowState.CLOSED, None, max_dur, temp=21.0, humidity=70.0
+    )
     assert adv.dehumidification == DehumidificationAdvice.DEHUMIDIFICATION
     assert adv.count == 1
 
     # 5. Ventilation OK + open + duration > threshold -> close
-    adv = evaluate_area_advice(Ventilation.OK, WindowState.OPEN, timedelta(minutes=31), max_dur, temp=21.0, humidity=50.0)
+    adv = evaluate_area_advice(
+        Ventilation.OK,
+        WindowState.OPEN,
+        timedelta(minutes=31),
+        max_dur,
+        temp=21.0,
+        humidity=50.0,
+    )
     assert adv.window_advice == WindowAdvice.CLOSE
     assert adv.count == 1
 
     # Immutability check
     with pytest.raises(AttributeError):
         adv.window_advice = WindowAdvice.CLOSE  # type: ignore
-

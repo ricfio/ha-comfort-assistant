@@ -18,14 +18,20 @@
           "areas": "Aree del raggruppamento (opzionale, lascia vuoto per tutte le aree)"
         }
       },
-      "area_window": {
+      "area": {
         "title": "Configura Area {area_name}",
         "description": "Seleziona le opzioni specifiche per l'area {area_name}.",
         "data": {
-          "window_sensor": "Sensore finestra"
+          "window_sensor": "Sensore finestra",
+          "heating_sensor": "Sensore riscaldamento",
+          "cooling_sensor": "Sensore raffrescamento",
+          "dehumidification_sensor": "Sensore deumidificazione"
         },
         "data_description": {
-          "window_sensor": "Sensore porta o finestra (opzionale)"
+          "window_sensor": "Sensore finestra aperta (opzionale)",
+          "heating_sensor": "Sensore riscaldamento attivo (opzionale)",
+          "cooling_sensor": "Sensore raffrescamento attivo (opzionale)",
+          "dehumidification_sensor": "Sensore deumidificazione attivo (opzionale)"
         }
       }
     },
@@ -53,14 +59,20 @@
           "areas": "Aree del raggruppamento (lascia vuoto per tutte le aree)"
         }
       },
-      "area_window": {
+      "area": {
         "title": "Configura area {area_name}",
         "description": "Seleziona le opzioni specifiche per l'area {area_name}.",
         "data": {
-          "window_sensor": "Sensore finestra"
+          "window_sensor": "Sensore finestra",
+          "heating_sensor": "Sensore riscaldamento",
+          "cooling_sensor": "Sensore raffrescamento",
+          "dehumidification_sensor": "Sensore deumidificazione"
         },
         "data_description": {
-          "window_sensor": "Sensore porta o finestra (opzionale)"
+          "window_sensor": "Sensore finestra aperta (opzionale)",
+          "heating_sensor": "Sensore riscaldamento attivo (opzionale)",
+          "cooling_sensor": "Sensore raffrescamento attivo (opzionale)",
+          "dehumidification_sensor": "Sensore deumidificazione attivo (opzionale)"
         }
       }
     }
@@ -119,6 +131,33 @@
         "state": {
           "open": "Aperta",
           "closed": "Chiusa",
+          "not_configured": "Non configurato",
+          "unknown": "Sconosciuto"
+        }
+      },
+      "heating": {
+        "name": "Riscaldamento",
+        "state": {
+          "on": "Acceso",
+          "off": "Spento",
+          "not_configured": "Non configurato",
+          "unknown": "Sconosciuto"
+        }
+      },
+      "cooling": {
+        "name": "Raffrescamento",
+        "state": {
+          "on": "Acceso",
+          "off": "Spento",
+          "not_configured": "Non configurato",
+          "unknown": "Sconosciuto"
+        }
+      },
+      "dehumidification": {
+        "name": "Deumidificazione",
+        "state": {
+          "on": "Acceso",
+          "off": "Spento",
           "not_configured": "Non configurato",
           "unknown": "Sconosciuto"
         }

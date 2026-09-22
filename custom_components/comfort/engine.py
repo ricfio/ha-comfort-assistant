@@ -77,7 +77,8 @@ class AreaAdvice:
     @property
     def count(self) -> int:
         return sum(
-            1 for v in (
+            1
+            for v in (
                 self.window_advice.value,
                 self.heating.value,
                 self.cooling.value,
@@ -124,7 +125,10 @@ def evaluate_area_advice(
 
     if humidity is None:
         dehumidification = DehumidificationAdvice.UNKNOWN
-    elif humidity > max_comfortable_hum or mold_enum in (MoldRisk.MEDIUM, MoldRisk.HIGH):
+    elif humidity > max_comfortable_hum or mold_enum in (
+        MoldRisk.MEDIUM,
+        MoldRisk.HIGH,
+    ):
         dehumidification = DehumidificationAdvice.DEHUMIDIFICATION
     else:
         dehumidification = DehumidificationAdvice.OK

@@ -31,14 +31,14 @@ async def test_config_flow_user_with_areas(
         },
     )
     assert result2["type"] == data_entry_flow.FlowResultType.FORM
-    assert result2["step_id"] == "area_window"
+    assert result2["step_id"] == "area"
 
     result3 = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         {"window_sensor": "binary_sensor.living_room_window"},
     )
     assert result3["type"] == data_entry_flow.FlowResultType.FORM
-    assert result3["step_id"] == "area_window"
+    assert result3["step_id"] == "area"
 
     result4 = await hass.config_entries.flow.async_configure(
         result["flow_id"],

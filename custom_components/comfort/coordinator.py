@@ -3,7 +3,6 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from datetime import timedelta
-from typing import Any
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
@@ -50,6 +49,9 @@ class AreaComfortData:
     temperature_entity_id: str | None = None
     humidity_entity_id: str | None = None
     window_sensor_entity_id: str | None = None
+    heating_sensor_entity_id: str | None = None
+    cooling_sensor_entity_id: str | None = None
+    dehumidification_sensor_entity_id: str | None = None
     temperature: float | None = None
     humidity: float | None = None
     temperature_delta: float | None = None
@@ -59,6 +61,9 @@ class AreaComfortData:
     humidity_absolute_delta: float | None = None
     dew_point: float | None = None
     window_open: bool | None = None
+    heating_on: bool | None = None
+    cooling_on: bool | None = None
+    dehumidification_on: bool | None = None
     ventilation_advice: str = "unknown"
     mold_risk: str = "low"
     alerts: AreaAlerts = field(
@@ -128,7 +133,13 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
             area_names = internal_conf.get("areas")
             target_areas = async_get_target_areas(self.hass, area_names)
 
-            for area, window_sensor in target_areas:
+            for (
+                area,
+                window_sensor,
+                heating_sensor,
+                cooling_sensor,
+                dehumidification_sensor,
+            ) in target_areas:
                 from homeassistant.util import slugify
 
                 area_slug = slugify(area.name)
@@ -142,6 +153,9 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                     humidity_entity_id=getattr(area, "humidity_entity_id", None)
                     or f"sensor.{area_slug}_humidity",
                     window_sensor_entity_id=window_sensor,
+                    heating_sensor_entity_id=heating_sensor,
+                    cooling_sensor_entity_id=cooling_sensor,
+                    dehumidification_sensor_entity_id=dehumidification_sensor,
                 )
 
     def _setup_listeners(self) -> None:
@@ -166,6 +180,12 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                 entities_to_track.append(area_data.humidity_entity_id)
             if area_data.window_sensor_entity_id:
                 entities_to_track.append(area_data.window_sensor_entity_id)
+            if area_data.heating_sensor_entity_id:
+                entities_to_track.append(area_data.heating_sensor_entity_id)
+            if area_data.cooling_sensor_entity_id:
+                entities_to_track.append(area_data.cooling_sensor_entity_id)
+            if area_data.dehumidification_sensor_entity_id:
+                entities_to_track.append(area_data.dehumidification_sensor_entity_id)
 
         if entities_to_track:
             self._unsub_trackers.append(
@@ -277,7 +297,6 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                         pass
 
             window_open = None
-            window_open = None
             window_state = WindowState.UNKNOWN
             window_open_duration = None
             if area_data.window_sensor_entity_id:
@@ -289,6 +308,29 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                     if is_open and state.last_changed:
                         window_open_duration = dt_util.utcnow() - state.last_changed
             area_data.window_open = window_open
+
+            heating_on = None
+            if area_data.heating_sensor_entity_id:
+                state = self.hass.states.get(area_data.heating_sensor_entity_id)
+                if state and state.state not in ("unknown", "unavailable"):
+                    heating_on = state.state in ("on", "true", "1")
+            area_data.heating_on = heating_on
+
+            cooling_on = None
+            if area_data.cooling_sensor_entity_id:
+                state = self.hass.states.get(area_data.cooling_sensor_entity_id)
+                if state and state.state not in ("unknown", "unavailable"):
+                    cooling_on = state.state in ("on", "true", "1")
+            area_data.cooling_on = cooling_on
+
+            dehumidification_on = None
+            if area_data.dehumidification_sensor_entity_id:
+                state = self.hass.states.get(
+                    area_data.dehumidification_sensor_entity_id
+                )
+                if state and state.state not in ("unknown", "unavailable"):
+                    dehumidification_on = state.state in ("on", "true", "1")
+            area_data.dehumidification_on = dehumidification_on
 
             area_data.temperature = temp
             area_data.humidity = humidity
