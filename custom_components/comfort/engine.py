@@ -35,6 +35,24 @@ class WindowState(StrEnum):
     UNKNOWN = "unknown"
 
 
+class HeatingState(StrEnum):
+    OFF = "off"
+    ON = "on"
+    UNKNOWN = "unknown"
+
+
+class CoolingState(StrEnum):
+    OFF = "off"
+    ON = "on"
+    UNKNOWN = "unknown"
+
+
+class DehumidificationState(StrEnum):
+    OFF = "off"
+    ON = "on"
+    UNKNOWN = "unknown"
+
+
 class WindowAdvice(StrEnum):
     OK = "ok"
     OPEN = "open"
@@ -103,8 +121,21 @@ class AreaAdvice:
         if self.ventilation == VentilationAdvice.VENTILATE:
             return "ventilate"
         if any(
-            v in (WindowAdvice.UNKNOWN, HeatingAdvice.UNKNOWN, CoolingAdvice.UNKNOWN, DehumidificationAdvice.UNKNOWN, VentilationAdvice.UNKNOWN)
-            for v in (self.window_advice, self.heating, self.cooling, self.dehumidification, self.ventilation)
+            v
+            in (
+                WindowAdvice.UNKNOWN,
+                HeatingAdvice.UNKNOWN,
+                CoolingAdvice.UNKNOWN,
+                DehumidificationAdvice.UNKNOWN,
+                VentilationAdvice.UNKNOWN,
+            )
+            for v in (
+                self.window_advice,
+                self.heating,
+                self.cooling,
+                self.dehumidification,
+                self.ventilation,
+            )
         ):
             return "unknown"
         return "none"
@@ -121,13 +152,54 @@ def evaluate_area_advice(
     max_comfortable_temp: float = 26.0,
     max_comfortable_hum: float = 60.0,
     mold_risk: MoldRisk | str | None = None,
+    heating_state: HeatingState | str = HeatingState.UNKNOWN,
+    cooling_state: CoolingState | str = CoolingState.UNKNOWN,
+    dehumidification_state: DehumidificationState | str = DehumidificationState.UNKNOWN,
 ) -> AreaAdvice:
     """Evaluate comprehensive area advice including window, heating, cooling, and dehumidification."""
+    try:
+        heat_enum = HeatingState(str(heating_state).lower())
+    except ValueError:
+        if str(heating_state).lower() in ("heating", "true", "1", "on"):
+            heat_enum = HeatingState.ON
+        elif str(heating_state).lower() in ("false", "0", "off"):
+            heat_enum = HeatingState.OFF
+        else:
+            heat_enum = HeatingState.UNKNOWN
+
+    try:
+        cool_enum = CoolingState(str(cooling_state).lower())
+    except ValueError:
+        if str(cooling_state).lower() in ("cooling", "true", "1", "on"):
+            cool_enum = CoolingState.ON
+        elif str(cooling_state).lower() in ("false", "0", "off"):
+            cool_enum = CoolingState.OFF
+        else:
+            cool_enum = CoolingState.UNKNOWN
+
+    try:
+        dehum_enum = DehumidificationState(str(dehumidification_state).lower())
+    except ValueError:
+        if str(dehumidification_state).lower() in (
+            "dehumidification",
+            "true",
+            "1",
+            "on",
+        ):
+            dehum_enum = DehumidificationState.ON
+        elif str(dehumidification_state).lower() in ("false", "0", "off"):
+            dehum_enum = DehumidificationState.OFF
+        else:
+            dehum_enum = DehumidificationState.UNKNOWN
+
     # Heating advice
     if temp is None:
         heating = HeatingAdvice.UNKNOWN
     elif temp < min_comfortable_temp:
-        heating = HeatingAdvice.HEATING
+        if heat_enum == HeatingState.ON:
+            heating = HeatingAdvice.OK
+        else:
+            heating = HeatingAdvice.HEATING
     else:
         heating = HeatingAdvice.OK
 
@@ -135,7 +207,10 @@ def evaluate_area_advice(
     if temp is None:
         cooling = CoolingAdvice.UNKNOWN
     elif temp > max_comfortable_temp:
-        cooling = CoolingAdvice.COOLING
+        if cool_enum == CoolingState.ON:
+            cooling = CoolingAdvice.OK
+        else:
+            cooling = CoolingAdvice.COOLING
     else:
         cooling = CoolingAdvice.OK
 
@@ -151,7 +226,10 @@ def evaluate_area_advice(
         MoldRisk.MEDIUM,
         MoldRisk.HIGH,
     ):
-        dehumidification = DehumidificationAdvice.DEHUMIDIFICATION
+        if dehum_enum == DehumidificationState.ON:
+            dehumidification = DehumidificationAdvice.OK
+        else:
+            dehumidification = DehumidificationAdvice.DEHUMIDIFICATION
     else:
         dehumidification = DehumidificationAdvice.OK
 

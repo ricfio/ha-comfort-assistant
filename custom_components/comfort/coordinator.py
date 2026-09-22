@@ -36,6 +36,9 @@ from .engine import (
     Ventilation,
     WindowState,
     WindowAdvice,
+    HeatingState,
+    CoolingState,
+    DehumidificationState,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -309,27 +312,38 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                         window_open_duration = dt_util.utcnow() - state.last_changed
             area_data.window_open = window_open
 
+            heating_state = HeatingState.UNKNOWN
             heating_on = None
             if area_data.heating_sensor_entity_id:
                 state = self.hass.states.get(area_data.heating_sensor_entity_id)
                 if state and state.state not in ("unknown", "unavailable"):
-                    heating_on = state.state in ("on", "true", "1")
+                    is_on = state.state in ("on", "true", "1")
+                    heating_on = is_on
+                    heating_state = HeatingState.ON if is_on else HeatingState.OFF
             area_data.heating_on = heating_on
 
+            cooling_state = CoolingState.UNKNOWN
             cooling_on = None
             if area_data.cooling_sensor_entity_id:
                 state = self.hass.states.get(area_data.cooling_sensor_entity_id)
                 if state and state.state not in ("unknown", "unavailable"):
-                    cooling_on = state.state in ("on", "true", "1")
+                    is_on = state.state in ("on", "true", "1")
+                    cooling_on = is_on
+                    cooling_state = CoolingState.ON if is_on else CoolingState.OFF
             area_data.cooling_on = cooling_on
 
+            dehumidification_state = DehumidificationState.UNKNOWN
             dehumidification_on = None
             if area_data.dehumidification_sensor_entity_id:
                 state = self.hass.states.get(
                     area_data.dehumidification_sensor_entity_id
                 )
                 if state and state.state not in ("unknown", "unavailable"):
-                    dehumidification_on = state.state in ("on", "true", "1")
+                    is_on = state.state in ("on", "true", "1")
+                    dehumidification_on = is_on
+                    dehumidification_state = (
+                        DehumidificationState.ON if is_on else DehumidificationState.OFF
+                    )
             area_data.dehumidification_on = dehumidification_on
 
             area_data.temperature = temp
@@ -436,6 +450,9 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                 max_comfortable_temp=max_comp_temp,
                 max_comfortable_hum=max_comp_hum,
                 mold_risk=area_data.alerts.mold_risk,
+                heating_state=heating_state,
+                cooling_state=cooling_state,
+                dehumidification_state=dehumidification_state,
             )
 
         self.data = self._areas_data

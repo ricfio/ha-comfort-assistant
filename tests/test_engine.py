@@ -19,6 +19,9 @@ from custom_components.comfort.engine import (
     HeatingAdvice,
     CoolingAdvice,
     DehumidificationAdvice,
+    HeatingState,
+    CoolingState,
+    DehumidificationState,
 )
 
 
@@ -210,7 +213,46 @@ def test_evaluate_area_advice():
     assert adv.count == 1
     assert adv.action == "dehumidify"
 
-    # 5. Ventilation OK + open + duration > threshold -> close
+    # 5. Heating state ON when temp < 18 -> heating advice OK
+    adv = evaluate_area_advice(
+        Ventilation.OK,
+        WindowState.CLOSED,
+        None,
+        max_dur,
+        temp=15.0,
+        humidity=50.0,
+        heating_state=HeatingState.ON,
+    )
+    assert adv.heating == HeatingAdvice.OK
+    assert adv.count == 0
+
+    # 6. Cooling state ON when temp > 26 -> cooling advice OK
+    adv = evaluate_area_advice(
+        Ventilation.OK,
+        WindowState.CLOSED,
+        None,
+        max_dur,
+        temp=28.0,
+        humidity=50.0,
+        cooling_state=CoolingState.ON,
+    )
+    assert adv.cooling == CoolingAdvice.OK
+    assert adv.count == 0
+
+    # 7. Dehumidification state ON when humidity > 60 -> dehumidification advice OK
+    adv = evaluate_area_advice(
+        Ventilation.OK,
+        WindowState.CLOSED,
+        None,
+        max_dur,
+        temp=21.0,
+        humidity=70.0,
+        dehumidification_state=DehumidificationState.ON,
+    )
+    assert adv.dehumidification == DehumidificationAdvice.OK
+    assert adv.count == 0
+
+    # 8. Ventilation OK + open + duration > threshold -> close
     adv = evaluate_area_advice(
         Ventilation.OK,
         WindowState.OPEN,

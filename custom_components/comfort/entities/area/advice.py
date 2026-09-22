@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from homeassistant.const import EntityCategory
-from homeassistant.components.sensor import SensorStateClass
 
 from ...coordinator import ComfortDataUpdateCoordinator
 from ...engine import (
