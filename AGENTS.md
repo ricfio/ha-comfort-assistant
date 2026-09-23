@@ -1,102 +1,81 @@
-# Comfort Assistant Integration for Home Assistant
+# Comfort Assistant — Agent Instructions
 
-## Overview
+Home Assistant custom integration: `custom_components/comfort`.
 
-Home Assistant Custom Integration: **`comfort`** (`custom_components/comfort`).  
+## Architecture
 
-This component dynamically generates room and home-level comfort sensors and interactive number entities using Home Assistant's **Area Registry** (no hardcoded IDs) and advanced psychrometric calculations.
+- `coordinator.py`: state listeners and orchestration.
+- `engine.py`: pure comfort evaluation/decision logic.
+- `psychrometrics.py`: pure psychrometric calculations.
+- `helpers.py`: setup, validation, formatting, Area Registry utilities.
+- `entities/`: sensor entity implementations, grouped by area/group/outdoor.
+- `config_flow.py`: Config Flow and Options Flow.
+- `number.py`: configurable threshold entities.
+- `const.py`: shared constants/defaults.
+- `docs/decision_model.md`: room-level decision hierarchy.
 
----
+Maintain strict separation of concerns:
+- Coordinator orchestrates; it does not contain business logic.
+- Engine and psychrometrics remain pure/testable.
+- Entities expose HA state; they should not duplicate domain logic.
+- Use Home Assistant Area Registry; never hardcode area IDs.
 
-## Architecture & Core Modules
+Allow only one `comfort` config entry per Home Assistant installation.
 
-- [__init__.py](custom_components/comfort/__init__.py): Component setup and initialization (`async_setup`), enforcing single instance restriction.
-- [sensor.py](custom_components/comfort/sensor.py): Entry point for the sensor platform, coordinating setup (`async_setup_platform`), data coordinator initialization, and entity registration.
-- [number.py](custom_components/comfort/number.py): Entry point for the number platform, providing interactive threshold number entities for dynamic user configuration of comfort bounds.
-- [coordinator.py](custom_components/comfort/coordinator.py): Centralized `ComfortDataUpdateCoordinator` managing state change listeners for internal area sensors, external sensors, and weather entities, and orchestrating psychrometric updates.
-- [engine.py](custom_components/comfort/engine.py): Pure evaluation engine for comfort metrics (temperature status, humidity status, mold risk, and ventilation advice).
-- [psychrometrics.py](custom_components/comfort/psychrometrics.py): Psychrometric calculations (absolute humidity, dew point, delta absolute humidity).
-- [helpers.py](custom_components/comfort/helpers.py): Setup helpers, configuration validation, formatting utilities, and Area Registry querying/filtering.
-- [const.py](custom_components/comfort/const.py): Shared constants, configuration keys, and defaults.
-- [entities/](custom_components/comfort/entities/): Dedicated sub-package containing isolated sensor entity classes and mixins:
-  - [entities/area/](custom_components/comfort/entities/area/): Area-registry physical & derived metrics sensors (`ComfortAreaBaseSensor`, `ComfortAreaTemperatureSensor`, `ComfortAreaHumiditySensor`, `ComfortAreaAbsoluteHumiditySensor`, `ComfortAreaDewPointSensor`, `ComfortAreaAlertsSensor`, `ComfortAreaAdviceSensor`, `ComfortAreaWindowSensor`).
-  - [entities/group/](custom_components/comfort/entities/group/): Group-level aggregated sensors (`ComfortBaseGroupSensor`, `ComfortGroupSensorBase`, `ComfortGroupTemperatureSensor`, `ComfortGroupRelativeHumiditySensor`, `ComfortGroupAbsoluteHumiditySensor`, `ComfortGroupDewPointSensor`).
-  - [entities/outdoor/](custom_components/comfort/entities/outdoor/): Home outdoor sensors (`ComfortOutdoorBaseSensor`, `ComfortOutdoorTemperatureSensor`, `ComfortOutdoorRelativeHumiditySensor`, `ComfortOutdoorAbsoluteHumiditySensor`, `ComfortOutdoorDewPointSensor`).
-  - [entities/metrics.py](custom_components/comfort/entities/metrics.py): Reusable metric mixins (`TemperatureMetricMixin`, `RelativeHumidityMetricMixin`, `AbsoluteHumidityMetricMixin`, `DewPointMetricMixin`).
-- [config_flow.py](custom_components/comfort/config_flow.py): Configuration and options flows for UI setup.
-- [docs/decision_model.md](docs/decision_model.md): Detailed specification of the 5-tier room-level priority hierarchy for `suggested_action`.
-- [translations/](custom_components/comfort/translations/) (`en.json`, `it.json`): Complete localization dictionaries for English and Italian.
+## Configuration
 
----
+Configuration is UI-based (Config Flow/Options Flow) with optional YAML support.
 
-## Design Principles & Decoupling (Fundamental)
+Weather base: `weather.forecast_home`.
+Temperature/humidity may be overridden by configured entities.
 
-- **Strict Decoupling**: Separation of concerns across specialized modules (coordination in `coordinator.py`, computation in `engine.py` and `psychrometrics.py`, helpers in `helpers.py`, and domain entity classes grouped under `entities/`).
-- **Rich State Containers**: Home-level entities act as rich state/attribute containers, offering summary states while delegating detailed diagnostics, alerts, and room breakdowns to structured entity attributes.
-- **Dynamic Discovery**: Zero hardcoding of area IDs; entities are dynamically bound to Home Assistant's Area Registry.
-- **Single Instance Constraint**: Restricted to a single instance per Home Assistant installation (`f7dc504`).
+## Entities & Naming
 
----
+- Area entities: `comfort_<area>_*`
+- Home entities: `comfort_home_*`
+- Preserve existing unique IDs and entity naming conventions.
+- Avoid duplicate entity-name prefixes; use `_attr_has_entity_name = True` where appropriate.
+- Never remove or rename existing entities without explicit user approval.
 
-## Configuration & Weather Base
+## Localization
 
-- Configured via UI Config Flow / Options Flow (`config_flow.py`) and YAML (`comfort.yaml` / customizations).
-- Requires `weather.forecast_home` as the weather base with optional temperature/humidity overrides and configured areas.
+Maintain both `en` and `it` translations.
+Keep translation keys synchronized.
+Do not hardcode user-facing strings.
 
----
+## Dashboards
 
-## Dashboard Naming Convention & Maintenance Rules (`examples/dashboard/`)
+`examples/dashboard/`:
+- `*.backup.yaml`: backups
+- `*.example.yaml`: examples
+- `*.develop.yaml`: development
 
-- `*.backup.yaml`: Backup dashboards.
-- `*.example.yaml`: Official/example dashboards.
-- `*.develop.yaml`: Development dashboards.
-- **Rule**: Dashboard files under `examples/dashboard/` must be updated **only when explicitly requested** and never autonomously. Any requested dashboard changes must be performed **exclusively** on `*.develop.yaml` files.
-- **Language Rule**: `CLAUDE.md` and `AGENTS.md` documentation guidelines.
+Never modify dashboard files autonomously.
+When explicitly asked to modify a dashboard, change only `*.develop.yaml`.
 
----
+## Testing & Quality
 
-## Testing & Quality Assurance (`tests/`)
+After code changes, run the smallest relevant test set first, then broader tests when appropriate.
 
-The repository features a comprehensive unit and integration test suite (`tests/`) covering all core components, entities, config flows, and edge cases.
+Available commands:
 
-### Test Files
-- [test_config_flow.py](tests/test_config_flow.py): UI config flow & options flow tests.
-- [test_coordinator.py](tests/test_coordinator.py): Centralized coordinator and update listeners tests.
-- [test_engine.py](tests/test_engine.py): Psychrometric thresholds, mold risk, ventilation advice, and decision model hierarchy tests.
-- [test_entities.py](tests/test_entities.py): Metric mixins and outdoor/area sensor unique ID tests.
-- [test_helpers.py](tests/test_helpers.py): Formatting, outdoor sensor validation, and area registry filtering tests.
-- [test_integration.py](tests/test_integration.py): Full integration setup and platform loading tests.
-- [test_number.py](tests/test_number.py): Interactive threshold number entities and service tests.
-- [test_psychrometrics.py](tests/test_psychrometrics.py): Psychrometric math (absolute humidity, dew point, delta absolute humidity) tests.
-- [conftest.py](tests/conftest.py): Shared pytest fixtures and Home Assistant test stubs.
+- `make test`
+- `make lint`
+- `make format`
+- `make install`
 
-### Test Commands (`Makefile`)
-- `make test`: Run the full test suite with coverage (`pytest --cov=custom_components/comfort tests/ -v`).
-- `make lint`: Run code quality checks (`ruff check`, `ruff format --check`, `mypy`).
-- `make format`: Auto-format code with Ruff.
-- `make install`: Install test and development dependencies (`requirements_test.txt`).
+Add/update tests for behavioral changes.
+Prefer unit-testable pure logic.
 
----
+## Agent Rules
 
-## Development Status & Objectives
-
-1. **Dynamic Area Registry Integration**: Fully implemented. Generates room comfort sensors automatically from Home Assistant Areas.
-2. **Measurements & Calculations**: Temperature, Humidity, Absolute Humidity, Dew Point, Delta Absolute Humidity (Completed & Tested).
-3. **Classifications & Advice**: Temperature Status, Humidity Status, Ventilation Advice, Mold Risk (Completed & Tested).
-4. **Unified Decision Model**: Room-level priority hierarchy fully implemented (`docs/decision_model.md`).
-5. **Home-Level Aggregates**: Dynamic aggregation across all configured areas (`sensor.comfort_home_*`).
-6. **Interactive Threshold Number Entities**: Dynamic tuning of comfort thresholds with full localization support (`number.py`).
-7. **Comprehensive Unit & Integration Test Suite**: Full test coverage across all modules (`tests/`).
-
----
-
-## Agent Guidelines & Best Practices
-
-- **Be Laconic**: Keep responses short, concrete, and operational.
-- **Strict Decoupling**: Maintain modular isolation across coordinator, engine, psychrometrics, and entity sub-packages.
-- **Task Management (`TODO.md`)**: Track pending and upcoming tasks in `TODO.md`.
-- **Safe Refactoring**: Never eliminate existing entities or files destructively without explicit requests.
-- **Strict Naming & Convention**: Respect existing architecture, i18n keys, and naming patterns (`comfort_<area>_*`, `comfort_home_*`). Ensure entity naming flags (`_attr_has_entity_name = True` or proper `entity_id` handling) prevent double prefixes.
-- **Bilingual Support**: Keep code changes clean, well-tested, and fully localized for both English (`en`) and Italian (`it`).
-- **No Direct Commits**: Agents are strictly prohibited from executing `git commit`. Git commits will be performed exclusively by the user.
-- **Explicit Staging (`git add`) & Commit Message**: The `git add` command must only be executed when explicitly requested by the user (e.g., "prepara commit"), staging solely the files corresponding to that specific commit and leaving out files intended for subsequent separate commits. At the end, suggest a conventional commit message (preferably single-line unless special details are required).
+- Be concise and operational.
+- Inspect existing code before changing architecture or conventions.
+- Make the smallest safe change that solves the task.
+- Preserve backward compatibility unless explicitly requested otherwise.
+- Do not delete files/entities/code without explicit approval.
+- Keep changes scoped to the requested task.
+- Update `TODO.md` only when relevant.
+- Never run `git commit`.
+- Run `git add` only when explicitly requested.
+- When asked to prepare a commit, stage only files belonging to that commit and suggest a Conventional Commit message.
