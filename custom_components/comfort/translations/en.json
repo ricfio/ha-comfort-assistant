@@ -25,13 +25,15 @@
           "window_sensor": "Window Sensor",
           "heating_sensor": "Heating Sensor",
           "cooling_sensor": "Cooling Sensor",
-          "dehumidification_sensor": "Dehumidification Sensor"
+          "dehumidification_sensor": "Dehumidification Sensor",
+          "co2_sensor": "CO₂ Sensor"
         },
         "data_description": {
           "window_sensor": "Window open sensor (optional)",
           "heating_sensor": "Heating active sensor (optional)",
           "cooling_sensor": "Cooling active sensor (optional)",
-          "dehumidification_sensor": "Dehumidification active sensor (optional)"
+          "dehumidification_sensor": "Dehumidification active sensor (optional)",
+          "co2_sensor": "CO₂ sensor (optional)"
         }
       }
     },
@@ -66,13 +68,15 @@
           "window_sensor": "Window Sensor",
           "heating_sensor": "Heating Sensor",
           "cooling_sensor": "Cooling Sensor",
-          "dehumidification_sensor": "Dehumidification Sensor"
+          "dehumidification_sensor": "Dehumidification Sensor",
+          "co2_sensor": "CO₂ Sensor"
         },
         "data_description": {
           "window_sensor": "Window open sensor (optional)",
           "heating_sensor": "Heating active sensor (optional)",
           "cooling_sensor": "Cooling active sensor (optional)",
-          "dehumidification_sensor": "Dehumidification active sensor (optional)"
+          "dehumidification_sensor": "Dehumidification active sensor (optional)",
+          "co2_sensor": "CO₂ sensor (optional)"
         }
       }
     }
@@ -163,6 +167,13 @@
         "state": {
           "on": "On",
           "off": "Off",
+          "not_configured": "Not configured",
+          "unknown": "Unknown"
+        }
+      },
+      "co2": {
+        "name": "CO₂",
+        "state": {
           "not_configured": "Not configured",
           "unknown": "Unknown"
         }

@@ -31,6 +31,7 @@ from .area import (
     ComfortAreaHeatingSensor,
     ComfortAreaCoolingSensor,
     ComfortAreaDehumidificationSensor,
+    ComfortAreaCo2Sensor,
 )
 
 __all__ = [
@@ -60,4 +61,5 @@ __all__ = [
     "ComfortAreaHeatingSensor",
     "ComfortAreaCoolingSensor",
     "ComfortAreaDehumidificationSensor",
+    "ComfortAreaCo2Sensor",
 ]

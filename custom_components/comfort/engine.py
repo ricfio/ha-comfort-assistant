@@ -155,6 +155,8 @@ def evaluate_area_advice(
     heating_state: HeatingState | str = HeatingState.UNKNOWN,
     cooling_state: CoolingState | str = CoolingState.UNKNOWN,
     dehumidification_state: DehumidificationState | str = DehumidificationState.UNKNOWN,
+    co2_ppm: float | None = None,
+    co2_threshold: float = 1000.0,
 ) -> AreaAdvice:
     """Evaluate comprehensive area advice including window, heating, cooling, and dehumidification."""
     try:
@@ -244,7 +246,10 @@ def evaluate_area_advice(
     except ValueError:
         win_enum = WindowState.UNKNOWN
 
-    if vent_enum == Ventilation.UNKNOWN or win_enum == WindowState.UNKNOWN:
+    if co2_ppm is not None and co2_ppm > co2_threshold:
+        vent_enum = Ventilation.RECOMMENDED
+
+    if vent_enum == Ventilation.UNKNOWN:
         window_advice = WindowAdvice.UNKNOWN
         ventilation_advice = VentilationAdvice.UNKNOWN
     elif vent_enum in (Ventilation.RECOMMENDED, Ventilation.REQUIRED):
@@ -270,7 +275,7 @@ def evaluate_area_advice(
             else:
                 window_advice = WindowAdvice.OK
         else:
-            window_advice = WindowAdvice.UNKNOWN
+            window_advice = WindowAdvice.OK
     else:
         window_advice = WindowAdvice.UNKNOWN
         ventilation_advice = VentilationAdvice.UNKNOWN
@@ -290,12 +295,19 @@ class AreaAlerts:
     humidity: Level
     mold_risk: MoldRisk
     ventilation: Ventilation
+    co2: Level = Level.OK
 
     @property
     def count(self) -> int:
         return sum(
             v not in ("ok", "unknown")
-            for v in (self.temperature, self.humidity, self.mold_risk, self.ventilation)
+            for v in (
+                self.temperature,
+                self.humidity,
+                self.mold_risk,
+                self.ventilation,
+                self.co2,
+            )
         )
 
 
@@ -314,6 +326,8 @@ def evaluate_area_alerts(
     vent_min_hum: float = 60.0,
     previous_mold_risk: MoldRisk | str | None = None,
     mold_hysteresis: float = 1.0,
+    co2_ppm: float | None = None,
+    co2_threshold: float = 1000.0,
 ) -> AreaAlerts:
     """Evaluate comprehensive area alerts based on environmental parameters and thresholds."""
     if temp is None:
@@ -373,12 +387,37 @@ def evaluate_area_alerts(
         else:
             vent_level = Ventilation.OK
 
+    if co2_ppm is None:
+        co2_level = Level.UNKNOWN
+    elif co2_ppm > co2_threshold:
+        co2_level = Level.HIGH
+    else:
+        co2_level = Level.OK
+
     return AreaAlerts(
         temperature=temp_level,
         humidity=hum_level,
         mold_risk=mold_level,
         ventilation=vent_level,
+        co2=co2_level,
     )
+
+
+def evaluate_co2_status(
+    co2_ppm: float,
+    optimal_max: float = 800.0,
+    acceptable_max: float = 1000.0,
+    high_max: float = 1500.0,
+) -> str:
+    """Evaluate CO2 air quality status."""
+    if co2_ppm < optimal_max:
+        return "optimal"
+    elif co2_ppm <= acceptable_max:
+        return "acceptable"
+    elif co2_ppm <= high_max:
+        return "high"
+    else:
+        return "critical"
 
 
 def evaluate_ventilation_advice(

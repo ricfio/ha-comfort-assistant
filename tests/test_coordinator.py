@@ -213,3 +213,79 @@ async def test_area_heating_cooling_dehumidification_sensor_entities(
         sensor_dehumidification.extra_state_attributes["source_entity"]
         == "binary_sensor.living_room_dehumidification"
     )
+
+
+async def test_coordinator_co2_sensor(
+    hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
+):
+    """Test coordinator behavior with optional CO2 sensor per area and high CO2 ventilation advice."""
+    mock_states("sensor.living_room_temperature", "20.0")
+    mock_states("sensor.living_room_humidity", "50.0")
+    mock_states("sensor.living_room_co2", "1200.0")
+    mock_states("sensor.outdoor_temperature", "20.0")
+    mock_states("sensor.outdoor_humidity", "50.0")
+
+    config = dict(mock_config_entry.data)
+    config["internal"] = {
+        "areas": [
+            {
+                "area_id": "living_room",
+                "co2_sensor": "sensor.living_room_co2",
+            }
+        ]
+    }
+
+    coordinator = ComfortDataUpdateCoordinator(hass, config)
+    await coordinator.async_setup()
+
+    data = coordinator.data
+    assert "living_room" in data
+    living = data["living_room"]
+    assert living.co2_ppm == 1200.0
+    assert living.co2_status == "high"
+    assert living.alerts.co2 == Level.HIGH
+    assert living.advice.ventilation == "ventilate"
+
+
+async def test_area_co2_sensor_entity(
+    hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
+):
+    """Test ComfortAreaCo2Sensor entity values and attributes."""
+    mock_states("sensor.living_room_temperature", "20.0")
+    mock_states("sensor.living_room_humidity", "50.0")
+    mock_states("sensor.living_room_co2", "750.0")
+    mock_states("sensor.outdoor_temperature", "20.0")
+    mock_states("sensor.outdoor_humidity", "50.0")
+
+    config = dict(mock_config_entry.data)
+    config["internal"] = {
+        "areas": [
+            {
+                "area_id": "living_room",
+                "co2_sensor": "sensor.living_room_co2",
+            },
+            "bedroom",
+        ]
+    }
+
+    coordinator = ComfortDataUpdateCoordinator(hass, config)
+    await coordinator.async_setup()
+
+    from custom_components.comfort.entities import ComfortAreaCo2Sensor
+
+    sensor_living = ComfortAreaCo2Sensor(
+        coordinator, "living_room", "Living Room", "living_room", "comfort"
+    )
+    assert sensor_living.native_value == 750.0
+    assert sensor_living.extra_state_attributes["co2_ppm"] == 750.0
+    assert sensor_living.extra_state_attributes["co2_status"] == "optimal"
+    assert (
+        sensor_living.extra_state_attributes["source_entity"]
+        == "sensor.living_room_co2"
+    )
+
+    sensor_bedroom = ComfortAreaCo2Sensor(
+        coordinator, "bedroom", "Bedroom", "bedroom", "comfort"
+    )
+    assert sensor_bedroom.native_value is None
+    assert sensor_bedroom.extra_state_attributes["source_entity"] is None

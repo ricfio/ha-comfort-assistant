@@ -33,6 +33,7 @@ from .entities import (
     ComfortAreaHeatingSensor,
     ComfortAreaCoolingSensor,
     ComfortAreaDehumidificationSensor,
+    ComfortAreaCo2Sensor,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -211,6 +212,13 @@ async def _async_setup_sensors(
                     entry_id=entry_id,
                 ),
                 ComfortAreaDehumidificationSensor(
+                    coordinator,
+                    area_id,
+                    area_data.area_name,
+                    area_data.area_slug,
+                    entry_id=entry_id,
+                ),
+                ComfortAreaCo2Sensor(
                     coordinator,
                     area_id,
                     area_data.area_name,

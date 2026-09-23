@@ -39,6 +39,7 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._area_heating_map: dict[str, str] = {}
         self._area_cooling_map: dict[str, str] = {}
         self._area_dehumidification_map: dict[str, str] = {}
+        self._area_co2_map: dict[str, str] = {}
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -61,6 +62,7 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 self._area_heating_map = {}
                 self._area_cooling_map = {}
                 self._area_dehumidification_map = {}
+                self._area_co2_map = {}
                 self._data = {
                     CONF_OUTDOOR: {
                         CONF_OUTDOOR_WEATHER_ENTITY: weather_entity,
@@ -120,6 +122,7 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 heating_sensor = user_input.get("heating_sensor")
                 cooling_sensor = user_input.get("cooling_sensor")
                 dehumidification_sensor = user_input.get("dehumidification_sensor")
+                co2_sensor = user_input.get("co2_sensor")
 
                 if window_sensor:
                     self._area_window_map[area_id] = window_sensor
@@ -141,6 +144,11 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 else:
                     self._area_dehumidification_map.pop(area_id, None)
 
+                if co2_sensor:
+                    self._area_co2_map[area_id] = co2_sensor
+                else:
+                    self._area_co2_map.pop(area_id, None)
+
                 self._area_index += 1
 
         if self._area_index < len(self._selected_areas):
@@ -155,22 +163,31 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             current_dehumidification = self._area_dehumidification_map.get(
                 area_id, vol.UNDEFINED
             )
-            selector_config = selector.EntitySelectorConfig(domain="binary_sensor")
+            current_co2 = self._area_co2_map.get(area_id, vol.UNDEFINED)
+            binary_selector_config = selector.EntitySelectorConfig(
+                domain="binary_sensor"
+            )
+            co2_selector_config = selector.EntitySelectorConfig(
+                domain="sensor", device_class="carbon_dioxide"
+            )
 
             schema = vol.Schema(
                 {
                     vol.Optional(
                         "window_sensor", default=current_window
-                    ): selector.EntitySelector(selector_config),
+                    ): selector.EntitySelector(binary_selector_config),
                     vol.Optional(
                         "heating_sensor", default=current_heating
-                    ): selector.EntitySelector(selector_config),
+                    ): selector.EntitySelector(binary_selector_config),
                     vol.Optional(
                         "cooling_sensor", default=current_cooling
-                    ): selector.EntitySelector(selector_config),
+                    ): selector.EntitySelector(binary_selector_config),
                     vol.Optional(
                         "dehumidification_sensor", default=current_dehumidification
-                    ): selector.EntitySelector(selector_config),
+                    ): selector.EntitySelector(binary_selector_config),
+                    vol.Optional(
+                        "co2_sensor", default=current_co2
+                    ): selector.EntitySelector(co2_selector_config),
                 }
             )
             return self.async_show_form(
@@ -185,8 +202,9 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 hs = self._area_heating_map.get(area_id)
                 cs = self._area_cooling_map.get(area_id)
                 ds = self._area_dehumidification_map.get(area_id)
+                co2_s = self._area_co2_map.get(area_id)
 
-                if ws or hs or cs or ds:
+                if ws or hs or cs or ds or co2_s:
                     area_dict: dict[str, Any] = {"area_id": area_id}
                     if ws:
                         area_dict["window_sensor"] = ws
@@ -196,6 +214,8 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         area_dict["cooling_sensor"] = cs
                     if ds:
                         area_dict["dehumidification_sensor"] = ds
+                    if co2_s:
+                        area_dict["co2_sensor"] = co2_s
                     configured_areas.append(area_dict)
                 else:
                     configured_areas.append(area_id)
@@ -225,6 +245,7 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
         self._area_heating_map: dict[str, str] = {}
         self._area_cooling_map: dict[str, str] = {}
         self._area_dehumidification_map: dict[str, str] = {}
+        self._area_co2_map: dict[str, str] = {}
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -244,6 +265,7 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
         current_heating_map = {}
         current_cooling_map = {}
         current_dehumidification_map = {}
+        current_co2_map = {}
         for item in current_areas:
             (
                 area_id,
@@ -252,6 +274,7 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
                 heating_sensor,
                 cooling_sensor,
                 dehumidification_sensor,
+                co2_sensor,
             ) = parse_area_config(item)
             if area_id:
                 default_area_ids.append(area_id)
@@ -263,6 +286,8 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
                     current_cooling_map[area_id] = cooling_sensor
                 if dehumidification_sensor:
                     current_dehumidification_map[area_id] = dehumidification_sensor
+                if co2_sensor:
+                    current_co2_map[area_id] = co2_sensor
 
         if user_input is not None:
             weather_entity = user_input.get(CONF_OUTDOOR_WEATHER_ENTITY)
@@ -276,6 +301,7 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
                 self._area_heating_map = dict(current_heating_map)
                 self._area_cooling_map = dict(current_cooling_map)
                 self._area_dehumidification_map = dict(current_dehumidification_map)
+                self._area_co2_map = dict(current_co2_map)
                 self._data = dict(current_config)
                 self._data[CONF_OUTDOOR] = {
                     CONF_OUTDOOR_WEATHER_ENTITY: weather_entity,
@@ -353,6 +379,7 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
                 heating_sensor = user_input.get("heating_sensor")
                 cooling_sensor = user_input.get("cooling_sensor")
                 dehumidification_sensor = user_input.get("dehumidification_sensor")
+                co2_sensor = user_input.get("co2_sensor")
 
                 if window_sensor:
                     self._area_window_map[area_id] = window_sensor
@@ -374,6 +401,11 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
                 else:
                     self._area_dehumidification_map.pop(area_id, None)
 
+                if co2_sensor:
+                    self._area_co2_map[area_id] = co2_sensor
+                else:
+                    self._area_co2_map.pop(area_id, None)
+
                 self._area_index += 1
 
         if self._area_index < len(self._selected_areas):
@@ -388,22 +420,31 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
             current_dehumidification = self._area_dehumidification_map.get(
                 area_id, vol.UNDEFINED
             )
-            selector_config = selector.EntitySelectorConfig(domain="binary_sensor")
+            current_co2 = self._area_co2_map.get(area_id, vol.UNDEFINED)
+            binary_selector_config = selector.EntitySelectorConfig(
+                domain="binary_sensor"
+            )
+            co2_selector_config = selector.EntitySelectorConfig(
+                domain="sensor", device_class="carbon_dioxide"
+            )
 
             schema = vol.Schema(
                 {
                     vol.Optional(
                         "window_sensor", default=current_window
-                    ): selector.EntitySelector(selector_config),
+                    ): selector.EntitySelector(binary_selector_config),
                     vol.Optional(
                         "heating_sensor", default=current_heating
-                    ): selector.EntitySelector(selector_config),
+                    ): selector.EntitySelector(binary_selector_config),
                     vol.Optional(
                         "cooling_sensor", default=current_cooling
-                    ): selector.EntitySelector(selector_config),
+                    ): selector.EntitySelector(binary_selector_config),
                     vol.Optional(
                         "dehumidification_sensor", default=current_dehumidification
-                    ): selector.EntitySelector(selector_config),
+                    ): selector.EntitySelector(binary_selector_config),
+                    vol.Optional(
+                        "co2_sensor", default=current_co2
+                    ): selector.EntitySelector(co2_selector_config),
                 }
             )
             return self.async_show_form(
@@ -418,8 +459,9 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
                 hs = self._area_heating_map.get(area_id)
                 cs = self._area_cooling_map.get(area_id)
                 ds = self._area_dehumidification_map.get(area_id)
+                co2_s = self._area_co2_map.get(area_id)
 
-                if ws or hs or cs or ds:
+                if ws or hs or cs or ds or co2_s:
                     area_dict: dict[str, Any] = {"area_id": area_id}
                     if ws:
                         area_dict["window_sensor"] = ws
@@ -429,6 +471,8 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
                         area_dict["cooling_sensor"] = cs
                     if ds:
                         area_dict["dehumidification_sensor"] = ds
+                    if co2_s:
+                        area_dict["co2_sensor"] = co2_s
                     configured_areas.append(area_dict)
                 else:
                     configured_areas.append(area_id)
