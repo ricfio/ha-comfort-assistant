@@ -7,7 +7,7 @@ from .base import ComfortAreaBaseSensor
 class ComfortAreaDehumidificationSensor(ComfortAreaBaseSensor):
     """Area dehumidification sensor showing dehumidification on/off status and source entity."""
 
-    _attr_icon = "mdi:air-dehumidifier"
+    _attr_icon = "mdi:air-humidifier"
 
     def __init__(
         self,
