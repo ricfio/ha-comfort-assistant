@@ -12,6 +12,7 @@ from .heating import ComfortAreaHeatingSensor
 from .cooling import ComfortAreaCoolingSensor
 from .dehumidification import ComfortAreaDehumidificationSensor
 from .co2 import ComfortAreaCo2Sensor
+from .presence import ComfortAreaPresenceSensor
 
 __all__ = [
     "ComfortAreaBaseSensor",
@@ -26,4 +27,5 @@ __all__ = [
     "ComfortAreaCoolingSensor",
     "ComfortAreaDehumidificationSensor",
     "ComfortAreaCo2Sensor",
+    "ComfortAreaPresenceSensor",
 ]

@@ -26,14 +26,16 @@
           "heating_sensor": "Heating Sensor",
           "cooling_sensor": "Cooling Sensor",
           "dehumidification_sensor": "Dehumidification Sensor",
-          "co2_sensor": "CO₂ Sensor"
+          "co2_sensor": "CO₂ Sensor",
+          "presence_sensor": "Presence Sensor"
         },
         "data_description": {
           "window_sensor": "Window open sensor (optional)",
           "heating_sensor": "Heating active sensor (optional)",
           "cooling_sensor": "Cooling active sensor (optional)",
           "dehumidification_sensor": "Dehumidification active sensor (optional)",
-          "co2_sensor": "CO₂ sensor (optional)"
+          "co2_sensor": "CO₂ sensor (optional)",
+          "presence_sensor": "Presence sensor (optional)"
         }
       }
     },
@@ -69,14 +71,16 @@
           "heating_sensor": "Heating Sensor",
           "cooling_sensor": "Cooling Sensor",
           "dehumidification_sensor": "Dehumidification Sensor",
-          "co2_sensor": "CO₂ Sensor"
+          "co2_sensor": "CO₂ Sensor",
+          "presence_sensor": "Presence Sensor"
         },
         "data_description": {
           "window_sensor": "Window open sensor (optional)",
           "heating_sensor": "Heating active sensor (optional)",
           "cooling_sensor": "Cooling active sensor (optional)",
           "dehumidification_sensor": "Dehumidification active sensor (optional)",
-          "co2_sensor": "CO₂ sensor (optional)"
+          "co2_sensor": "CO₂ sensor (optional)",
+          "presence_sensor": "Presence sensor (optional)"
         }
       }
     }
@@ -174,6 +178,15 @@
       "co2": {
         "name": "CO₂",
         "state": {
+          "not_configured": "Not configured",
+          "unknown": "Unknown"
+        }
+      },
+      "presence": {
+        "name": "Presence",
+        "state": {
+          "detected": "Detected",
+          "clear": "Clear",
           "not_configured": "Not configured",
           "unknown": "Unknown"
         }

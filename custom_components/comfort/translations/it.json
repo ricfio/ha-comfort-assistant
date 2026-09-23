@@ -26,14 +26,16 @@
           "heating_sensor": "Sensore riscaldamento",
           "cooling_sensor": "Sensore raffrescamento",
           "dehumidification_sensor": "Sensore deumidificazione",
-          "co2_sensor": "Sensore CO₂"
+          "co2_sensor": "Sensore CO₂",
+          "presence_sensor": "Sensore presenza"
         },
         "data_description": {
           "window_sensor": "Sensore finestra aperta (opzionale)",
           "heating_sensor": "Sensore riscaldamento attivo (opzionale)",
           "cooling_sensor": "Sensore raffrescamento attivo (opzionale)",
           "dehumidification_sensor": "Sensore deumidificazione attivo (opzionale)",
-          "co2_sensor": "Sensore CO₂ (opzionale)"
+          "co2_sensor": "Sensore CO₂ (opzionale)",
+          "presence_sensor": "Sensore di presenza (opzionale)"
         }
       }
     },
@@ -69,14 +71,16 @@
           "heating_sensor": "Sensore riscaldamento",
           "cooling_sensor": "Sensore raffrescamento",
           "dehumidification_sensor": "Sensore deumidificazione",
-          "co2_sensor": "Sensore CO₂"
+          "co2_sensor": "Sensore CO₂",
+          "presence_sensor": "Sensore presenza"
         },
         "data_description": {
           "window_sensor": "Sensore finestra aperta (opzionale)",
           "heating_sensor": "Sensore riscaldamento attivo (opzionale)",
           "cooling_sensor": "Sensore raffrescamento attivo (opzionale)",
           "dehumidification_sensor": "Sensore deumidificazione attivo (opzionale)",
-          "co2_sensor": "Sensore CO₂ (opzionale)"
+          "co2_sensor": "Sensore CO₂ (opzionale)",
+          "presence_sensor": "Sensore di presenza (opzionale)"
         }
       }
     }
@@ -174,6 +178,15 @@
       "co2": {
         "name": "CO₂",
         "state": {
+          "not_configured": "Non configurato",
+          "unknown": "Sconosciuto"
+        }
+      },
+      "presence": {
+        "name": "Presenza",
+        "state": {
+          "detected": "Rilevata",
+          "clear": "Assente",
           "not_configured": "Non configurato",
           "unknown": "Sconosciuto"
         }

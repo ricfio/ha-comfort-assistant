@@ -289,3 +289,101 @@ async def test_area_co2_sensor_entity(
     )
     assert sensor_bedroom.native_value is None
     assert sensor_bedroom.extra_state_attributes["source_entity"] is None
+
+
+async def test_coordinator_presence_sensor(
+    hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
+):
+    """Test coordinator behavior with optional presence sensor per area."""
+    mock_states("sensor.living_room_temperature", "20.0")
+    mock_states("sensor.living_room_humidity", "50.0")
+    mock_states("binary_sensor.living_room_presence", "on")
+    mock_states("sensor.outdoor_temperature", "20.0")
+    mock_states("sensor.outdoor_humidity", "50.0")
+
+    config = dict(mock_config_entry.data)
+    config["internal"] = {
+        "areas": [
+            {
+                "area_id": "living_room",
+                "presence_sensor": "binary_sensor.living_room_presence",
+            }
+        ]
+    }
+
+    coordinator = ComfortDataUpdateCoordinator(hass, config)
+    await coordinator.async_setup()
+
+    data = coordinator.data
+    assert "living_room" in data
+    living = data["living_room"]
+    assert living.presence_detected is True
+
+
+async def test_coordinator_presence_sensor_non_binary_state(
+    hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
+):
+    """Non-binary states (e.g. 'home') are not counted as presence detected."""
+    mock_states("sensor.living_room_temperature", "20.0")
+    mock_states("sensor.living_room_humidity", "50.0")
+    mock_states("binary_sensor.living_room_presence", "home")
+    mock_states("sensor.outdoor_temperature", "20.0")
+    mock_states("sensor.outdoor_humidity", "50.0")
+
+    config = dict(mock_config_entry.data)
+    config["internal"] = {
+        "areas": [
+            {
+                "area_id": "living_room",
+                "presence_sensor": "binary_sensor.living_room_presence",
+            }
+        ]
+    }
+
+    coordinator = ComfortDataUpdateCoordinator(hass, config)
+    await coordinator.async_setup()
+
+    assert coordinator.data["living_room"].presence_detected is False
+
+
+async def test_area_presence_sensor_entity(
+    hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
+):
+    """Test ComfortAreaPresenceSensor entity values and attributes."""
+    mock_states("sensor.living_room_temperature", "20.0")
+    mock_states("sensor.living_room_humidity", "50.0")
+    mock_states("binary_sensor.living_room_presence", "off")
+    mock_states("sensor.outdoor_temperature", "20.0")
+    mock_states("sensor.outdoor_humidity", "50.0")
+
+    config = dict(mock_config_entry.data)
+    config["internal"] = {
+        "areas": [
+            {
+                "area_id": "living_room",
+                "presence_sensor": "binary_sensor.living_room_presence",
+            },
+            "bedroom",
+        ]
+    }
+
+    coordinator = ComfortDataUpdateCoordinator(hass, config)
+    await coordinator.async_setup()
+
+    from custom_components.comfort.entities import ComfortAreaPresenceSensor
+
+    sensor_living = ComfortAreaPresenceSensor(
+        coordinator, "living_room", "Living Room", "living_room", "comfort"
+    )
+    assert sensor_living.native_value == "clear"
+    assert sensor_living.extra_state_attributes["presence_detected"] is False
+    assert (
+        sensor_living.extra_state_attributes["source_entity"]
+        == "binary_sensor.living_room_presence"
+    )
+
+    sensor_bedroom = ComfortAreaPresenceSensor(
+        coordinator, "bedroom", "Bedroom", "bedroom", "comfort"
+    )
+    assert sensor_bedroom.native_value == "not_configured"
+    assert sensor_bedroom.extra_state_attributes["source_entity"] is None

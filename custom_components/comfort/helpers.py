@@ -40,11 +40,18 @@ def format_value(
 def parse_area_config(
     area_item: str | dict,
 ) -> tuple[
-    str | None, str | None, str | None, str | None, str | None, str | None, str | None
+    str | None,
+    str | None,
+    str | None,
+    str | None,
+    str | None,
+    str | None,
+    str | None,
+    str | None,
 ]:
-    """Parse an area config item (string or dict) into (area_id, area_name, window_sensor, heating_sensor, cooling_sensor, dehumidification_sensor, co2_sensor)."""
+    """Parse an area config item (string or dict) into (area_id, area_name, window_sensor, heating_sensor, cooling_sensor, dehumidification_sensor, co2_sensor, presence_sensor)."""
     if isinstance(area_item, str):
-        return (area_item, area_item, None, None, None, None, None)
+        return (area_item, area_item, None, None, None, None, None, None)
     if isinstance(area_item, dict):
         area_id = area_item.get("area_id") or area_item.get("area")
         area_name = area_item.get("area_name")
@@ -55,6 +62,7 @@ def parse_area_config(
             "dehumidification_sensor"
         ) or area_item.get("dehumidification")
         co2_sensor = area_item.get("co2_sensor") or area_item.get("co2")
+        presence_sensor = area_item.get("presence_sensor") or area_item.get("presence")
         return (
             area_id,
             area_name,
@@ -63,21 +71,30 @@ def parse_area_config(
             cooling_sensor,
             dehumidification_sensor,
             co2_sensor,
+            presence_sensor,
         )
-    return (None, None, None, None, None, None, None)
+    return (None, None, None, None, None, None, None, None)
 
 
 def async_get_target_areas(
     hass: HomeAssistant, area_configs: list[str | dict] | None = None
 ) -> list[
-    tuple[ar.AreaEntry, str | None, str | None, str | None, str | None, str | None]
+    tuple[
+        ar.AreaEntry,
+        str | None,
+        str | None,
+        str | None,
+        str | None,
+        str | None,
+        str | None,
+    ]
 ]:
     """Get target areas and optional sensors from area registry based on configuration."""
     area_reg = ar.async_get(hass)
     areas = list(area_reg.async_list_areas())
 
     if not area_configs:
-        return [(area, None, None, None, None, None) for area in areas]
+        return [(area, None, None, None, None, None, None) for area in areas]
 
     result = []
     for item in area_configs:
@@ -89,6 +106,7 @@ def async_get_target_areas(
             cooling_sensor,
             dehumidification_sensor,
             co2_sensor,
+            presence_sensor,
         ) = parse_area_config(item)
         for area in areas:
             if (
@@ -107,6 +125,7 @@ def async_get_target_areas(
                         cooling_sensor,
                         dehumidification_sensor,
                         co2_sensor,
+                        presence_sensor,
                     )
                 )
                 break

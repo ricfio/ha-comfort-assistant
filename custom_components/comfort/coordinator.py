@@ -57,6 +57,7 @@ class AreaComfortData:
     cooling_sensor_entity_id: str | None = None
     dehumidification_sensor_entity_id: str | None = None
     co2_sensor_entity_id: str | None = None
+    presence_sensor_entity_id: str | None = None
     temperature: float | None = None
     humidity: float | None = None
     temperature_delta: float | None = None
@@ -71,6 +72,7 @@ class AreaComfortData:
     dehumidification_on: bool | None = None
     co2_ppm: float | None = None
     co2_status: str = "unknown"
+    presence_detected: bool | None = None
     ventilation_advice: str = "unknown"
     mold_risk: str = "low"
     alerts: AreaAlerts = field(
@@ -147,6 +149,7 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                 cooling_sensor,
                 dehumidification_sensor,
                 co2_sensor,
+                presence_sensor,
             ) in target_areas:
                 from homeassistant.util import slugify
 
@@ -165,6 +168,7 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                     cooling_sensor_entity_id=cooling_sensor,
                     dehumidification_sensor_entity_id=dehumidification_sensor,
                     co2_sensor_entity_id=co2_sensor,
+                    presence_sensor_entity_id=presence_sensor,
                 )
 
     def _setup_listeners(self) -> None:
@@ -197,6 +201,8 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                 entities_to_track.append(area_data.dehumidification_sensor_entity_id)
             if area_data.co2_sensor_entity_id:
                 entities_to_track.append(area_data.co2_sensor_entity_id)
+            if area_data.presence_sensor_entity_id:
+                entities_to_track.append(area_data.presence_sensor_entity_id)
 
         if entities_to_track:
             self._unsub_trackers.append(
@@ -368,6 +374,13 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                     co2_status = "unknown"
             area_data.co2_ppm = co2_ppm
             area_data.co2_status = co2_status
+
+            presence_detected = None
+            if area_data.presence_sensor_entity_id:
+                state = self.hass.states.get(area_data.presence_sensor_entity_id)
+                if state and state.state not in ("unknown", "unavailable"):
+                    presence_detected = state.state in ("on", "true", "1")
+            area_data.presence_detected = presence_detected
 
             area_data.temperature = temp
             area_data.humidity = humidity
