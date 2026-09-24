@@ -70,6 +70,7 @@ Prefer unit-testable pure logic.
 
 ## Agent Rules
 
+- At the first interaction tell me always what ai model you are
 - Be concise and operational.
 - Inspect existing code before changing architecture or conventions.
 - Make the smallest safe change that solves the task.
