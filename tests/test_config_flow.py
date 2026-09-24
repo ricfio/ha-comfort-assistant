@@ -552,6 +552,276 @@ async def test_options_flow_override_deselected_dropped(
     }
 
 
+async def test_options_flow_preserves_untouched_overrides(
+    hass: HomeAssistant, enable_custom_integrations, mock_area_registry
+):
+    """Regression test for the override wipe: clicking through without edits keeps them.
+
+    The old options flow had `if k in []` in its no-areas branch, silently
+    dropping every per-area override on save. The redesigned flow must keep
+    them unless the user explicitly deselects the area or clears the values.
+    """
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Home",
+        data={
+            CONF_OUTDOOR: {CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
+            CONF_INTERNAL: {
+                CONF_INTERNAL_AREAS: [
+                    {CONF_AREA_ID: "living_room"},
+                    {CONF_AREA_ID: "bedroom"},
+                ]
+            },
+        },
+        options={
+            CONF_THRESHOLDS: {},
+            CONF_OVERRIDES: {
+                "living_room": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 19.0}},
+                "bedroom": {CONF_HUMIDITY: {CONF_MAX_COMFORTABLE: 65.0}},
+            },
+        },
+        unique_id="comfort_options_untouched",
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    # Submit the global thresholds unchanged.
+    result2 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input=_thresholds_input()
+    )
+    assert result2["step_id"] == "overrides"
+    # Areas with existing overrides are pre-selected...
+    assert _schema_default(result2, CONF_INTERNAL_AREAS) == [
+        "living_room",
+        "bedroom",
+    ]
+    # ...and the user keeps them.
+    result3 = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={CONF_INTERNAL_AREAS: ["living_room", "bedroom"]},
+    )
+    assert result3["step_id"] == "area"
+    assert _schema_default(result3, "temperature_min_comfortable") == 19.0
+
+    # The forms are submitted with their pre-filled values, unchanged.
+    result4 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={"temperature_min_comfortable": 19.0}
+    )
+    assert result4["step_id"] == "area"
+    assert _schema_default(result4, "humidity_max_comfortable") == 65.0
+
+    result5 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={"humidity_max_comfortable": 65.0}
+    )
+    assert result5["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+
+    assert entry.options[CONF_OVERRIDES] == {
+        "living_room": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 19.0}},
+        "bedroom": {CONF_HUMIDITY: {CONF_MAX_COMFORTABLE: 65.0}},
+    }
+
+
+async def test_options_flow_override_deselect_all(
+    hass: HomeAssistant, enable_custom_integrations, mock_area_registry
+):
+    """Deselecting every area explicitly drops all the overrides."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Home",
+        data={
+            CONF_OUTDOOR: {CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
+            CONF_INTERNAL: {
+                CONF_INTERNAL_AREAS: [
+                    {CONF_AREA_ID: "living_room"},
+                    {CONF_AREA_ID: "bedroom"},
+                ]
+            },
+        },
+        options={
+            CONF_THRESHOLDS: {},
+            CONF_OVERRIDES: {
+                "living_room": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 19.0}},
+                "bedroom": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 20.0}},
+            },
+        },
+        unique_id="comfort_options_deselect_all",
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result2 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input=_thresholds_input()
+    )
+    assert result2["step_id"] == "overrides"
+
+    # The user deselects both areas: no per-area form is shown.
+    result3 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={CONF_INTERNAL_AREAS: []}
+    )
+    assert result3["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+    assert entry.options[CONF_OVERRIDES] == {}
+
+
+async def test_options_flow_without_areas_wipes_stale_overrides(
+    hass: HomeAssistant, enable_custom_integrations
+):
+    """Overrides without configured areas are dropped on save (decided behaviour).
+
+    An entry without areas has no use for per-area overrides: saving the
+    options wipes them instead of keeping invisible state around.
+    """
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Home",
+        data={
+            CONF_OUTDOOR: {CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
+            CONF_INTERNAL: {CONF_INTERNAL_AREAS: []},
+        },
+        options={
+            CONF_THRESHOLDS: {},
+            # Stale: the area was removed from the structure earlier.
+            CONF_OVERRIDES: {"living_room": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 19.0}}},
+        },
+        unique_id="comfort_options_no_areas_stale",
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result2 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input=_thresholds_input()
+    )
+    # Without configured areas there is no overrides step at all.
+    assert result2["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+    assert entry.options[CONF_OVERRIDES] == {}
+
+
+async def test_options_flow_drops_overrides_for_removed_areas(
+    hass: HomeAssistant, enable_custom_integrations, mock_area_registry
+):
+    """Overrides of areas no longer in the structure are dropped on save."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Home",
+        data={
+            CONF_OUTDOOR: {CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
+            # Bedroom was removed from the structure via reconfigure.
+            CONF_INTERNAL: {CONF_INTERNAL_AREAS: [{CONF_AREA_ID: "living_room"}]},
+        },
+        options={
+            CONF_THRESHOLDS: {},
+            CONF_OVERRIDES: {
+                "living_room": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 19.0}},
+                "bedroom": {CONF_HUMIDITY: {CONF_MAX_COMFORTABLE: 65.0}},
+            },
+        },
+        unique_id="comfort_options_removed_area",
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result2 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input=_thresholds_input()
+    )
+    assert result2["step_id"] == "overrides"
+    # Only the configured area is offered and pre-selected.
+    assert _schema_default(result2, CONF_INTERNAL_AREAS) == ["living_room"]
+
+    result3 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={CONF_INTERNAL_AREAS: ["living_room"]}
+    )
+    assert result3["step_id"] == "area"
+    assert _schema_default(result3, "temperature_min_comfortable") == 19.0
+
+    result4 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={"temperature_min_comfortable": 19.0}
+    )
+    assert result4["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+
+    # The stale bedroom override is cleaned up; living_room survives.
+    assert entry.options[CONF_OVERRIDES] == {
+        "living_room": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 19.0}}
+    }
+
+
+async def test_reconfigure_proposes_detected_sensors_for_area_without_keys(
+    hass: HomeAssistant, enable_custom_integrations, mock_area_registry
+):
+    """An existing area without configured sensors gets the detected proposal."""
+    entity_reg = er.async_get(hass)
+    temp = entity_reg.async_get_or_create(
+        "sensor",
+        "test",
+        "lr_temp",
+        original_device_class="temperature",
+        suggested_object_id="living_room_detected_temperature",
+    )
+    entity_reg.async_update_entity(temp.entity_id, area_id="living_room")
+    humidity = entity_reg.async_get_or_create(
+        "sensor",
+        "test",
+        "lr_hum",
+        original_device_class="humidity",
+        suggested_object_id="living_room_detected_humidity",
+    )
+    entity_reg.async_update_entity(humidity.entity_id, area_id="living_room")
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Home",
+        data={
+            CONF_OUTDOOR: {CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
+            CONF_INTERNAL: {CONF_INTERNAL_AREAS: [{CONF_AREA_ID: "living_room"}]},
+        },
+        unique_id="comfort_reconfigure_detection",
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={
+            "source": config_entries.SOURCE_RECONFIGURE,
+            "entry_id": entry.entry_id,
+        },
+    )
+    result2 = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            "name": "Home",
+            CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home",
+            CONF_INTERNAL_AREAS: ["living_room"],
+        },
+    )
+    assert result2["step_id"] == "area"
+    # The area has no configured sensors: the detected ones are proposed.
+    assert (
+        _schema_default(result2, CONF_TEMPERATURE_SENSOR)
+        == "sensor.living_room_detected_temperature"
+    )
+    assert (
+        _schema_default(result2, CONF_HUMIDITY_SENSOR)
+        == "sensor.living_room_detected_humidity"
+    )
+
+    result3 = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            CONF_TEMPERATURE_SENSOR: "sensor.living_room_detected_temperature",
+            CONF_HUMIDITY_SENSOR: "sensor.living_room_detected_humidity",
+        },
+    )
+    assert result3["type"] == data_entry_flow.FlowResultType.ABORT
+    assert result3["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+
+    assert entry.data[CONF_INTERNAL][CONF_INTERNAL_AREAS] == [
+        {
+            CONF_AREA_ID: "living_room",
+            CONF_TEMPERATURE_SENSOR: "sensor.living_room_detected_temperature",
+            CONF_HUMIDITY_SENSOR: "sensor.living_room_detected_humidity",
+        }
+    ]
+
+
 async def test_options_flow_legacy_data_fallback(
     hass: HomeAssistant, enable_custom_integrations, mock_area_registry
 ):
