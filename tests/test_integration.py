@@ -5,7 +5,7 @@ from unittest import mock
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -439,3 +439,106 @@ async def test_group_sensors_unknown_without_area_data(
     assert hass.states.get("sensor.comfort_home_relative_humidity").state == "unknown"
     assert hass.states.get("sensor.comfort_home_absolute_humidity").state == "unknown"
     assert hass.states.get("sensor.comfort_home_dew_point").state == "unknown"
+
+
+async def test_device_hierarchy_root_named_after_entry(
+    hass: HomeAssistant, mock_area_registry, mock_states, enable_custom_integrations
+):
+    """Root device is named after the grouping; areas hang under Indoor Comfort."""
+    mock_states(
+        "weather.forecast_home", "sunny", {"temperature": 15.0, "humidity": 60.0}
+    )
+    mock_states("sensor.living_room_temperature", "21.5")
+    mock_states("sensor.living_room_humidity", "50.0")
+
+    mock_config_entry = _living_room_entry()
+    mock_config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    entry_id = mock_config_entry.entry_id
+    device_reg = dr.async_get(hass)
+
+    # Root device: named after the grouping (entry title), identifier = entry_id.
+    root = device_reg.async_get_device(identifiers={(DOMAIN, entry_id)})
+    assert root is not None
+    assert root.name == "Home"
+    assert entry_id in root.config_entries
+
+    # Indoor Comfort: child of the root, home of the group sensors and
+    # of the global thresholds.
+    indoor = device_reg.async_get_device(identifiers={(DOMAIN, f"{entry_id}_indoor")})
+    assert indoor is not None
+    assert indoor.name == "Indoor Comfort"
+    assert indoor.via_device_id == root.id
+
+    # Outdoor Comfort: child of the root.
+    outdoor = device_reg.async_get_device(identifiers={(DOMAIN, f"{entry_id}_outdoor")})
+    assert outdoor is not None
+    assert outdoor.name == "Outdoor Comfort"
+    assert outdoor.via_device_id == root.id
+
+    # Area device: child of Indoor Comfort.
+    area = device_reg.async_get_device(
+        identifiers={(DOMAIN, f"{entry_id}_living_room")}
+    )
+    assert area is not None
+    assert area.name == "Area Living Room Comfort"
+    assert area.via_device_id == indoor.id
+
+    # The unique_ids are unchanged: the entities were re-attached to the
+    # new devices, none was removed or renamed.
+    entity_reg = er.async_get(hass)
+    for domain, uid in (
+        ("sensor", f"{entry_id}_home_temperature"),
+        ("sensor", f"{entry_id}_outdoor_temperature"),
+        ("sensor", f"{entry_id}_living_room_temperature"),
+        ("number", f"{entry_id}_threshold_temperature_min_comfortable"),
+    ):
+        assert entity_reg.async_get_entity_id(domain, DOMAIN, uid) is not None
+
+
+async def test_device_root_renamed_on_migrated_entry(
+    hass: HomeAssistant, mock_area_registry, mock_states, enable_custom_integrations
+):
+    """A pre-existing Indoor Comfort device becomes the grouping-named root."""
+    mock_states(
+        "weather.forecast_home", "sunny", {"temperature": 15.0, "humidity": 60.0}
+    )
+    mock_states("sensor.living_room_temperature", "21.5")
+    mock_states("sensor.living_room_humidity", "50.0")
+
+    mock_config_entry = _living_room_entry()
+    mock_config_entry.add_to_hass(hass)
+
+    # Simulate the previous version: entity platform registered the old
+    # device from the entity device_info, named "Indoor Comfort".
+    device_reg = dr.async_get(hass)
+    old_device = device_reg.async_get_or_create(
+        config_entry_id=mock_config_entry.entry_id,
+        identifiers={(DOMAIN, mock_config_entry.entry_id)},
+        name="Indoor Comfort",
+        manufacturer="Comfort Assistant",
+        model="Group Comfort Engine",
+    )
+    assert old_device.name == "Indoor Comfort"
+
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    # Same identifier, renamed to the grouping name: the old device is
+    # now the root, not a second device.
+    root = device_reg.async_get_device(
+        identifiers={(DOMAIN, mock_config_entry.entry_id)}
+    )
+    assert root is not None
+    assert root.id == old_device.id
+    assert root.name == "Home"
+
+    # The Indoor Comfort device is a separate device under the root.
+    indoor = device_reg.async_get_device(
+        identifiers={(DOMAIN, f"{mock_config_entry.entry_id}_indoor")}
+    )
+    assert indoor is not None
+    assert indoor.name == "Indoor Comfort"
+    assert indoor.via_device_id == root.id

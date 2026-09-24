@@ -14,12 +14,13 @@ class ComfortBaseGroupSensor(SensorEntity):
 
     @property
     def device_info(self):
-        """Return device information for the Comfort Assistant."""
+        """Return device information for the Indoor Comfort device."""
         return {
-            "identifiers": {(DOMAIN, self._entry_id)},
+            "identifiers": {(DOMAIN, f"{self._entry_id}_indoor")},
             "name": "Indoor Comfort",
             "manufacturer": "Comfort Assistant",
             "model": "Group Comfort Engine",
+            "via_device": (DOMAIN, self._entry_id),
         }
 
 

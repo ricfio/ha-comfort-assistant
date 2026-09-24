@@ -45,7 +45,7 @@ class ComfortOutdoorBaseSensor(SensorEntity):
             "name": "Outdoor Comfort",
             "manufacturer": "Comfort Assistant",
             "model": "Outdoor Comfort Engine",
-            "via_device": None,
+            "via_device": (DOMAIN, self._entry_id),
         }
 
     def _get_outdoor_temperature(self) -> float | None:

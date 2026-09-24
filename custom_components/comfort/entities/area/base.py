@@ -42,7 +42,7 @@ class ComfortAreaBaseSensor(
             "name": f"Area {self._area_name} Comfort",
             "manufacturer": "Comfort Assistant",
             "model": "Area Comfort Engine",
-            "via_device": (DOMAIN, self._entry_id),
+            "via_device": (DOMAIN, f"{self._entry_id}_indoor"),
             "suggested_area": self._area_name,
         }
 
