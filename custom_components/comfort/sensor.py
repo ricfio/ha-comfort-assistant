@@ -13,8 +13,9 @@ from .const import (
     CONF_OUTDOOR,
     CONF_OUTDOOR_WEATHER_ENTITY,
     DEFAULT_WEATHER_ENTITY,
+    YAML_ENTRY_ID,
 )
-from .coordinator import ComfortDataUpdateCoordinator
+from .coordinator import async_get_shared_coordinator
 from .helpers import validate_outdoor_sensors
 from .entities import (
     ComfortOutdoorTemperatureSensor,
@@ -120,7 +121,7 @@ async def async_setup_platform(
         hass,
         domain_config,
         async_add_entities,
-        entry_id="comfort_yaml",
+        entry_id=YAML_ENTRY_ID,
         entry_title=yaml_name,
     )
 
@@ -149,9 +150,12 @@ async def _async_setup_sensors(
     entry_id: str = "comfort",
     entry_title: str = "Home",
 ) -> None:
-    """Set up the Comfort sensors platform using centralized coordinator and parent-child device structure."""
-    coordinator = ComfortDataUpdateCoordinator(hass, domain_config)
-    await coordinator.async_setup()
+    """Set up the Comfort sensors platform.
+
+    The coordinator is shared with the number platform: one per entry,
+    created by the integration setup and retrieved from hass.data.
+    """
+    coordinator = await async_get_shared_coordinator(hass, entry_id, domain_config)
 
     entities: list[SensorEntity] = []
 

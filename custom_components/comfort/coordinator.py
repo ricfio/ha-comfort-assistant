@@ -142,7 +142,9 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
         """Initialize areas and set up state change listeners."""
         await self._async_update_areas()
         self._setup_listeners()
-        await self._async_update_data()
+        # Route the initial computation through the standard refresh
+        # path so the base class assigns data and notifies listeners.
+        await self.async_refresh()
 
     async def _async_update_areas(self) -> None:
         """Populate target areas from Area Registry."""
@@ -230,8 +232,26 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
 
     @callback
     def _handle_state_change(self, event) -> None:
-        """Handle state changes and trigger data refresh."""
-        self.hass.async_create_task(self._async_update_data())
+        """Handle state changes and trigger a debounced refresh.
+
+        ``async_request_refresh`` coalesces bursts of state changes into
+        one immediate refresh plus at most one trailing refresh after the
+        debounce cooldown, instead of recalculating for every event.
+        """
+        self.hass.async_create_task(self.async_request_refresh())
+
+    async def async_shutdown(self) -> None:
+        """Stop state listeners and scheduled refreshes.
+
+        Called when the config entry is unloaded: without this, a
+        reloaded entry would leave the retired coordinator listening for
+        state changes (and recalculating) forever.
+        """
+        if self._unsub_trackers:
+            for unsub in self._unsub_trackers:
+                unsub()
+            self._unsub_trackers = []
+        await super().async_shutdown()
 
     def _get_outdoor_values(self) -> tuple[float | None, float | None]:
         """Get outdoor temperature and humidity."""
@@ -507,6 +527,25 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                 co2_ppm=co2_ppm,
             )
 
-        self.data = self._areas_data
-        self.async_set_updated_data(self.data)
-        return self.data
+        # The base class assigns the returned data and notifies the
+        # listeners once; calling async_set_updated_data here as well
+        # would notify them twice per refresh.
+        return self._areas_data
+
+
+async def async_get_shared_coordinator(
+    hass: HomeAssistant, entry_id: str, domain_config: dict
+) -> ComfortDataUpdateCoordinator:
+    """Return the coordinator shared by the platforms of an entry.
+
+    Integration setup creates and stores one coordinator per entry in
+    ``hass.data`` and both platforms retrieve it from there. Retrieval
+    is safe (returns None) when nothing is stored; the fallback then
+    creates a local coordinator, for platform setups that run outside
+    integration setup.
+    """
+    coordinator = hass.data.get(DOMAIN, {}).get(entry_id, {}).get("coordinator")
+    if coordinator is None:
+        coordinator = ComfortDataUpdateCoordinator(hass, domain_config)
+        await coordinator.async_setup()
+    return coordinator

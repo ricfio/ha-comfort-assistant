@@ -13,8 +13,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import ConfigType
 
-from .const import DEFAULT_THRESHOLDS, DOMAIN, CONF_THRESHOLDS
-from .coordinator import ComfortDataUpdateCoordinator
+from .const import DEFAULT_THRESHOLDS, DOMAIN, CONF_THRESHOLDS, YAML_ENTRY_ID
+from .coordinator import ComfortDataUpdateCoordinator, async_get_shared_coordinator
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -225,7 +225,7 @@ async def async_setup_platform(
         hass,
         domain_config,
         async_add_entities,
-        entry_id="comfort_yaml",
+        entry_id=YAML_ENTRY_ID,
         entry_title="Home",
     )
 
@@ -254,9 +254,12 @@ async def _async_setup_numbers(
     entry_id: str = "comfort",
     entry_title: str = "Home",
 ) -> None:
-    """Set up the Comfort number entities."""
-    coordinator = ComfortDataUpdateCoordinator(hass, domain_config)
-    await coordinator.async_setup()
+    """Set up the Comfort number entities.
+
+    The coordinator is shared with the sensor platform: one per entry,
+    created by the integration setup and retrieved from hass.data.
+    """
+    coordinator = await async_get_shared_coordinator(hass, entry_id, domain_config)
 
     entities = [
         ComfortThresholdNumberEntity(

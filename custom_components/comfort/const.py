@@ -1,5 +1,9 @@
 DOMAIN = "comfort"
 
+# Entry id under which the YAML platforms share their coordinator in
+# hass.data (config entries use the real entry id).
+YAML_ENTRY_ID = "comfort_yaml"
+
 # Structural configuration (stored in config entry data).
 CONF_OUTDOOR = "outdoor"
 CONF_OUTDOOR_WEATHER_ENTITY = "weather"

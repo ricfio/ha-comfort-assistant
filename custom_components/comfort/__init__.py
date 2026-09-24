@@ -5,14 +5,27 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import discovery
 from homeassistant.helpers.typing import ConfigType
 
-from .const import DOMAIN
+from .const import DOMAIN, YAML_ENTRY_ID
+from .coordinator import ComfortDataUpdateCoordinator
+
+PLATFORMS = ["sensor", "number"]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Set up Comfort from YAML configuration."""
     hass.data.setdefault(DOMAIN, {})
     if DOMAIN in config:
-        hass.data[DOMAIN]["yaml"] = config[DOMAIN]
+        domain_config = config[DOMAIN]
+        hass.data[DOMAIN]["yaml"] = domain_config
+        # One shared coordinator for both YAML platforms, stored under
+        # the same key the platforms use, so they never create one each.
+        # Without a config entry nothing else stops it: register the
+        # shutdown hook that retires it (and its debounce timer) when
+        # Home Assistant stops.
+        coordinator = ComfortDataUpdateCoordinator(hass, domain_config)
+        await coordinator.async_register_shutdown()
+        hass.data[DOMAIN][YAML_ENTRY_ID] = {"coordinator": coordinator}
+        await coordinator.async_setup()
         hass.async_create_task(
             discovery.async_load_platform(hass, "sensor", DOMAIN, {}, config)
         )
@@ -25,16 +38,24 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Comfort from a config entry.
 
-    Structural configuration is read from ``entry.data``, thresholds and
-    overrides from ``entry.options`` (merged by the platforms).
+    Structural configuration is read from ``entry.data``, thresholds
+    and overrides from ``entry.options``; the two are merged here for
+    the shared coordinator and, in the platforms, for entity setup.
     """
     hass.data.setdefault(DOMAIN, {})
+
+    # One shared coordinator per entry: the platforms retrieve it
+    # instead of creating one each (duplicate listeners, double
+    # recalculation on every state change).
+    coordinator = ComfortDataUpdateCoordinator(hass, {**entry.data, **entry.options})
+    hass.data[DOMAIN][entry.entry_id] = {"coordinator": coordinator}
+    await coordinator.async_setup()
 
     # Reload the entry when the options change (OptionsFlowWithReload is
     # not available in the supported Home Assistant release).
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
 
-    await hass.config_entries.async_forward_entry_setups(entry, ["sensor", "number"])
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
@@ -45,4 +66,10 @@ async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
-    return await hass.config_entries.async_unload_platforms(entry, ["sensor", "number"])
+    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unload_ok:
+        # Retire the shared coordinator: stop its state listeners so a
+        # reloaded entry does not leave a stale one recalculating.
+        if entry_data := hass.data[DOMAIN].pop(entry.entry_id, None):
+            await entry_data["coordinator"].async_shutdown()
+    return unload_ok
