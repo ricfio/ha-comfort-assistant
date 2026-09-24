@@ -54,6 +54,18 @@ _AREA_SENSOR_SELECTORS: tuple[tuple[str, selector.EntitySelector], ...] = (
         ),
     ),
     (
+        CONF_CO2_SENSOR,
+        selector.EntitySelector(
+            selector.EntitySelectorConfig(
+                domain="sensor", device_class="carbon_dioxide"
+            )
+        ),
+    ),
+    (
+        CONF_PRESENCE_SENSOR,
+        selector.EntitySelector(selector.EntitySelectorConfig(domain="binary_sensor")),
+    ),
+    (
         CONF_WINDOW_SENSOR,
         selector.EntitySelector(selector.EntitySelectorConfig(domain="binary_sensor")),
     ),
@@ -67,18 +79,6 @@ _AREA_SENSOR_SELECTORS: tuple[tuple[str, selector.EntitySelector], ...] = (
     ),
     (
         CONF_DEHUMIDIFICATION_SENSOR,
-        selector.EntitySelector(selector.EntitySelectorConfig(domain="binary_sensor")),
-    ),
-    (
-        CONF_CO2_SENSOR,
-        selector.EntitySelector(
-            selector.EntitySelectorConfig(
-                domain="sensor", device_class="carbon_dioxide"
-            )
-        ),
-    ),
-    (
-        CONF_PRESENCE_SENSOR,
         selector.EntitySelector(selector.EntitySelectorConfig(domain="binary_sensor")),
     ),
 )
