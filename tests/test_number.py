@@ -36,6 +36,8 @@ async def test_number_integration_setup_and_services(
             CONF_INTERNAL: {
                 CONF_INTERNAL_AREAS: ["living_room"],
             },
+        },
+        options={
             CONF_THRESHOLDS: {
                 "temperature": {
                     "min_comfortable": 18.0,

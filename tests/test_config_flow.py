@@ -1,19 +1,61 @@
 from __future__ import annotations
 
+import voluptuous as vol
+from homeassistant import config_entries, data_entry_flow
 from homeassistant.core import HomeAssistant
-from homeassistant import data_entry_flow
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.comfort.const import DOMAIN, CONF_OUTDOOR_WEATHER_ENTITY
+from custom_components.comfort.const import (
+    CONF_AREA_ID,
+    CONF_HUMIDITY,
+    CONF_HUMIDITY_SENSOR,
+    CONF_INTERNAL,
+    CONF_INTERNAL_AREAS,
+    CONF_MAX_COMFORTABLE,
+    CONF_MIN_COMFORTABLE,
+    CONF_OVERRIDES,
+    CONF_OUTDOOR,
+    CONF_OUTDOOR_WEATHER_ENTITY,
+    CONF_TEMP,
+    CONF_TEMPERATURE_SENSOR,
+    CONF_THRESHOLDS,
+    CONF_WINDOW_SENSOR,
+    DOMAIN,
+)
+
+
+def _schema_default(result, field: str):
+    """Return the default value of a form field (vol.UNDEFINED if empty)."""
+    for marker in result["data_schema"].schema:
+        if marker.schema == field:
+            default = marker.default
+            return default() if callable(default) else default
+    raise AssertionError(f"Field {field} not found in schema")
+
+
+def _thresholds_input(**overrides) -> dict:
+    """Build the thresholds form input as the frontend would submit it."""
+    base = {
+        "temperature_min_comfortable": 18.0,
+        "temperature_max_comfortable": 26.0,
+        "temperature_min_critical": 16.0,
+        "temperature_max_critical": 28.0,
+        "humidity_min_comfortable": 40.0,
+        "humidity_max_comfortable": 60.0,
+        "humidity_mold_medium": 70.0,
+        "humidity_mold_high": 75.0,
+        "ventilation_tolerance": 1.5,
+        "ventilation_min_humidity": 60.0,
+        "window_max_open_duration": 1800,
+    }
+    base.update(overrides)
+    return base
 
 
 async def test_config_flow_user_with_areas(
     hass: HomeAssistant, enable_custom_integrations, mock_area_registry
 ):
-    """Test initial user step of config flow with area selection."""
-    hass.states.async_set(
-        "weather.forecast_home", "sunny", {"temperature": 20, "humidity": 50}
-    )
-
+    """Test the config flow with area selection and per-area sensors."""
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": "user"}
     )
@@ -27,11 +69,12 @@ async def test_config_flow_user_with_areas(
         {
             "name": "Home",
             CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home",
-            "areas": areas,
+            CONF_INTERNAL_AREAS: areas,
         },
     )
     assert result2["type"] == data_entry_flow.FlowResultType.FORM
     assert result2["step_id"] == "area"
+    assert result2["description_placeholders"]["area_name"] == "Living Room"
 
     result3 = await hass.config_entries.flow.async_configure(
         result["flow_id"],
@@ -39,6 +82,7 @@ async def test_config_flow_user_with_areas(
     )
     assert result3["type"] == data_entry_flow.FlowResultType.FORM
     assert result3["step_id"] == "area"
+    assert result3["description_placeholders"]["area_name"] == "Bedroom"
 
     result4 = await hass.config_entries.flow.async_configure(
         result["flow_id"],
@@ -46,3 +90,383 @@ async def test_config_flow_user_with_areas(
     )
     assert result4["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
     assert result4["title"] == "Home"
+    assert result4["data"] == {
+        CONF_OUTDOOR: {
+            CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home",
+            "temperature": "",
+            "humidity": "",
+        },
+        CONF_INTERNAL: {
+            CONF_INTERNAL_AREAS: [
+                {
+                    CONF_AREA_ID: "living_room",
+                    CONF_WINDOW_SENSOR: "binary_sensor.living_room_window",
+                },
+                {CONF_AREA_ID: "bedroom"},
+            ]
+        },
+    }
+
+
+async def test_config_flow_without_areas(
+    hass: HomeAssistant, enable_custom_integrations, mock_area_registry
+):
+    """Test the config flow with no areas selected."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}
+    )
+    result2 = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {"name": "Home", CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
+    )
+    assert result2["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+    assert result2["data"][CONF_INTERNAL][CONF_INTERNAL_AREAS] == []
+
+
+async def test_config_flow_area_temperature_humidity_sensors(
+    hass: HomeAssistant, enable_custom_integrations, mock_area_registry
+):
+    """Test the per-area temperature and humidity sensors in the area step."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}
+    )
+    result2 = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            "name": "Home",
+            CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home",
+            CONF_INTERNAL_AREAS: ["living_room"],
+        },
+    )
+    assert result2["step_id"] == "area"
+
+    result3 = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            CONF_TEMPERATURE_SENSOR: "sensor.living_room_climate_temp",
+            CONF_HUMIDITY_SENSOR: "sensor.living_room_climate_hum",
+            CONF_WINDOW_SENSOR: "binary_sensor.living_room_window",
+        },
+    )
+    assert result3["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+    assert result3["data"][CONF_INTERNAL][CONF_INTERNAL_AREAS] == [
+        {
+            CONF_AREA_ID: "living_room",
+            CONF_TEMPERATURE_SENSOR: "sensor.living_room_climate_temp",
+            CONF_HUMIDITY_SENSOR: "sensor.living_room_climate_hum",
+            CONF_WINDOW_SENSOR: "binary_sensor.living_room_window",
+        }
+    ]
+
+
+async def test_config_flow_single_instance_allowed(
+    hass: HomeAssistant, enable_custom_integrations
+):
+    """Test only a single config entry is allowed."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Home",
+        data={
+            CONF_OUTDOOR: {CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
+            CONF_INTERNAL: {CONF_INTERNAL_AREAS: []},
+        },
+        unique_id="comfort_existing",
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}
+    )
+    assert result["type"] == data_entry_flow.FlowResultType.ABORT
+    assert result["reason"] == "single_instance_allowed"
+
+
+async def test_reconfigure_flow(
+    hass: HomeAssistant, enable_custom_integrations, mock_area_registry
+):
+    """Test the reconfigure step updates the structural configuration."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Home",
+        data={
+            CONF_OUTDOOR: {CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
+            CONF_INTERNAL: {
+                CONF_INTERNAL_AREAS: [
+                    {
+                        CONF_AREA_ID: "living_room",
+                        CONF_WINDOW_SENSOR: "binary_sensor.living_room_window",
+                    }
+                ]
+            },
+            # Legacy settings stored in data must survive reconfiguration.
+            CONF_THRESHOLDS: {"temperature": {"min_comfortable": 17.0}},
+        },
+        options={
+            CONF_OVERRIDES: {"living_room": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 19.0}}}
+        },
+        unique_id="comfort_reconfigure_test",
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={
+            "source": config_entries.SOURCE_RECONFIGURE,
+            "entry_id": entry.entry_id,
+        },
+    )
+    assert result["type"] == data_entry_flow.FlowResultType.FORM
+    assert result["step_id"] == "user"
+    assert _schema_default(result, "name") == "Home"
+
+    result2 = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            "name": "Casa",
+            CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home",
+            CONF_INTERNAL_AREAS: ["living_room", "bedroom"],
+        },
+    )
+    assert result2["step_id"] == "area"
+    # Existing sensors are pre-filled.
+    assert (
+        _schema_default(result2, "window_sensor") == "binary_sensor.living_room_window"
+    )
+
+    result3 = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            CONF_WINDOW_SENSOR: "binary_sensor.living_room_window",
+            "co2_sensor": "sensor.living_room_co2",
+        },
+    )
+    assert result3["step_id"] == "area"
+
+    result4 = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result4["type"] == data_entry_flow.FlowResultType.ABORT
+    assert result4["reason"] == "reconfigure_successful"
+    # Let the entry reload triggered by the reconfiguration finish.
+    await hass.async_block_till_done()
+
+    assert entry.title == "Casa"
+    areas = entry.data[CONF_INTERNAL][CONF_INTERNAL_AREAS]
+    assert [area[CONF_AREA_ID] for area in areas] == ["living_room", "bedroom"]
+    assert areas[0] == {
+        CONF_AREA_ID: "living_room",
+        CONF_WINDOW_SENSOR: "binary_sensor.living_room_window",
+        "co2_sensor": "sensor.living_room_co2",
+    }
+    assert areas[1] == {CONF_AREA_ID: "bedroom"}
+    # Settings (legacy data keys and options) are untouched.
+    assert entry.data[CONF_THRESHOLDS]["temperature"]["min_comfortable"] == 17.0
+    assert (
+        entry.options[CONF_OVERRIDES]["living_room"][CONF_TEMP][CONF_MIN_COMFORTABLE]
+        == 19.0
+    )
+
+
+async def test_options_flow_thresholds_without_areas(
+    hass: HomeAssistant, enable_custom_integrations
+):
+    """Test the options flow saves thresholds and skips overrides without areas."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Home",
+        data={
+            CONF_OUTDOOR: {CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
+            CONF_INTERNAL: {CONF_INTERNAL_AREAS: []},
+        },
+        options={},
+        unique_id="comfort_options_no_areas",
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] == data_entry_flow.FlowResultType.FORM
+    assert result["step_id"] == "init"
+
+    result2 = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input=_thresholds_input(
+            temperature_min_comfortable=17.5,
+            window_max_open_duration=900,
+        ),
+    )
+    assert result2["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+
+    thresholds = entry.options[CONF_THRESHOLDS]
+    assert thresholds["temperature"]["min_comfortable"] == 17.5
+    assert thresholds["window"]["max_open_duration"] == 900
+    assert entry.options[CONF_OVERRIDES] == {}
+    # Structural data is untouched.
+    assert CONF_THRESHOLDS not in entry.data
+
+
+async def test_options_flow_overrides(
+    hass: HomeAssistant, enable_custom_integrations, mock_area_registry
+):
+    """Test per-area overrides: prefill, edit and order preservation."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Home",
+        data={
+            CONF_OUTDOOR: {CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
+            CONF_INTERNAL: {
+                CONF_INTERNAL_AREAS: [
+                    {CONF_AREA_ID: "living_room"},
+                    {CONF_AREA_ID: "bedroom"},
+                ]
+            },
+        },
+        options={
+            CONF_THRESHOLDS: {},
+            CONF_OVERRIDES: {"bedroom": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 20.0}}},
+        },
+        unique_id="comfort_options_overrides",
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["step_id"] == "init"
+
+    result2 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input=_thresholds_input()
+    )
+    assert result2["type"] == data_entry_flow.FlowResultType.FORM
+    assert result2["step_id"] == "overrides"
+    # Areas with existing overrides are pre-selected.
+    assert _schema_default(result2, "areas") == ["bedroom"]
+
+    result3 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={"areas": ["living_room", "bedroom"]}
+    )
+    assert result3["step_id"] == "area"
+    assert result3["description_placeholders"]["area_name"] == "Living Room"
+    # No existing override: fields start empty.
+    assert _schema_default(result3, "temperature_min_comfortable") is vol.UNDEFINED
+
+    result4 = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={"temperature_min_comfortable": 19.0},
+    )
+    assert result4["step_id"] == "area"
+    assert result4["description_placeholders"]["area_name"] == "Bedroom"
+    # Existing override values are pre-filled, not lost.
+    assert _schema_default(result4, "temperature_min_comfortable") == 20.0
+
+    result5 = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={
+            "temperature_min_comfortable": 20.0,
+            "temperature_max_comfortable": 27.5,
+            "humidity_min_comfortable": 42.0,
+        },
+    )
+    assert result5["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+
+    overrides = entry.options[CONF_OVERRIDES]
+    assert list(overrides) == ["living_room", "bedroom"]
+    assert overrides["living_room"] == {CONF_TEMP: {CONF_MIN_COMFORTABLE: 19.0}}
+    assert overrides["bedroom"] == {
+        CONF_TEMP: {CONF_MIN_COMFORTABLE: 20.0, CONF_MAX_COMFORTABLE: 27.5},
+        CONF_HUMIDITY: {CONF_MIN_COMFORTABLE: 42.0},
+    }
+
+
+async def test_options_flow_override_deselected_dropped(
+    hass: HomeAssistant, enable_custom_integrations, mock_area_registry
+):
+    """Test that deselecting an area drops its override, keeping the others."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Home",
+        data={
+            CONF_OUTDOOR: {CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
+            CONF_INTERNAL: {
+                CONF_INTERNAL_AREAS: [
+                    {CONF_AREA_ID: "living_room"},
+                    {CONF_AREA_ID: "bedroom"},
+                ]
+            },
+        },
+        options={
+            CONF_THRESHOLDS: {},
+            CONF_OVERRIDES: {
+                "living_room": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 19.0}},
+                "bedroom": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 20.0}},
+            },
+        },
+        unique_id="comfort_options_deselect",
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result2 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input=_thresholds_input()
+    )
+    assert result2["step_id"] == "overrides"
+    assert _schema_default(result2, "areas") == ["living_room", "bedroom"]
+
+    # Deselect bedroom: only living_room keeps an override.
+    result3 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={"areas": ["living_room"]}
+    )
+    assert result3["step_id"] == "area"
+    assert _schema_default(result3, "temperature_min_comfortable") == 19.0
+
+    result4 = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={"temperature_min_comfortable": 19.5},
+    )
+    assert result4["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+
+    assert entry.options[CONF_OVERRIDES] == {
+        "living_room": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 19.5}}
+    }
+
+
+async def test_options_flow_legacy_data_fallback(
+    hass: HomeAssistant, enable_custom_integrations, mock_area_registry
+):
+    """Test that thresholds/overrides stored in data are not lost."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Home",
+        data={
+            CONF_OUTDOOR: {CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
+            CONF_INTERNAL: {CONF_INTERNAL_AREAS: [{CONF_AREA_ID: "living_room"}]},
+            CONF_THRESHOLDS: {"temperature": {"min_comfortable": 17.0}},
+            CONF_OVERRIDES: {"living_room": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 21.0}}},
+        },
+        options={},
+        unique_id="comfort_options_legacy",
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    # Thresholds stored in data are pre-filled.
+    assert _schema_default(result, "temperature_min_comfortable") == 17.0
+
+    result2 = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input=_thresholds_input(temperature_min_comfortable=17.0),
+    )
+    assert result2["step_id"] == "overrides"
+    assert _schema_default(result2, "areas") == ["living_room"]
+
+    result3 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={"areas": ["living_room"]}
+    )
+    assert result3["step_id"] == "area"
+    assert _schema_default(result3, "temperature_min_comfortable") == 21.0
+
+    result4 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={"temperature_min_comfortable": 21.0}
+    )
+    assert result4["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+
+    # Settings are promoted from data to options without value loss.
+    assert entry.options[CONF_THRESHOLDS]["temperature"]["min_comfortable"] == 17.0
+    assert entry.options[CONF_OVERRIDES] == {
+        "living_room": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 21.0}}
+    }

@@ -10,7 +10,6 @@ from custom_components.comfort.const import (
     CONF_OUTDOOR_WEATHER_ENTITY,
     CONF_INTERNAL,
     CONF_INTERNAL_AREAS,
-    CONF_THRESHOLDS,
 )
 from custom_components.comfort.diagnostics import async_get_config_entry_diagnostics
 
@@ -37,7 +36,6 @@ async def test_get_config_entry_diagnostics(
             CONF_INTERNAL: {
                 CONF_INTERNAL_AREAS: ["living_room"],
             },
-            CONF_THRESHOLDS: {},
         },
         unique_id="comfort_diagnostics_test",
     )

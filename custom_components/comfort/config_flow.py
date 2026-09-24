@@ -1,27 +1,87 @@
+"""Config flow for the Comfort Assistant integration.
+
+Handles the structural configuration: title, outdoor sensors, areas and
+the sensors associated with each area. Editable settings (thresholds and
+per-area overrides) are managed by the options flow. After the initial
+setup the structure can be changed through the reconfigure step.
+"""
+
 from __future__ import annotations
 
-import logging
 from typing import Any
 
 import voluptuous as vol
 
 from homeassistant import config_entries
-from homeassistant.helpers import selector, area_registry as ar
+from homeassistant.config_entries import SOURCE_RECONFIGURE
+from homeassistant.helpers import area_registry as ar, selector
 
 from .const import (
-    DOMAIN,
-    CONF_OUTDOOR,
-    CONF_OUTDOOR_WEATHER_ENTITY,
-    CONF_OUTDOOR_TEMPERATURE_SENSOR,
-    CONF_OUTDOOR_HUMIDITY_SENSOR,
+    CONF_AREA_ID,
+    CONF_CO2_SENSOR,
+    CONF_COOLING_SENSOR,
+    CONF_DEHUMIDIFICATION_SENSOR,
+    CONF_HEATING_SENSOR,
+    CONF_HUMIDITY_SENSOR,
     CONF_INTERNAL,
     CONF_INTERNAL_AREAS,
-    CONF_THRESHOLDS,
-    CONF_OVERRIDES,
+    CONF_NAME,
+    CONF_OUTDOOR,
+    CONF_OUTDOOR_HUMIDITY_SENSOR,
+    CONF_OUTDOOR_TEMPERATURE_SENSOR,
+    CONF_OUTDOOR_WEATHER_ENTITY,
+    CONF_PRESENCE_SENSOR,
+    CONF_TEMPERATURE_SENSOR,
+    CONF_WINDOW_SENSOR,
+    DEFAULT_TITLE,
+    DEFAULT_WEATHER_ENTITY,
+    DOMAIN,
 )
+from .helpers import parse_area_config
 from .options_flow import ComfortOptionsFlow
 
-_LOGGER = logging.getLogger(__name__)
+_AREA_SENSOR_SELECTORS: tuple[tuple[str, selector.EntitySelector], ...] = (
+    (
+        CONF_TEMPERATURE_SENSOR,
+        selector.EntitySelector(
+            selector.EntitySelectorConfig(domain="sensor", device_class="temperature")
+        ),
+    ),
+    (
+        CONF_HUMIDITY_SENSOR,
+        selector.EntitySelector(
+            selector.EntitySelectorConfig(domain="sensor", device_class="humidity")
+        ),
+    ),
+    (
+        CONF_WINDOW_SENSOR,
+        selector.EntitySelector(selector.EntitySelectorConfig(domain="binary_sensor")),
+    ),
+    (
+        CONF_HEATING_SENSOR,
+        selector.EntitySelector(selector.EntitySelectorConfig(domain="binary_sensor")),
+    ),
+    (
+        CONF_COOLING_SENSOR,
+        selector.EntitySelector(selector.EntitySelectorConfig(domain="binary_sensor")),
+    ),
+    (
+        CONF_DEHUMIDIFICATION_SENSOR,
+        selector.EntitySelector(selector.EntitySelectorConfig(domain="binary_sensor")),
+    ),
+    (
+        CONF_CO2_SENSOR,
+        selector.EntitySelector(
+            selector.EntitySelectorConfig(
+                domain="sensor", device_class="carbon_dioxide"
+            )
+        ),
+    ),
+    (
+        CONF_PRESENCE_SENSOR,
+        selector.EntitySelector(selector.EntitySelectorConfig(domain="binary_sensor")),
+    ),
+)
 
 
 class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -30,25 +90,34 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     def __init__(self) -> None:
-        """Initialize config flow."""
-        self._data: dict[str, Any] = {}
-        self._title: str = "Home"
+        """Initialize config flow state."""
+        self._title: str = DEFAULT_TITLE
+        self._structural: dict[str, Any] = {}
         self._selected_areas: list[str] = []
         self._area_index: int = 0
-        self._area_window_map: dict[str, str] = {}
-        self._area_heating_map: dict[str, str] = {}
-        self._area_cooling_map: dict[str, str] = {}
-        self._area_dehumidification_map: dict[str, str] = {}
-        self._area_co2_map: dict[str, str] = {}
-        self._area_presence_map: dict[str, str] = {}
+        self._area_sensors: dict[str, dict[str, str]] = {}
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
-        """Handle the initial step (title, sensors and areas)."""
-        if self._async_current_entries():
+        """Handle the initial step (title, outdoor sensors and areas)."""
+        # A reconfigure flow updates the existing entry and is also routed
+        # here by step id, so it must not run the single-instance check.
+        if self.source != SOURCE_RECONFIGURE and self._async_current_entries():
             return self.async_abort(reason="single_instance_allowed")
+        return await self._async_step_structure(user_input)
 
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        """Handle a reconfiguration of the structural settings."""
+        self._seed_from_entry(self._get_reconfigure_entry())
+        return await self._async_step_structure(user_input)
+
+    async def _async_step_structure(
+        self, user_input: dict[str, Any] | None
+    ) -> config_entries.ConfigFlowResult:
+        """Collect title, outdoor sensors and areas (user and reconfigure)."""
         errors: dict[str, str] = {}
 
         if user_input is not None:
@@ -56,54 +125,56 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if not weather_entity:
                 errors["base"] = "invalid_weather"
             else:
-                self._title = user_input.pop("name", "Home")
-                self._selected_areas = user_input.get(CONF_INTERNAL_AREAS, [])
-                self._area_index = 0
-                self._area_window_map = {}
-                self._area_heating_map = {}
-                self._area_cooling_map = {}
-                self._area_dehumidification_map = {}
-                self._area_co2_map = {}
-                self._area_presence_map = {}
-                self._data = {
-                    CONF_OUTDOOR: {
-                        CONF_OUTDOOR_WEATHER_ENTITY: weather_entity,
-                        CONF_OUTDOOR_TEMPERATURE_SENSOR: user_input.get(
-                            CONF_OUTDOOR_TEMPERATURE_SENSOR, ""
-                        ),
-                        CONF_OUTDOOR_HUMIDITY_SENSOR: user_input.get(
-                            CONF_OUTDOOR_HUMIDITY_SENSOR, ""
-                        ),
-                    },
-                    CONF_OVERRIDES: {},
-                    CONF_THRESHOLDS: {},
+                self._title = user_input.get(CONF_NAME, self._title)
+                self._structural[CONF_OUTDOOR] = {
+                    CONF_OUTDOOR_WEATHER_ENTITY: weather_entity,
+                    CONF_OUTDOOR_TEMPERATURE_SENSOR: user_input.get(
+                        CONF_OUTDOOR_TEMPERATURE_SENSOR
+                    )
+                    or "",
+                    CONF_OUTDOOR_HUMIDITY_SENSOR: user_input.get(
+                        CONF_OUTDOOR_HUMIDITY_SENSOR
+                    )
+                    or "",
                 }
+                self._selected_areas = list(user_input.get(CONF_INTERNAL_AREAS, []))
                 if self._selected_areas:
+                    self._area_index = 0
                     return await self.async_step_area()
-                self._data[CONF_INTERNAL] = {CONF_INTERNAL_AREAS: []}
-                return self.async_create_entry(title=self._title, data=self._data)
+                return self._async_finish()
 
+        outdoor = self._structural.get(CONF_OUTDOOR, {})
         schema = vol.Schema(
             {
-                vol.Required("name", default="Home"): str,
+                vol.Required(CONF_NAME, default=self._title): str,
                 vol.Required(
-                    CONF_OUTDOOR_WEATHER_ENTITY, default="weather.forecast_home"
+                    CONF_OUTDOOR_WEATHER_ENTITY,
+                    default=outdoor.get(
+                        CONF_OUTDOOR_WEATHER_ENTITY, DEFAULT_WEATHER_ENTITY
+                    ),
                 ): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain="weather")
                 ),
-                vol.Optional(CONF_OUTDOOR_TEMPERATURE_SENSOR): selector.EntitySelector(
+                vol.Optional(
+                    CONF_OUTDOOR_TEMPERATURE_SENSOR,
+                    default=outdoor.get(CONF_OUTDOOR_TEMPERATURE_SENSOR)
+                    or vol.UNDEFINED,
+                ): selector.EntitySelector(
                     selector.EntitySelectorConfig(
                         domain="sensor", device_class="temperature"
                     )
                 ),
-                vol.Optional(CONF_OUTDOOR_HUMIDITY_SENSOR): selector.EntitySelector(
+                vol.Optional(
+                    CONF_OUTDOOR_HUMIDITY_SENSOR,
+                    default=outdoor.get(CONF_OUTDOOR_HUMIDITY_SENSOR) or vol.UNDEFINED,
+                ): selector.EntitySelector(
                     selector.EntitySelectorConfig(
                         domain="sensor", device_class="humidity"
                     )
                 ),
-                vol.Optional(CONF_INTERNAL_AREAS, default=[]): selector.AreaSelector(
-                    selector.AreaSelectorConfig(multiple=True)
-                ),
+                vol.Optional(
+                    CONF_INTERNAL_AREAS, default=self._selected_areas
+                ): selector.AreaSelector(selector.AreaSelectorConfig(multiple=True)),
             }
         )
 
@@ -116,126 +187,90 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_area(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
-        """Handle optional window and climate sensors configuration for each area sequentially."""
-        if user_input is not None:
-            if self._area_index < len(self._selected_areas):
-                area_id = self._selected_areas[self._area_index]
-                window_sensor = user_input.get("window_sensor")
-                heating_sensor = user_input.get("heating_sensor")
-                cooling_sensor = user_input.get("cooling_sensor")
-                dehumidification_sensor = user_input.get("dehumidification_sensor")
-                co2_sensor = user_input.get("co2_sensor")
-                presence_sensor = user_input.get("presence_sensor")
-
-                if window_sensor:
-                    self._area_window_map[area_id] = window_sensor
-                else:
-                    self._area_window_map.pop(area_id, None)
-
-                if heating_sensor:
-                    self._area_heating_map[area_id] = heating_sensor
-                else:
-                    self._area_heating_map.pop(area_id, None)
-
-                if cooling_sensor:
-                    self._area_cooling_map[area_id] = cooling_sensor
-                else:
-                    self._area_cooling_map.pop(area_id, None)
-
-                if dehumidification_sensor:
-                    self._area_dehumidification_map[area_id] = dehumidification_sensor
-                else:
-                    self._area_dehumidification_map.pop(area_id, None)
-
-                if co2_sensor:
-                    self._area_co2_map[area_id] = co2_sensor
-                else:
-                    self._area_co2_map.pop(area_id, None)
-
-                if presence_sensor:
-                    self._area_presence_map[area_id] = presence_sensor
-                else:
-                    self._area_presence_map.pop(area_id, None)
-
-                self._area_index += 1
+        """Handle the sensors of each selected area, one step per area."""
+        if user_input is not None and self._area_index < len(self._selected_areas):
+            area_id = self._selected_areas[self._area_index]
+            sensors = {
+                key: value
+                for key, _ in _AREA_SENSOR_SELECTORS
+                if (value := user_input.get(key))
+            }
+            if sensors:
+                self._area_sensors[area_id] = sensors
+            else:
+                self._area_sensors.pop(area_id, None)
+            self._area_index += 1
 
         if self._area_index < len(self._selected_areas):
             area_id = self._selected_areas[self._area_index]
-            area_reg = ar.async_get(self.hass)
-            area = area_reg.async_get_area(area_id)
-            area_name = area.name if area else area_id
-
-            current_window = self._area_window_map.get(area_id, vol.UNDEFINED)
-            current_heating = self._area_heating_map.get(area_id, vol.UNDEFINED)
-            current_cooling = self._area_cooling_map.get(area_id, vol.UNDEFINED)
-            current_dehumidification = self._area_dehumidification_map.get(
-                area_id, vol.UNDEFINED
-            )
-            current_co2 = self._area_co2_map.get(area_id, vol.UNDEFINED)
-            current_presence = self._area_presence_map.get(area_id, vol.UNDEFINED)
-            binary_selector_config = selector.EntitySelectorConfig(
-                domain="binary_sensor"
-            )
-            co2_selector_config = selector.EntitySelectorConfig(
-                domain="sensor", device_class="carbon_dioxide"
-            )
-
+            area = ar.async_get(self.hass).async_get_area(area_id)
+            current = self._area_sensors.get(area_id, {})
             schema = vol.Schema(
                 {
                     vol.Optional(
-                        "window_sensor", default=current_window
-                    ): selector.EntitySelector(binary_selector_config),
-                    vol.Optional(
-                        "heating_sensor", default=current_heating
-                    ): selector.EntitySelector(binary_selector_config),
-                    vol.Optional(
-                        "cooling_sensor", default=current_cooling
-                    ): selector.EntitySelector(binary_selector_config),
-                    vol.Optional(
-                        "dehumidification_sensor", default=current_dehumidification
-                    ): selector.EntitySelector(binary_selector_config),
-                    vol.Optional(
-                        "co2_sensor", default=current_co2
-                    ): selector.EntitySelector(co2_selector_config),
-                    vol.Optional(
-                        "presence_sensor", default=current_presence
-                    ): selector.EntitySelector(binary_selector_config),
+                        key, default=current.get(key, vol.UNDEFINED)
+                    ): entity_selector
+                    for key, entity_selector in _AREA_SENSOR_SELECTORS
                 }
             )
             return self.async_show_form(
                 step_id="area",
                 data_schema=schema,
-                description_placeholders={"area_name": area_name},
+                description_placeholders={
+                    "area_name": area.name if area else area_id,
+                },
             )
-        else:
-            configured_areas: list[Any] = []
-            for area_id in self._selected_areas:
-                ws = self._area_window_map.get(area_id)
-                hs = self._area_heating_map.get(area_id)
-                cs = self._area_cooling_map.get(area_id)
-                ds = self._area_dehumidification_map.get(area_id)
-                co2_s = self._area_co2_map.get(area_id)
-                ps = self._area_presence_map.get(area_id)
 
-                if ws or hs or cs or ds or co2_s or ps:
-                    area_dict: dict[str, Any] = {"area_id": area_id}
-                    if ws:
-                        area_dict["window_sensor"] = ws
-                    if hs:
-                        area_dict["heating_sensor"] = hs
-                    if cs:
-                        area_dict["cooling_sensor"] = cs
-                    if ds:
-                        area_dict["dehumidification_sensor"] = ds
-                    if co2_s:
-                        area_dict["co2_sensor"] = co2_s
-                    if ps:
-                        area_dict["presence_sensor"] = ps
-                    configured_areas.append(area_dict)
-                else:
-                    configured_areas.append(area_id)
-            self._data[CONF_INTERNAL] = {CONF_INTERNAL_AREAS: configured_areas}
-            return self.async_create_entry(title=self._title, data=self._data)
+        return self._async_finish()
+
+    def _async_finish(self) -> config_entries.ConfigFlowResult:
+        """Create the entry (user flow) or update it (reconfigure flow)."""
+        data = {
+            **self._structural,
+            CONF_INTERNAL: {CONF_INTERNAL_AREAS: self._build_areas()},
+        }
+        if self.source == SOURCE_RECONFIGURE:
+            entry = self._get_reconfigure_entry()
+            return self.async_update_reload_and_abort(
+                entry,
+                title=self._title,
+                data={**entry.data, **data},
+                # Legacy versions stored the whole configuration in options:
+                # move the structural keys back to data.
+                options={
+                    key: value
+                    for key, value in entry.options.items()
+                    if key not in (CONF_OUTDOOR, CONF_INTERNAL)
+                },
+            )
+        return self.async_create_entry(title=self._title, data=data)
+
+    def _build_areas(self) -> list[dict[str, Any]]:
+        """Build the per-area configuration preserving the selection order."""
+        return [
+            {CONF_AREA_ID: area_id, **self._area_sensors.get(area_id, {})}
+            for area_id in self._selected_areas
+        ]
+
+    def _seed_from_entry(self, entry: config_entries.ConfigEntry) -> None:
+        """Seed the flow state from the entry being reconfigured."""
+        # Structural configuration lives in data; fall back to options for
+        # legacy entries configured through the old options flow.
+        source = (
+            entry.options
+            if CONF_INTERNAL in entry.options or CONF_OUTDOOR in entry.options
+            else entry.data
+        )
+        self._title = entry.title
+        self._structural = {CONF_OUTDOOR: dict(source.get(CONF_OUTDOOR, {}))}
+        self._selected_areas = []
+        self._area_sensors = {}
+        for item in source.get(CONF_INTERNAL, {}).get(CONF_INTERNAL_AREAS, []):
+            area_id, sensors = parse_area_config(item)
+            if area_id:
+                self._selected_areas.append(area_id)
+                self._area_sensors[area_id] = dict(sensors)
+        self._area_index = 0
 
     @staticmethod
     def async_get_options_flow(

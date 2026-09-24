@@ -4,7 +4,14 @@ import logging
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
 
-from .const import CONF_OUTDOOR_TEMPERATURE_SENSOR, CONF_OUTDOOR_HUMIDITY_SENSOR
+from .const import (
+    AREA_SENSOR_KEYS,
+    AREA_SENSOR_LEGACY_ALIASES,
+    CONF_AREA_ID,
+    CONF_AREA_NAME,
+    CONF_OUTDOOR_HUMIDITY_SENSOR,
+    CONF_OUTDOOR_TEMPERATURE_SENSOR,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -37,97 +44,46 @@ def format_value(
     return f"{prefix}{sign_prefix}{formatted_val}{suffix}"
 
 
-def parse_area_config(
-    area_item: str | dict,
-) -> tuple[
-    str | None,
-    str | None,
-    str | None,
-    str | None,
-    str | None,
-    str | None,
-    str | None,
-    str | None,
-]:
-    """Parse an area config item (string or dict) into (area_id, area_name, window_sensor, heating_sensor, cooling_sensor, dehumidification_sensor, co2_sensor, presence_sensor)."""
+def parse_area_config(area_item: str | dict) -> tuple[str | None, dict[str, str]]:
+    """Parse an area config item into (area_id, per-area sensor mapping).
+
+    The mapping only contains the configured sensors, keyed by the
+    per-area sensor constants (see AREA_SENSOR_KEYS).
+    """
     if isinstance(area_item, str):
-        return (area_item, area_item, None, None, None, None, None, None)
+        return area_item, {}
     if isinstance(area_item, dict):
-        area_id = area_item.get("area_id") or area_item.get("area")
-        area_name = area_item.get("area_name")
-        window_sensor = area_item.get("window_sensor") or area_item.get("window")
-        heating_sensor = area_item.get("heating_sensor") or area_item.get("heating")
-        cooling_sensor = area_item.get("cooling_sensor") or area_item.get("cooling")
-        dehumidification_sensor = area_item.get(
-            "dehumidification_sensor"
-        ) or area_item.get("dehumidification")
-        co2_sensor = area_item.get("co2_sensor") or area_item.get("co2")
-        presence_sensor = area_item.get("presence_sensor") or area_item.get("presence")
-        return (
-            area_id,
-            area_name,
-            window_sensor,
-            heating_sensor,
-            cooling_sensor,
-            dehumidification_sensor,
-            co2_sensor,
-            presence_sensor,
-        )
-    return (None, None, None, None, None, None, None, None)
+        area_id = area_item.get(CONF_AREA_ID) or area_item.get("area")
+        sensors: dict[str, str] = {}
+        for key in AREA_SENSOR_KEYS:
+            value = area_item.get(key) or area_item.get(
+                AREA_SENSOR_LEGACY_ALIASES.get(key, "")
+            )
+            if value:
+                sensors[key] = value
+        return area_id, sensors
+    return None, {}
 
 
 def async_get_target_areas(
     hass: HomeAssistant, area_configs: list[str | dict] | None = None
-) -> list[
-    tuple[
-        ar.AreaEntry,
-        str | None,
-        str | None,
-        str | None,
-        str | None,
-        str | None,
-        str | None,
-    ]
-]:
-    """Get target areas and optional sensors from area registry based on configuration."""
+) -> list[tuple[ar.AreaEntry, dict[str, str]]]:
+    """Get target areas and their sensors from the area registry."""
     area_reg = ar.async_get(hass)
     areas = list(area_reg.async_list_areas())
 
     if not area_configs:
-        return [(area, None, None, None, None, None, None) for area in areas]
+        return [(area, {}) for area in areas]
 
     result = []
     for item in area_configs:
-        (
-            area_id,
-            area_name,
-            window_sensor,
-            heating_sensor,
-            cooling_sensor,
-            dehumidification_sensor,
-            co2_sensor,
-            presence_sensor,
-        ) = parse_area_config(item)
+        area_id, sensors = parse_area_config(item)
+        area_name = item.get(CONF_AREA_NAME) if isinstance(item, dict) else item
         for area in areas:
-            if (
-                (area_id and area.id == area_id)
-                or (area_name and area.name.lower() == area_name.lower())
-                or (
-                    isinstance(item, str)
-                    and (area.id == item or area.name.lower() == item.lower())
-                )
+            if (area_id and area.id == area_id) or (
+                area_name and area.name.lower() == area_name.lower()
             ):
-                result.append(
-                    (
-                        area,
-                        window_sensor,
-                        heating_sensor,
-                        cooling_sensor,
-                        dehumidification_sensor,
-                        co2_sensor,
-                        presence_sensor,
-                    )
-                )
+                result.append((area, sensors))
                 break
     return result
 

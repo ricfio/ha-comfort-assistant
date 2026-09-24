@@ -22,6 +22,8 @@
         "title": "Configure Area {area_name}",
         "description": "Select specific options for area {area_name}.",
         "data": {
+          "temperature_sensor": "Temperature Sensor",
+          "humidity_sensor": "Humidity Sensor",
           "window_sensor": "Window Sensor",
           "heating_sensor": "Heating Sensor",
           "cooling_sensor": "Cooling Sensor",
@@ -30,6 +32,8 @@
           "presence_sensor": "Presence Sensor"
         },
         "data_description": {
+          "temperature_sensor": "Area temperature sensor (optional, defaults to the sensor.<area>_temperature entity)",
+          "humidity_sensor": "Area humidity sensor (optional, defaults to the sensor.<area>_humidity entity)",
           "window_sensor": "Window open sensor (optional)",
           "heating_sensor": "Heating active sensor (optional)",
           "cooling_sensor": "Cooling active sensor (optional)",
@@ -42,45 +46,57 @@
     "error": {
       "invalid_weather": "Please select a valid weather entity.",
       "single_instance_allowed": "Only a single configuration of Comfort Assistant is allowed."
+    },
+    "abort": {
+      "reconfigure_successful": "Reconfiguration successful."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Configure Comfort Assistant Options",
-        "description": "Modify your weather entity, outdoor sensors, and target areas.",
+        "title": "Comfort Assistant Options",
+        "description": "Adjust the global comfort thresholds.",
         "data": {
-          "name": "Grouping",
-          "weather": "Weather",
-          "temperature": "Outdoor Temperature",
-          "humidity": "Outdoor Humidity",
-          "areas": "Areas of the grouping"
+          "temperature_min_comfortable": "Min Comfortable Temperature",
+          "temperature_max_comfortable": "Max Comfortable Temperature",
+          "temperature_min_critical": "Min Critical Temperature",
+          "temperature_max_critical": "Max Critical Temperature",
+          "humidity_min_comfortable": "Min Comfortable Humidity",
+          "humidity_max_comfortable": "Max Comfortable Humidity",
+          "humidity_mold_medium": "Mold Risk Medium Threshold",
+          "humidity_mold_high": "Mold Risk High Threshold",
+          "ventilation_tolerance": "Ventilation Absolute Humidity Tolerance",
+          "ventilation_min_humidity": "Ventilation Min Indoor Humidity",
+          "window_max_open_duration": "Max Window Open Duration"
         },
         "data_description": {
-          "weather": "Main weather entity (e.g. weather.forecast_home)",
-          "temperature": "Outdoor temperature (optional) for comparison with indoor temperatures",
-          "humidity": "Outdoor humidity (optional) for comparison with indoor humidities",
-          "areas": "Areas of the grouping (optional, leave empty for all areas)"
+          "window_max_open_duration": "Maximum time a window may stay open, in seconds"
+        }
+      },
+      "overrides": {
+        "title": "Area Overrides",
+        "description": "Select the areas with custom comfort thresholds.",
+        "data": {
+          "areas": "Areas"
+        },
+        "data_description": {
+          "areas": "Only the selected areas get custom thresholds; the others use the global values"
         }
       },
       "area": {
-        "title": "Configure area {area_name}",
-        "description": "Select specific options for area {area_name}.",
+        "title": "Configure Area {area_name}",
+        "description": "Set custom thresholds for area {area_name}. Leave a field empty to use the global value.",
         "data": {
-          "window_sensor": "Window Sensor",
-          "heating_sensor": "Heating Sensor",
-          "cooling_sensor": "Cooling Sensor",
-          "dehumidification_sensor": "Dehumidification Sensor",
-          "co2_sensor": "CO₂ Sensor",
-          "presence_sensor": "Presence Sensor"
+          "temperature_min_comfortable": "Min Comfortable Temperature",
+          "temperature_max_comfortable": "Max Comfortable Temperature",
+          "humidity_min_comfortable": "Min Comfortable Humidity",
+          "humidity_max_comfortable": "Max Comfortable Humidity"
         },
         "data_description": {
-          "window_sensor": "Window open sensor (optional)",
-          "heating_sensor": "Heating active sensor (optional)",
-          "cooling_sensor": "Cooling active sensor (optional)",
-          "dehumidification_sensor": "Dehumidification active sensor (optional)",
-          "co2_sensor": "CO₂ sensor (optional)",
-          "presence_sensor": "Presence sensor (optional)"
+          "temperature_min_comfortable": "Lower comfortable temperature limit for this area",
+          "temperature_max_comfortable": "Upper comfortable temperature limit for this area",
+          "humidity_min_comfortable": "Lower comfortable humidity limit for this area",
+          "humidity_max_comfortable": "Upper comfortable humidity limit for this area"
         }
       }
     }

@@ -7,6 +7,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.comfort.const import (
     DOMAIN,
+    CONF_AREA_ID,
     CONF_OUTDOOR,
     CONF_OUTDOOR_WEATHER_ENTITY,
     CONF_OUTDOOR_TEMPERATURE_SENSOR,
@@ -28,7 +29,7 @@ def mock_area_registry(hass: HomeAssistant) -> ar.AreaRegistry:
 
 @pytest.fixture
 def mock_config_entry() -> MockConfigEntry:
-    """Mock config entry for comfort integration."""
+    """Mock config entry for comfort integration (data: structure, options: settings)."""
     return MockConfigEntry(
         version=1,
         minor_version=1,
@@ -41,8 +42,13 @@ def mock_config_entry() -> MockConfigEntry:
                 CONF_OUTDOOR_HUMIDITY_SENSOR: "sensor.outdoor_humidity",
             },
             CONF_INTERNAL: {
-                CONF_INTERNAL_AREAS: ["living_room", "bedroom"],
+                CONF_INTERNAL_AREAS: [
+                    {CONF_AREA_ID: "living_room"},
+                    {CONF_AREA_ID: "bedroom"},
+                ]
             },
+        },
+        options={
             CONF_THRESHOLDS: {
                 "temperature": {
                     "min_comfortable": 18.0,
@@ -62,7 +68,6 @@ def mock_config_entry() -> MockConfigEntry:
                 },
             },
         },
-        options={},
         source="user",
         unique_id="comfort_test_unique_id",
     )

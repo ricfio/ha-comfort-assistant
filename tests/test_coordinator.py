@@ -17,7 +17,9 @@ async def test_coordinator_setup_and_update(
     mock_states("sensor.outdoor_temperature", "21.5")
     mock_states("sensor.outdoor_humidity", "50.0")
 
-    coordinator = ComfortDataUpdateCoordinator(hass, mock_config_entry.data)
+    coordinator = ComfortDataUpdateCoordinator(
+        hass, {**mock_config_entry.data, **mock_config_entry.options}
+    )
     await coordinator.async_setup()
 
     data = coordinator.data
@@ -49,7 +51,7 @@ async def test_coordinator_window_sensor(
     mock_states("sensor.outdoor_temperature", "10.0")
     mock_states("sensor.outdoor_humidity", "50.0")
 
-    config = dict(mock_config_entry.data)
+    config = {**mock_config_entry.data, **mock_config_entry.options}
     config["internal"] = {
         "areas": [
             {
@@ -80,7 +82,7 @@ async def test_area_window_sensor_entity(
     mock_states("sensor.outdoor_temperature", "20.0")
     mock_states("sensor.outdoor_humidity", "50.0")
 
-    config = dict(mock_config_entry.data)
+    config = {**mock_config_entry.data, **mock_config_entry.options}
     config["internal"] = {
         "areas": [
             {
@@ -123,7 +125,7 @@ async def test_area_advice_sensor_entity(
     mock_states("sensor.outdoor_temperature", "22.0")
     mock_states("sensor.outdoor_humidity", "50.0")
 
-    config = dict(mock_config_entry.data)
+    config = {**mock_config_entry.data, **mock_config_entry.options}
     config["internal"] = {
         "areas": [
             {
@@ -163,7 +165,7 @@ async def test_area_heating_cooling_dehumidification_sensor_entities(
     mock_states("sensor.outdoor_temperature", "20.0")
     mock_states("sensor.outdoor_humidity", "50.0")
 
-    config = dict(mock_config_entry.data)
+    config = {**mock_config_entry.data, **mock_config_entry.options}
     config["internal"] = {
         "areas": [
             {
@@ -225,7 +227,7 @@ async def test_coordinator_co2_sensor(
     mock_states("sensor.outdoor_temperature", "20.0")
     mock_states("sensor.outdoor_humidity", "50.0")
 
-    config = dict(mock_config_entry.data)
+    config = {**mock_config_entry.data, **mock_config_entry.options}
     config["internal"] = {
         "areas": [
             {
@@ -257,7 +259,7 @@ async def test_area_co2_sensor_entity(
     mock_states("sensor.outdoor_temperature", "20.0")
     mock_states("sensor.outdoor_humidity", "50.0")
 
-    config = dict(mock_config_entry.data)
+    config = {**mock_config_entry.data, **mock_config_entry.options}
     config["internal"] = {
         "areas": [
             {
@@ -310,7 +312,7 @@ async def test_coordinator_presence_sensor(
     mock_states("sensor.outdoor_temperature", "20.0")
     mock_states("sensor.outdoor_humidity", "50.0")
 
-    config = dict(mock_config_entry.data)
+    config = {**mock_config_entry.data, **mock_config_entry.options}
     config["internal"] = {
         "areas": [
             {
@@ -339,7 +341,7 @@ async def test_coordinator_presence_sensor_non_binary_state(
     mock_states("sensor.outdoor_temperature", "20.0")
     mock_states("sensor.outdoor_humidity", "50.0")
 
-    config = dict(mock_config_entry.data)
+    config = {**mock_config_entry.data, **mock_config_entry.options}
     config["internal"] = {
         "areas": [
             {
@@ -365,7 +367,7 @@ async def test_area_presence_sensor_entity(
     mock_states("sensor.outdoor_temperature", "20.0")
     mock_states("sensor.outdoor_humidity", "50.0")
 
-    config = dict(mock_config_entry.data)
+    config = {**mock_config_entry.data, **mock_config_entry.options}
     config["internal"] = {
         "areas": [
             {

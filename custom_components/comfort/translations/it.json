@@ -22,6 +22,8 @@
         "title": "Configura Area {area_name}",
         "description": "Seleziona le opzioni specifiche per l'area {area_name}.",
         "data": {
+          "temperature_sensor": "Sensore temperatura",
+          "humidity_sensor": "Sensore umidità",
           "window_sensor": "Sensore finestra",
           "heating_sensor": "Sensore riscaldamento",
           "cooling_sensor": "Sensore raffrescamento",
@@ -30,6 +32,8 @@
           "presence_sensor": "Sensore presenza"
         },
         "data_description": {
+          "temperature_sensor": "Sensore temperatura dell'area (opzionale, predefinita l'entità sensor.<area>_temperature)",
+          "humidity_sensor": "Sensore umidità dell'area (opzionale, predefinita l'entità sensor.<area>_humidity)",
           "window_sensor": "Sensore finestra aperta (opzionale)",
           "heating_sensor": "Sensore riscaldamento attivo (opzionale)",
           "cooling_sensor": "Sensore raffrescamento attivo (opzionale)",
@@ -42,45 +46,57 @@
     "error": {
       "invalid_weather": "Seleziona un'entità meteo valida.",
       "single_instance_allowed": "È consentita solo una singola configurazione di Comfort Assistant."
+    },
+    "abort": {
+      "reconfigure_successful": "Riconfigurazione completata."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Configura opzioni Comfort Assistant",
-        "description": "Modifica l'entità meteo, i sensori esterni e le aree target.",
+        "title": "Opzioni Comfort Assistant",
+        "description": "Regola le soglie di comfort globali.",
         "data": {
-          "name": "Raggruppamento",
-          "weather": "Meteo",
-          "temperature": "Temperatura esterna (opzionale)",
-          "humidity": "Umidità esterna (Opzionale)",
-          "areas": "Aree del raggruppamento"
+          "temperature_min_comfortable": "Temperatura minima confortevole",
+          "temperature_max_comfortable": "Temperatura massima confortevole",
+          "temperature_min_critical": "Temperatura minima critica",
+          "temperature_max_critical": "Temperatura massima critica",
+          "humidity_min_comfortable": "Umidità minima confortevole",
+          "humidity_max_comfortable": "Umidità massima confortevole",
+          "humidity_mold_medium": "Soglia rischio muffa medio",
+          "humidity_mold_high": "Soglia rischio muffa alto",
+          "ventilation_tolerance": "Tolleranza umidità assoluta ventilazione",
+          "ventilation_min_humidity": "Umidità interna minima ventilazione",
+          "window_max_open_duration": "Durata massima finestra aperta"
         },
         "data_description": {
-          "weather": "Entità meteo principale (es. weather.forecast_home)",
-          "temperature": "Sensore di temperatura esterna (opzionale)",
-          "humidity": "Sensore di umidità esterna (opzionale)",
-          "areas": "Aree del raggruppamento (lascia vuoto per tutte le aree)"
+          "window_max_open_duration": "Tempo massimo di finestra aperta, in secondi"
+        }
+      },
+      "overrides": {
+        "title": "Override per area",
+        "description": "Seleziona le aree con soglie di comfort personalizzate.",
+        "data": {
+          "areas": "Aree"
+        },
+        "data_description": {
+          "areas": "Solo le aree selezionate avranno soglie personalizzate; le altre usano i valori globali"
         }
       },
       "area": {
         "title": "Configura area {area_name}",
-        "description": "Seleziona le opzioni specifiche per l'area {area_name}.",
+        "description": "Imposta le soglie personalizzate per l'area {area_name}. Lascia vuoto un campo per usare il valore globale.",
         "data": {
-          "window_sensor": "Sensore finestra",
-          "heating_sensor": "Sensore riscaldamento",
-          "cooling_sensor": "Sensore raffrescamento",
-          "dehumidification_sensor": "Sensore deumidificazione",
-          "co2_sensor": "Sensore CO₂",
-          "presence_sensor": "Sensore presenza"
+          "temperature_min_comfortable": "Temperatura minima confortevole",
+          "temperature_max_comfortable": "Temperatura massima confortevole",
+          "humidity_min_comfortable": "Umidità minima confortevole",
+          "humidity_max_comfortable": "Umidità massima confortevole"
         },
         "data_description": {
-          "window_sensor": "Sensore finestra aperta (opzionale)",
-          "heating_sensor": "Sensore riscaldamento attivo (opzionale)",
-          "cooling_sensor": "Sensore raffrescamento attivo (opzionale)",
-          "dehumidification_sensor": "Sensore deumidificazione attivo (opzionale)",
-          "co2_sensor": "Sensore CO₂ (opzionale)",
-          "presence_sensor": "Sensore di presenza (opzionale)"
+          "temperature_min_comfortable": "Limite inferiore di temperatura confortevole per questa area",
+          "temperature_max_comfortable": "Limite superiore di temperatura confortevole per questa area",
+          "humidity_min_comfortable": "Limite inferiore di umidità confortevole per questa area",
+          "humidity_max_comfortable": "Limite superiore di umidità confortevole per questa area"
         }
       }
     }

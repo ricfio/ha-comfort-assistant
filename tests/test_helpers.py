@@ -11,6 +11,7 @@ from custom_components.comfort.helpers import (
 from custom_components.comfort.const import (
     CONF_OUTDOOR_TEMPERATURE_SENSOR,
     CONF_OUTDOOR_HUMIDITY_SENSOR,
+    CONF_WINDOW_SENSOR,
 )
 
 
@@ -47,12 +48,12 @@ async def test_async_get_target_areas(hass: HomeAssistant, mock_area_registry):
     """Test async_get_target_areas helper with and without filters."""
     all_areas = async_get_target_areas(hass, None)
     assert len(all_areas) >= 2
-    assert all_areas[0][1] is None
+    assert all_areas[0][1] == {}
 
     filtered = async_get_target_areas(hass, ["Living Room"])
     assert len(filtered) == 1
     assert filtered[0][0].name == "Living Room"
-    assert filtered[0][1] is None
+    assert filtered[0][1] == {}
 
     dict_config = [
         {"area_id": "living_room", "window_sensor": "binary_sensor.living_room_window"}
@@ -60,4 +61,6 @@ async def test_async_get_target_areas(hass: HomeAssistant, mock_area_registry):
     filtered_dict = async_get_target_areas(hass, dict_config)
     assert len(filtered_dict) == 1
     assert filtered_dict[0][0].name == "Living Room"
-    assert filtered_dict[0][1] == "binary_sensor.living_room_window"
+    assert filtered_dict[0][1] == {
+        CONF_WINDOW_SENSOR: "binary_sensor.living_room_window"
+    }

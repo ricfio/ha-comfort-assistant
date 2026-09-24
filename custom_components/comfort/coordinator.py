@@ -6,16 +6,41 @@ from datetime import timedelta
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
+from homeassistant.util import slugify
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import (
+    CONF_AREA_ID,
+    CONF_CO2_SENSOR,
+    CONF_COOLING_SENSOR,
+    CONF_DEHUMIDIFICATION_SENSOR,
+    CONF_HEATING_SENSOR,
+    CONF_HUMIDITY,
+    CONF_HUMIDITY_SENSOR,
+    CONF_INTERNAL,
+    CONF_INTERNAL_AREAS,
+    CONF_MAX_COMFORTABLE,
+    CONF_MAX_OPEN_DURATION,
+    CONF_MIN_COMFORTABLE,
+    CONF_MIN_HUMIDITY,
+    CONF_MOLD_HIGH,
+    CONF_MOLD_MEDIUM,
+    CONF_OVERRIDES,
     CONF_OUTDOOR,
     CONF_OUTDOOR_WEATHER_ENTITY,
+    CONF_PRESENCE_SENSOR,
+    CONF_TEMP,
+    CONF_TEMPERATURE_SENSOR,
     CONF_THRESHOLDS,
-    CONF_AREA_ID,
-    CONF_OVERRIDES,
+    CONF_TOLERANCE,
+    CONF_VENTILATION,
+    CONF_WINDOW,
+    CONF_WINDOW_SENSOR,
+    DEFAULT_THRESHOLDS,
+    DEFAULT_WEATHER_ENTITY,
+    DOMAIN,
 )
 from .helpers import async_get_target_areas, validate_outdoor_sensors
 from .psychrometrics import (
@@ -89,13 +114,17 @@ class AreaComfortData:
 
 
 class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortData]]):
-    """Centralized coordinator for comfort calculations across all areas."""
+    """Centralized coordinator for comfort calculations across all areas.
+
+    ``config`` is the merged view of ``config_entry.data`` (structural
+    configuration) and ``config_entry.options`` (thresholds/overrides).
+    """
 
     def __init__(self, hass: HomeAssistant, config: dict) -> None:
         super().__init__(
             hass,
             _LOGGER,
-            name="comfort",
+            name=DOMAIN,
             update_interval=None,
         )
         self.config = dict(config)
@@ -104,9 +133,8 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
             validate_outdoor_sensors(outdoor_conf)
         )
         self._weather_entity = outdoor_conf.get(
-            CONF_OUTDOOR_WEATHER_ENTITY, "weather.forecast_home"
+            CONF_OUTDOOR_WEATHER_ENTITY, DEFAULT_WEATHER_ENTITY
         )
-        self._thresholds = self.config.get(CONF_THRESHOLDS, {})
         self._unsub_trackers: list = []
         self._areas_data: dict[str, AreaComfortData] = {}
 
@@ -125,8 +153,6 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
         if single_area_id:
             area = area_reg.async_get_area(single_area_id)
             if area:
-                from homeassistant.util import slugify
-
                 area_slug = slugify(area.name)
                 self._areas_data[area.id] = AreaComfortData(
                     area_id=area.id,
@@ -138,37 +164,28 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                     or f"sensor.{area_slug}_humidity",
                 )
         else:
-            internal_conf = self.config.get("internal", {})
-            area_names = internal_conf.get("areas")
+            internal_conf = self.config.get(CONF_INTERNAL, {})
+            area_names = internal_conf.get(CONF_INTERNAL_AREAS)
             target_areas = async_get_target_areas(self.hass, area_names)
 
-            for (
-                area,
-                window_sensor,
-                heating_sensor,
-                cooling_sensor,
-                dehumidification_sensor,
-                co2_sensor,
-                presence_sensor,
-            ) in target_areas:
-                from homeassistant.util import slugify
-
+            for area, sensors in target_areas:
                 area_slug = slugify(area.name)
-
                 self._areas_data[area.id] = AreaComfortData(
                     area_id=area.id,
                     area_name=area.name,
                     area_slug=area_slug,
-                    temperature_entity_id=getattr(area, "temperature_entity_id", None)
+                    temperature_entity_id=sensors.get(CONF_TEMPERATURE_SENSOR)
                     or f"sensor.{area_slug}_temperature",
-                    humidity_entity_id=getattr(area, "humidity_entity_id", None)
+                    humidity_entity_id=sensors.get(CONF_HUMIDITY_SENSOR)
                     or f"sensor.{area_slug}_humidity",
-                    window_sensor_entity_id=window_sensor,
-                    heating_sensor_entity_id=heating_sensor,
-                    cooling_sensor_entity_id=cooling_sensor,
-                    dehumidification_sensor_entity_id=dehumidification_sensor,
-                    co2_sensor_entity_id=co2_sensor,
-                    presence_sensor_entity_id=presence_sensor,
+                    window_sensor_entity_id=sensors.get(CONF_WINDOW_SENSOR),
+                    heating_sensor_entity_id=sensors.get(CONF_HEATING_SENSOR),
+                    cooling_sensor_entity_id=sensors.get(CONF_COOLING_SENSOR),
+                    dehumidification_sensor_entity_id=sensors.get(
+                        CONF_DEHUMIDIFICATION_SENSOR
+                    ),
+                    co2_sensor_entity_id=sensors.get(CONF_CO2_SENSOR),
+                    presence_sensor_entity_id=sensors.get(CONF_PRESENCE_SENSOR),
                 )
 
     def _setup_listeners(self) -> None:
@@ -263,37 +280,38 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
             else None
         )
 
-        temp_conf = self._thresholds.get("temperature", {})
-        hum_conf = self._thresholds.get("humidity", {})
-        vent_conf = self._thresholds.get("ventilation", {})
+        # Global thresholds (config entry options) with built-in defaults.
+        thresholds = self.config.get(CONF_THRESHOLDS, {})
+        temp_conf = {**DEFAULT_THRESHOLDS[CONF_TEMP], **thresholds.get(CONF_TEMP, {})}
+        hum_conf = {
+            **DEFAULT_THRESHOLDS[CONF_HUMIDITY],
+            **thresholds.get(CONF_HUMIDITY, {}),
+        }
+        vent_conf = {
+            **DEFAULT_THRESHOLDS[CONF_VENTILATION],
+            **thresholds.get(CONF_VENTILATION, {}),
+        }
+        window_conf = {
+            **DEFAULT_THRESHOLDS[CONF_WINDOW],
+            **thresholds.get(CONF_WINDOW, {}),
+        }
+        max_open_duration = timedelta(seconds=window_conf[CONF_MAX_OPEN_DURATION])
+        vent_tol = vent_conf[CONF_TOLERANCE]
+        vent_min_hum = vent_conf[CONF_MIN_HUMIDITY]
         overrides = self.config.get(CONF_OVERRIDES, {})
 
-        vent_tol = vent_conf.get("tolerance", 1.5)
-        vent_min_hum = vent_conf.get("min_humidity", 60.0)
-
         for area_data in self._areas_data.values():
-            area_id = area_data.area_id
-            room_overrides = overrides.get(area_id, {})
-            room_temp_conf = room_overrides.get("temperature", temp_conf)
-            room_hum_conf = room_overrides.get("humidity", hum_conf)
+            # Per-area overrides take precedence over the global thresholds.
+            room_overrides = overrides.get(area_data.area_id, {})
+            room_temp_conf = {**temp_conf, **room_overrides.get(CONF_TEMP, {})}
+            room_hum_conf = {**hum_conf, **room_overrides.get(CONF_HUMIDITY, {})}
 
-            min_comp_temp = room_temp_conf.get(
-                "min_comfortable", temp_conf.get("min_comfortable", 18.0)
-            )
-            max_comp_temp = room_temp_conf.get(
-                "max_comfortable", temp_conf.get("max_comfortable", 26.0)
-            )
-
-            min_comp_hum = room_hum_conf.get(
-                "min_comfortable", hum_conf.get("min_comfortable", 40.0)
-            )
-            max_comp_hum = room_hum_conf.get(
-                "max_comfortable", hum_conf.get("max_comfortable", 60.0)
-            )
-            mold_med = room_hum_conf.get(
-                "mold_medium", hum_conf.get("mold_medium", 70.0)
-            )
-            mold_hi = room_hum_conf.get("mold_high", hum_conf.get("mold_high", 75.0))
+            min_comp_temp = room_temp_conf[CONF_MIN_COMFORTABLE]
+            max_comp_temp = room_temp_conf[CONF_MAX_COMFORTABLE]
+            min_comp_hum = room_hum_conf[CONF_MIN_COMFORTABLE]
+            max_comp_hum = room_hum_conf[CONF_MAX_COMFORTABLE]
+            mold_med = room_hum_conf[CONF_MOLD_MEDIUM]
+            mold_hi = room_hum_conf[CONF_MOLD_HIGH]
 
             temp = None
             if area_data.temperature_entity_id:
@@ -467,10 +485,6 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
             )
 
             # Advice evaluation
-            window_conf = self._thresholds.get("window", {})
-            max_open_seconds = window_conf.get("max_open_duration", 1800)
-            max_open_duration = timedelta(seconds=max_open_seconds)
-
             vent_val = (
                 area_data.alerts.ventilation
                 if isinstance(area_data.alerts, AreaAlerts)

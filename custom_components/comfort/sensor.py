@@ -112,7 +112,8 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the Comfort sensors platform from a single config entry."""
-    domain_config = dict(entry.options) if entry.options else dict(entry.data)
+    # Structural configuration from data, thresholds/overrides from options.
+    domain_config = {**entry.data, **entry.options}
     await _async_setup_sensors(
         hass,
         domain_config,

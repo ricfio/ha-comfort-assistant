@@ -12,7 +12,6 @@ from custom_components.comfort.const import (
     CONF_OUTDOOR_HUMIDITY_SENSOR,
     CONF_INTERNAL,
     CONF_INTERNAL_AREAS,
-    CONF_THRESHOLDS,
 )
 
 
@@ -44,7 +43,6 @@ async def test_comfort_integration_setup(
             CONF_INTERNAL: {
                 CONF_INTERNAL_AREAS: ["living_room", "bedroom"],
             },
-            CONF_THRESHOLDS: {},
         },
         unique_id="comfort_test_unique_id",
     )

@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import ConfigType
 
-from .const import DOMAIN, CONF_THRESHOLDS
+from .const import DEFAULT_THRESHOLDS, DOMAIN, CONF_THRESHOLDS
 from .coordinator import ComfortDataUpdateCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -28,7 +28,6 @@ THRESHOLD_DEFINITIONS: list[dict[str, Any]] = [
         "native_step": 0.5,
         "native_unit_of_measurement": "°C",
         "device_class": NumberDeviceClass.TEMPERATURE,
-        "default": 18.0,
     },
     {
         "key": "max_comfortable",
@@ -39,7 +38,6 @@ THRESHOLD_DEFINITIONS: list[dict[str, Any]] = [
         "native_step": 0.5,
         "native_unit_of_measurement": "°C",
         "device_class": NumberDeviceClass.TEMPERATURE,
-        "default": 26.0,
     },
     {
         "key": "min_critical",
@@ -50,7 +48,6 @@ THRESHOLD_DEFINITIONS: list[dict[str, Any]] = [
         "native_step": 0.5,
         "native_unit_of_measurement": "°C",
         "device_class": NumberDeviceClass.TEMPERATURE,
-        "default": 16.0,
     },
     {
         "key": "max_critical",
@@ -61,7 +58,6 @@ THRESHOLD_DEFINITIONS: list[dict[str, Any]] = [
         "native_step": 0.5,
         "native_unit_of_measurement": "°C",
         "device_class": NumberDeviceClass.TEMPERATURE,
-        "default": 28.0,
     },
     {
         "key": "min_comfortable",
@@ -72,7 +68,6 @@ THRESHOLD_DEFINITIONS: list[dict[str, Any]] = [
         "native_step": 1.0,
         "native_unit_of_measurement": "%",
         "device_class": None,
-        "default": 40.0,
     },
     {
         "key": "max_comfortable",
@@ -83,7 +78,6 @@ THRESHOLD_DEFINITIONS: list[dict[str, Any]] = [
         "native_step": 1.0,
         "native_unit_of_measurement": "%",
         "device_class": None,
-        "default": 60.0,
     },
     {
         "key": "mold_medium",
@@ -94,7 +88,6 @@ THRESHOLD_DEFINITIONS: list[dict[str, Any]] = [
         "native_step": 1.0,
         "native_unit_of_measurement": "%",
         "device_class": None,
-        "default": 70.0,
     },
     {
         "key": "mold_high",
@@ -105,7 +98,6 @@ THRESHOLD_DEFINITIONS: list[dict[str, Any]] = [
         "native_step": 1.0,
         "native_unit_of_measurement": "%",
         "device_class": None,
-        "default": 75.0,
     },
     {
         "key": "tolerance",
@@ -116,7 +108,6 @@ THRESHOLD_DEFINITIONS: list[dict[str, Any]] = [
         "native_step": 0.1,
         "native_unit_of_measurement": "g/m³",
         "device_class": None,
-        "default": 1.5,
     },
     {
         "key": "min_humidity",
@@ -127,7 +118,6 @@ THRESHOLD_DEFINITIONS: list[dict[str, Any]] = [
         "native_step": 1.0,
         "native_unit_of_measurement": "%",
         "device_class": None,
-        "default": 60.0,
     },
 ]
 
@@ -179,21 +169,38 @@ class ComfortThresholdNumberEntity(NumberEntity):
         """Return the current value of the threshold."""
         thresholds = self.coordinator.config.get(CONF_THRESHOLDS, {})
         cat_conf = thresholds.get(self._category, {})
-        return float(cat_conf.get(self._key, self._definition["default"]))
+        default = DEFAULT_THRESHOLDS[self._category][self._key]
+        return float(cat_conf.get(self._key, default))
 
     async def async_set_native_value(self, value: float) -> None:
-        """Set new value for the threshold and persist to config entry."""
-        thresholds = self.coordinator.config.setdefault(CONF_THRESHOLDS, {})
-        cat_conf = thresholds.setdefault(self._category, {})
-        cat_conf[self._key] = value
+        """Set new value for the threshold and persist to config entry options."""
+        # Update the merged config used by this coordinator (fresh dicts:
+        # the shared nested objects of the entry are never mutated in place).
+        thresholds = dict(self.coordinator.config.get(CONF_THRESHOLDS, {}))
+        thresholds[self._category] = {
+            **thresholds.get(self._category, {}),
+            self._key: value,
+        }
+        self.coordinator.config[CONF_THRESHOLDS] = thresholds
 
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry:
-            new_options = dict(entry.options if entry.options else entry.data)
-            new_options.setdefault(CONF_THRESHOLDS, {}).setdefault(self._category, {})[
-                self._key
-            ] = value
-            self.hass.config_entries.async_update_entry(entry, options=new_options)
+            # Thresholds live in options; fall back to data for legacy
+            # entries created before options were used.
+            current = (
+                entry.options.get(CONF_THRESHOLDS)
+                or entry.data.get(CONF_THRESHOLDS)
+                or {}
+            )
+            new_thresholds = dict(current)
+            new_thresholds[self._category] = {
+                **current.get(self._category, {}),
+                self._key: value,
+            }
+            self.hass.config_entries.async_update_entry(
+                entry,
+                options={**entry.options, CONF_THRESHOLDS: new_thresholds},
+            )
 
         await self.coordinator.async_request_refresh()
         self.async_write_ha_state()
@@ -229,7 +236,8 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the Comfort numbers platform from a single config entry."""
-    domain_config = dict(entry.options) if entry.options else dict(entry.data)
+    # Structural configuration from data, thresholds/overrides from options.
+    domain_config = {**entry.data, **entry.options}
     await _async_setup_numbers(
         hass,
         domain_config,
