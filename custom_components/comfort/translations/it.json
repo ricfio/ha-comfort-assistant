@@ -107,7 +107,7 @@
         "name": "Temperatura"
       },
       "relative_humidity": {
-        "name": "Umidità relativa"
+        "name": "Umidità"
       },
       "absolute_humidity": {
         "name": "Umidità assoluta"
