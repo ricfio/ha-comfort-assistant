@@ -5,6 +5,7 @@ from unittest import mock
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -156,6 +157,34 @@ def _living_room_entry() -> MockConfigEntry:
                         CONF_TEMPERATURE_SENSOR: "sensor.living_room_temperature",
                         CONF_HUMIDITY_SENSOR: "sensor.living_room_humidity",
                     }
+                ]
+            },
+        },
+        unique_id="comfort_test_unique_id",
+    )
+
+
+def _two_areas_entry() -> MockConfigEntry:
+    """Entry monitoring two areas through configured sensors."""
+    return MockConfigEntry(
+        domain=DOMAIN,
+        title="Home",
+        data={
+            CONF_OUTDOOR: {
+                CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home",
+            },
+            CONF_INTERNAL: {
+                CONF_INTERNAL_AREAS: [
+                    {
+                        CONF_AREA_ID: "living_room",
+                        CONF_TEMPERATURE_SENSOR: "sensor.living_room_temperature",
+                        CONF_HUMIDITY_SENSOR: "sensor.living_room_humidity",
+                    },
+                    {
+                        CONF_AREA_ID: "bedroom",
+                        CONF_TEMPERATURE_SENSOR: "sensor.bedroom_temperature",
+                        CONF_HUMIDITY_SENSOR: "sensor.bedroom_humidity",
+                    },
                 ]
             },
         },
@@ -343,3 +372,70 @@ async def test_unload_retires_coordinator(
     new_coordinator = hass.data[DOMAIN][mock_config_entry.entry_id]["coordinator"]
     assert new_coordinator is not coordinator
     assert new_coordinator.data["living_room"].temperature == 30.0
+
+
+async def test_group_sensors_aggregate_from_coordinator(
+    hass: HomeAssistant, mock_area_registry, mock_states, enable_custom_integrations
+):
+    """Home aggregates read the coordinator; renames of area entities do not break them."""
+    mock_states(
+        "weather.forecast_home", "sunny", {"temperature": 15.0, "humidity": 60.0}
+    )
+    mock_states("sensor.living_room_temperature", "21.5")
+    mock_states("sensor.living_room_humidity", "50.0")
+    mock_states("sensor.bedroom_temperature", "19.0")
+    mock_states("sensor.bedroom_humidity", "55.0")
+
+    mock_config_entry = _two_areas_entry()
+    mock_config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    # All four aggregates average both areas' coordinator values.
+    assert float(hass.states.get("sensor.comfort_home_temperature").state) == 20.25
+    assert float(hass.states.get("sensor.comfort_home_relative_humidity").state) == 52.5
+    assert float(hass.states.get("sensor.comfort_home_absolute_humidity").state) > 0
+    assert float(hass.states.get("sensor.comfort_home_dew_point").state) > 0
+
+    # Rename the living room comfort entity as a user would from the UI.
+    # The old implementation scraped ids like this one: once renamed, the
+    # area silently dropped out of every home aggregation.
+    entity_reg = er.async_get(hass)
+    entity_reg.async_update_entity(
+        "sensor.comfort_living_room_temperature",
+        new_entity_id="sensor.living_room_comfort_temperature",
+    )
+    await hass.async_block_till_done()
+
+    # Idle the debouncer armed during entity setup (see the comment in
+    # test_coordinator_notifies_listeners_once_per_update).
+    coordinator = hass.data[DOMAIN][mock_config_entry.entry_id]["coordinator"]
+    await coordinator.async_refresh()
+
+    # A source sensor change still reaches the aggregation for both areas.
+    hass.states.async_set("sensor.living_room_temperature", "25.0")
+    await hass.async_block_till_done()
+
+    # Average of 25.0 and 19.0: the renamed entity is not scraped at all.
+    assert float(hass.states.get("sensor.comfort_home_temperature").state) == 22.0
+
+
+async def test_group_sensors_unknown_without_area_data(
+    hass: HomeAssistant, mock_area_registry, mock_states, enable_custom_integrations
+):
+    """Areas whose sensors have no data leave the home aggregates unknown."""
+    mock_states(
+        "weather.forecast_home", "sunny", {"temperature": 15.0, "humidity": 60.0}
+    )
+
+    mock_config_entry = _two_areas_entry()
+    mock_config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    # The areas are configured but their sensors have no states: the
+    # aggregates exist and report unknown, without errors.
+    assert hass.states.get("sensor.comfort_home_temperature").state == "unknown"
+    assert hass.states.get("sensor.comfort_home_relative_humidity").state == "unknown"
+    assert hass.states.get("sensor.comfort_home_absolute_humidity").state == "unknown"
+    assert hass.states.get("sensor.comfort_home_dew_point").state == "unknown"

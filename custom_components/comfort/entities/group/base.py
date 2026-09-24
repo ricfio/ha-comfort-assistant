@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-from collections.abc import Callable
-
 from homeassistant.components.sensor import SensorEntity
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from ...const import DOMAIN
+from ...coordinator import ComfortDataUpdateCoordinator
 
 
 class ComfortBaseGroupSensor(SensorEntity):
@@ -25,25 +23,32 @@ class ComfortBaseGroupSensor(SensorEntity):
         }
 
 
-class ComfortGroupSensorBase(ComfortBaseGroupSensor):
-    """Base class for home/group aggregated sensors."""
+class ComfortGroupSensorBase(
+    CoordinatorEntity[ComfortDataUpdateCoordinator], ComfortBaseGroupSensor
+):
+    """Base class for home/group aggregated sensors.
 
-    _attr_should_poll = False
+    Averages one metric across the monitored areas, reading the values
+    computed by the shared coordinator instead of scraping the area
+    entities by entity id (which breaks when an entity is renamed).
+    """
+
+    _data_field: str
+    """Name of the AreaComfortData field aggregated by the sensor."""
 
     def __init__(
         self,
-        hass: HomeAssistant,
-        area_slugs: list[str],
+        coordinator: ComfortDataUpdateCoordinator,
+        area_ids: list[str],
         sensor_type: str,
         entry_id: str = "comfort",
         entry_title: str = "Home",
     ) -> None:
-        self.hass = hass
-        self._area_slugs = area_slugs
+        super().__init__(coordinator)
+        self._area_ids = area_ids
         self.sensor_type = sensor_type
         self._entry_id = entry_id
         self._entry_title = entry_title
-        self._unsub: Callable[[], None] | None = None
         self._attr_unique_id = f"{entry_id}_home_{sensor_type}"
         self._attr_translation_key = f"home_{sensor_type}"
         self._attr_suggested_object_id = f"comfort_home_{sensor_type}"
@@ -51,33 +56,17 @@ class ComfortGroupSensorBase(ComfortBaseGroupSensor):
 
     @property
     def native_value(self):
+        data = self.coordinator.data
+        if not data:
+            return None
         values = []
-        for slug in self._area_slugs:
-            entity_id = f"sensor.comfort_{slug}_{self.sensor_type}"
-            state = self.hass.states.get(entity_id)
-            if state and state.state not in ("unknown", "unavailable"):
-                try:
-                    values.append(float(state.state))
-                except (ValueError, TypeError):
-                    pass
+        for area_id in self._area_ids:
+            area_data = data.get(area_id)
+            if area_data is None:
+                continue
+            value = getattr(area_data, self._data_field)
+            if value is not None:
+                values.append(float(value))
         if not values:
             return None
         return round(sum(values) / len(values), 2)
-
-    async def async_added_to_hass(self) -> None:
-        entities_to_track = [
-            f"sensor.comfort_{slug}_{self.sensor_type}" for slug in self._area_slugs
-        ]
-        self._unsub = async_track_state_change_event(
-            self.hass, entities_to_track, self._state_changed
-        )
-        self.async_write_ha_state()
-
-    async def async_will_remove_from_hass(self) -> None:
-        if self._unsub:
-            self._unsub()
-            self._unsub = None
-
-    @callback
-    def _state_changed(self, event) -> None:
-        self.async_write_ha_state()

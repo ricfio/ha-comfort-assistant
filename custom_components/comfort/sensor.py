@@ -15,7 +15,7 @@ from .const import (
     DEFAULT_WEATHER_ENTITY,
     YAML_ENTRY_ID,
 )
-from .coordinator import async_get_shared_coordinator
+from .coordinator import ComfortDataUpdateCoordinator, async_get_shared_coordinator
 from .helpers import validate_outdoor_sensors
 from .entities import (
     ComfortOutdoorTemperatureSensor,
@@ -84,26 +84,30 @@ def _create_outdoor_entities(
 
 
 def _create_home_entities(
-    hass: HomeAssistant,
-    area_slugs: list[str],
+    coordinator: ComfortDataUpdateCoordinator,
+    area_ids: list[str],
     entry_id: str = "comfort",
     entry_title: str = "Home",
 ) -> list[SensorEntity]:
-    """Create home-level aggregated sensors."""
-    if not area_slugs:
+    """Create home-level aggregated sensors.
+
+    The aggregations read the shared coordinator, so they receive the
+    monitored area ids instead of entity ids to scrape.
+    """
+    if not area_ids:
         return []
     return [
         ComfortGroupTemperatureSensor(
-            hass, area_slugs, entry_id=entry_id, entry_title=entry_title
+            coordinator, area_ids, entry_id=entry_id, entry_title=entry_title
         ),
         ComfortGroupRelativeHumiditySensor(
-            hass, area_slugs, entry_id=entry_id, entry_title=entry_title
+            coordinator, area_ids, entry_id=entry_id, entry_title=entry_title
         ),
         ComfortGroupAbsoluteHumiditySensor(
-            hass, area_slugs, entry_id=entry_id, entry_title=entry_title
+            coordinator, area_ids, entry_id=entry_id, entry_title=entry_title
         ),
         ComfortGroupDewPointSensor(
-            hass, area_slugs, entry_id=entry_id, entry_title=entry_title
+            coordinator, area_ids, entry_id=entry_id, entry_title=entry_title
         ),
     ]
 
@@ -176,10 +180,10 @@ async def _async_setup_sensors(
         )
     )
 
-    area_slugs: list[str] = []
+    area_ids: list[str] = []
 
     for area_id, area_data in coordinator.data.items():
-        area_slugs.append(area_data.area_slug)
+        area_ids.append(area_id)
         entities.extend(
             [
                 ComfortAreaTemperatureSensor(
@@ -271,8 +275,8 @@ async def _async_setup_sensors(
 
     entities.extend(
         _create_home_entities(
-            hass,
-            area_slugs,
+            coordinator,
+            area_ids,
             entry_id=entry_id,
             entry_title=entry_title,
         )

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from homeassistant.core import HomeAssistant
-
+from ...coordinator import ComfortDataUpdateCoordinator
 from ..metrics import AbsoluteHumidityMetricMixin
 from .base import ComfortGroupSensorBase
 
@@ -11,16 +10,18 @@ class ComfortGroupAbsoluteHumiditySensor(
 ):
     """Group aggregated absolute humidity sensor (DRY reusable metric)."""
 
+    _data_field = "humidity_absolute"
+
     def __init__(
         self,
-        hass: HomeAssistant,
-        area_slugs: list[str],
+        coordinator: ComfortDataUpdateCoordinator,
+        area_ids: list[str],
         entry_id: str = "comfort",
         entry_title: str = "Home",
     ) -> None:
         super().__init__(
-            hass,
-            area_slugs,
+            coordinator,
+            area_ids,
             "absolute_humidity",
             entry_id=entry_id,
             entry_title=entry_title,

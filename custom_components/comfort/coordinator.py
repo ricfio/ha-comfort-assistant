@@ -253,8 +253,12 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
             self._unsub_trackers = []
         await super().async_shutdown()
 
-    def _get_outdoor_values(self) -> tuple[float | None, float | None]:
-        """Get outdoor temperature and humidity."""
+    def get_outdoor_values(self) -> tuple[float | None, float | None]:
+        """Get outdoor temperature and humidity.
+
+        Public so entities can expose outdoor values (e.g. the group
+        temperature delta attribute) without scraping entity ids.
+        """
         outdoor_temperature = None
         outdoor_humidity = None
 
@@ -293,7 +297,7 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
 
     async def _async_update_data(self) -> dict[str, AreaComfortData]:
         """Calculate comfort data for all areas."""
-        outdoor_temperature, outdoor_humidity = self._get_outdoor_values()
+        outdoor_temperature, outdoor_humidity = self.get_outdoor_values()
         outdoor_absolute_humidity = (
             calculate_absolute_humidity(outdoor_temperature, outdoor_humidity)
             if (outdoor_temperature is not None and outdoor_humidity is not None)

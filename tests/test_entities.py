@@ -3,7 +3,17 @@ from __future__ import annotations
 import pytest
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.util import slugify
 
+from custom_components.comfort.const import (
+    CONF_OUTDOOR,
+    CONF_OUTDOOR_HUMIDITY_SENSOR,
+    CONF_OUTDOOR_TEMPERATURE_SENSOR,
+)
+from custom_components.comfort.coordinator import (
+    AreaComfortData,
+    ComfortDataUpdateCoordinator,
+)
 from custom_components.comfort.entities import (
     TemperatureMetricMixin,
     RelativeHumidityMetricMixin,
@@ -13,6 +23,10 @@ from custom_components.comfort.entities import (
     ComfortOutdoorRelativeHumiditySensor,
     ComfortOutdoorAbsoluteHumiditySensor,
     ComfortOutdoorDewPointSensor,
+    ComfortGroupTemperatureSensor,
+    ComfortGroupRelativeHumiditySensor,
+    ComfortGroupAbsoluteHumiditySensor,
+    ComfortGroupDewPointSensor,
 )
 
 
@@ -134,3 +148,120 @@ async def test_outdoor_sensors_without_weather_have_no_fallback(
 
     assert temperature.native_value is None
     assert humidity.native_value is None
+
+
+def _area_data(area_id: str, name: str, **values) -> AreaComfortData:
+    """Build coordinator area data with the given metric values."""
+    return AreaComfortData(
+        area_id=area_id,
+        area_name=name,
+        area_slug=slugify(name),
+        **values,
+    )
+
+
+async def test_group_sensors_average_coordinator_data(hass: HomeAssistant):
+    """Group sensors average the per-area values held by the coordinator."""
+    coordinator = ComfortDataUpdateCoordinator(hass, {})
+    coordinator.data = {
+        "living_room": _area_data(
+            "living_room",
+            "Living Room",
+            temperature=21.5,
+            humidity=50.0,
+            humidity_absolute=9.9,
+            dew_point=10.6,
+        ),
+        "bedroom": _area_data(
+            "bedroom",
+            "Bedroom",
+            temperature=19.0,
+            humidity=60.0,
+            humidity_absolute=9.7,
+            dew_point=11.0,
+        ),
+    }
+    area_ids = ["living_room", "bedroom"]
+
+    temperature = ComfortGroupTemperatureSensor(coordinator, area_ids)
+    humidity = ComfortGroupRelativeHumiditySensor(coordinator, area_ids)
+    absolute_humidity = ComfortGroupAbsoluteHumiditySensor(coordinator, area_ids)
+    dew_point = ComfortGroupDewPointSensor(coordinator, area_ids)
+
+    assert temperature.native_value == 20.25
+    assert humidity.native_value == 55.0
+    assert absolute_humidity.native_value == 9.8
+    assert dew_point.native_value == 10.8
+
+
+async def test_group_sensors_skip_areas_without_data(hass: HomeAssistant):
+    """Areas without a value are skipped; no values at all means unknown."""
+    coordinator = ComfortDataUpdateCoordinator(hass, {})
+    coordinator.data = {
+        "living_room": _area_data("living_room", "Living Room"),
+        "bedroom": _area_data("bedroom", "Bedroom"),
+    }
+
+    temperature = ComfortGroupTemperatureSensor(coordinator, ["living_room", "bedroom"])
+    humidity = ComfortGroupRelativeHumiditySensor(
+        coordinator, ["living_room", "bedroom"]
+    )
+    # Neither area has data: the aggregation stays unknown.
+    assert temperature.native_value is None
+    assert humidity.native_value is None
+
+    # One area reporting is enough for a one-area average.
+    coordinator.data["bedroom"].temperature = 19.0
+    coordinator.data["bedroom"].humidity = 55.0
+    assert temperature.native_value == 19.0
+    assert humidity.native_value == 55.0
+
+
+async def test_group_sensor_ignores_unknown_area_ids(hass: HomeAssistant):
+    """Area ids missing from the coordinator data are ignored."""
+    coordinator = ComfortDataUpdateCoordinator(hass, {})
+    coordinator.data = {
+        "living_room": _area_data("living_room", "Living Room", temperature=21.5)
+    }
+
+    temperature = ComfortGroupTemperatureSensor(
+        coordinator, ["living_room", "ghost_area"]
+    )
+    assert temperature.native_value == 21.5
+
+    # No coordinator data at all (before the first refresh): unknown.
+    empty = ComfortGroupTemperatureSensor(coordinator, ["living_room", "ghost_area"])
+    coordinator.data = None
+    assert empty.native_value is None
+
+
+async def test_group_temperature_attributes_read_coordinator_outdoor(
+    hass: HomeAssistant, mock_states
+):
+    """The outdoor delta attribute comes from the coordinator, not from scraping the outdoor entity."""
+    mock_states("sensor.outdoor_temperature", "15.0")
+    mock_states("sensor.outdoor_humidity", "60.0")
+    # The old implementation scraped this very entity id: it must stay unread.
+    mock_states("sensor.comfort_outdoor_temperature", "99.0")
+
+    coordinator = ComfortDataUpdateCoordinator(
+        hass,
+        {
+            CONF_OUTDOOR: {
+                CONF_OUTDOOR_TEMPERATURE_SENSOR: "sensor.outdoor_temperature",
+                CONF_OUTDOOR_HUMIDITY_SENSOR: "sensor.outdoor_humidity",
+            }
+        },
+    )
+    coordinator.data = {
+        "living_room": _area_data(
+            "living_room", "Living Room", temperature=21.5, humidity=50.0
+        )
+    }
+
+    temperature = ComfortGroupTemperatureSensor(coordinator, ["living_room"])
+    attributes = temperature.extra_state_attributes
+
+    assert attributes["outdoor_temperature"] == 15.0
+    assert attributes["temperature_delta_outdoor"] == 6.5
+    assert attributes["status"] == "comfortable"

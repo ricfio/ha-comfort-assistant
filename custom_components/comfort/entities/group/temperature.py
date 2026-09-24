@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from homeassistant.core import HomeAssistant
-
+from ...coordinator import ComfortDataUpdateCoordinator
 from ...engine import evaluate_temperature_status
 from ..metrics import TemperatureMetricMixin
 from .base import ComfortGroupSensorBase
@@ -11,16 +10,21 @@ class ComfortGroupTemperatureSensor(TemperatureMetricMixin, ComfortGroupSensorBa
     """Group aggregated temperature sensor with comfort status and outdoor delta."""
 
     _attr_icon = "mdi:home-thermometer"
+    _data_field = "temperature"
 
     def __init__(
         self,
-        hass: HomeAssistant,
-        area_slugs: list[str],
+        coordinator: ComfortDataUpdateCoordinator,
+        area_ids: list[str],
         entry_id: str = "comfort",
         entry_title: str = "Home",
     ) -> None:
         super().__init__(
-            hass, area_slugs, "temperature", entry_id=entry_id, entry_title=entry_title
+            coordinator,
+            area_ids,
+            "temperature",
+            entry_id=entry_id,
+            entry_title=entry_title,
         )
 
     @property
@@ -40,13 +44,9 @@ class ComfortGroupTemperatureSensor(TemperatureMetricMixin, ComfortGroupSensorBa
                 "hot": "#e74c3c",
                 "unknown": "#95a5a6",
             }
-            outdoor_state = self.hass.states.get("sensor.comfort_outdoor_temperature")
-            outdoor_temperature = None
-            if outdoor_state and outdoor_state.state not in ("unknown", "unavailable"):
-                try:
-                    outdoor_temperature = float(outdoor_state.state)
-                except (ValueError, TypeError):
-                    pass
+            # Outdoor values come from the coordinator (configured
+            # sensors/weather), not from the outdoor entity by id.
+            outdoor_temperature, _ = self.coordinator.get_outdoor_values()
             return {
                 "status": status,
                 "color": color_map.get(status, "grey"),
