@@ -15,6 +15,7 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers import area_registry as ar, selector
 
+from .flow_mixin import AreaStepMixin
 from .const import (
     CONF_HUMIDITY,
     CONF_INTERNAL,
@@ -68,7 +69,15 @@ def _number_selector(category: str, key: str) -> selector.NumberSelector:
     )
 
 
-class ComfortOptionsFlow(config_entries.OptionsFlow):
+# Override field definitions for the AreaStepMixin.
+# Each tuple is (field_key, selector_instance).
+_OVERRIDE_FIELD_SELECTORS: tuple[tuple[str, selector.NumberSelector], ...] = tuple(
+    (_field_key(category, key), _number_selector(category, key))
+    for category, key in _OVERRIDE_FIELDS
+)
+
+
+class ComfortOptionsFlow(AreaStepMixin, config_entries.OptionsFlow):
     """Handle options flow for Comfort Assistant."""
 
     def __init__(self) -> None:
@@ -77,6 +86,38 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
         self._selected_areas: list[str] = []
         self._area_index: int = 0
         self._overrides: dict[str, dict[str, dict[str, Any]]] = {}
+
+    # --- AreaStepMixin implementation ---
+
+    @property
+    def _area_fields(self) -> tuple[tuple[str, selector.Selector], ...]:
+        return _OVERRIDE_FIELD_SELECTORS
+
+    def _set_area_data(self, area_id: str, data: dict[str, Any]) -> None:
+        # Convert the flat form fields back to the nested override structure.
+        nested: dict[str, dict[str, Any]] = {}
+        for field_key, value in data.items():
+            for category, key in _OVERRIDE_FIELDS:
+                if field_key == _field_key(category, key):
+                    nested.setdefault(category, {})[key] = value
+                    break
+        self._overrides[area_id] = nested
+
+    def _pop_area_data(self, area_id: str) -> None:
+        self._overrides.pop(area_id, None)
+
+    async def _async_get_area_defaults(self, area_id: str) -> dict[str, Any]:
+        existing = self._current_overrides().get(area_id, {})
+        return {
+            _field_key(category, key): existing.get(category, {}).get(key, vol.UNDEFINED)
+            for category, key in _OVERRIDE_FIELDS
+        }
+
+    def _get_area_name(self, area_id: str) -> str:
+        area = ar.async_get(self.hass).async_get_area(area_id)
+        return area.name if area else area_id
+
+    # --- End AreaStepMixin implementation ---
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -130,7 +171,7 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
                     selector.SelectSelectorConfig(
                         options=[
                             selector.SelectOptionDict(
-                                value=area_id, label=self._area_name(area_id)
+                                value=area_id, label=self._get_area_name(area_id)
                             )
                             for area_id in configured
                         ],
@@ -142,45 +183,10 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
         )
         return self.async_show_form(step_id="overrides", data_schema=schema)
 
-    async def async_step_area(
-        self, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
-        """Manage the override thresholds of each selected area, one step per area."""
-        if user_input is not None and self._area_index < len(self._selected_areas):
-            area_id = self._selected_areas[self._area_index]
-            override: dict[str, dict[str, Any]] = {}
-            for category, key in _OVERRIDE_FIELDS:
-                value = user_input.get(_field_key(category, key))
-                if value is not None:
-                    override.setdefault(category, {})[key] = value
-            if override:
-                self._overrides[area_id] = override
-            else:
-                self._overrides.pop(area_id, None)
-            self._area_index += 1
-
-        if self._area_index < len(self._selected_areas):
-            area_id = self._selected_areas[self._area_index]
-            existing = self._current_overrides().get(area_id, {})
-            schema = vol.Schema(
-                {
-                    vol.Optional(
-                        _field_key(category, key),
-                        default=existing.get(category, {}).get(key, vol.UNDEFINED),
-                    ): _number_selector(category, key)
-                    for category, key in _OVERRIDE_FIELDS
-                }
-            )
-            return self.async_show_form(
-                step_id="area",
-                data_schema=schema,
-                description_placeholders={"area_name": self._area_name(area_id)},
-            )
-
-        return self._async_finish()
-
     def _async_finish(self) -> config_entries.ConfigFlowResult:
         """Store thresholds and per-area overrides in the entry options."""
+        # _set_area_data already stores nested overrides; only configured
+        # areas with overrides are persisted.
         overrides = {}
         for area_id in self._configured_areas():
             override = self._overrides.get(area_id)
@@ -219,8 +225,3 @@ class ComfortOptionsFlow(config_entries.OptionsFlow):
         """Return the stored per-area overrides (options first, legacy data fallback)."""
         entry = self.config_entry
         return entry.options.get(CONF_OVERRIDES) or entry.data.get(CONF_OVERRIDES) or {}
-
-    def _area_name(self, area_id: str) -> str:
-        """Return the display name of an area."""
-        area = ar.async_get(self.hass).async_get_area(area_id)
-        return area.name if area else area_id

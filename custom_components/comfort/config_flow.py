@@ -37,6 +37,7 @@ from .const import (
     DEFAULT_WEATHER_ENTITY,
     DOMAIN,
 )
+from .flow_mixin import AreaStepMixin
 from .helpers import async_detect_area_entities, parse_area_config
 from .options_flow import ComfortOptionsFlow
 
@@ -110,7 +111,7 @@ def _area_field_default(
     return vol.UNDEFINED
 
 
-class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Comfort Assistant."""
 
     VERSION = 1
@@ -122,6 +123,32 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._selected_areas: list[str] = []
         self._area_index: int = 0
         self._area_sensors: dict[str, dict[str, str]] = {}
+
+    # --- AreaStepMixin implementation ---
+
+    @property
+    def _area_fields(self) -> tuple[tuple[str, selector.Selector], ...]:
+        return _AREA_SENSOR_SELECTORS
+
+    def _set_area_data(self, area_id: str, data: dict[str, Any]) -> None:
+        self._area_sensors[area_id] = data
+
+    def _pop_area_data(self, area_id: str) -> None:
+        self._area_sensors.pop(area_id, None)
+
+    async def _async_get_area_defaults(self, area_id: str) -> dict[str, Any]:
+        current = self._area_sensors.get(area_id, {})
+        detected = await async_detect_area_entities(self.hass, area_id)
+        return {
+            key: _area_field_default(key, current, detected)
+            for key, _ in _AREA_SENSOR_SELECTORS
+        }
+
+    def _get_area_name(self, area_id: str) -> str:
+        area = ar.async_get(self.hass).async_get_area(area_id)
+        return area.name if area else area_id
+
+    # --- End AreaStepMixin implementation ---
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -209,47 +236,6 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data_schema=schema,
             errors=errors,
         )
-
-    async def async_step_area(
-        self, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
-        """Handle the sensors of each selected area, one step per area."""
-        if user_input is not None and self._area_index < len(self._selected_areas):
-            area_id = self._selected_areas[self._area_index]
-            sensors = {
-                key: value
-                for key, _ in _AREA_SENSOR_SELECTORS
-                if (value := user_input.get(key))
-            }
-            if sensors:
-                self._area_sensors[area_id] = sensors
-            else:
-                self._area_sensors.pop(area_id, None)
-            self._area_index += 1
-
-        if self._area_index < len(self._selected_areas):
-            area_id = self._selected_areas[self._area_index]
-            area = ar.async_get(self.hass).async_get_area(area_id)
-            current = self._area_sensors.get(area_id, {})
-            detected = await async_detect_area_entities(self.hass, area_id)
-            schema = vol.Schema(
-                {
-                    vol.Optional(
-                        key,
-                        default=_area_field_default(key, current, detected),
-                    ): entity_selector
-                    for key, entity_selector in _AREA_SENSOR_SELECTORS
-                }
-            )
-            return self.async_show_form(
-                step_id="area",
-                data_schema=schema,
-                description_placeholders={
-                    "area_name": area.name if area else area_id,
-                },
-            )
-
-        return self._async_finish()
 
     def _async_finish(self) -> config_entries.ConfigFlowResult:
         """Create the entry (user flow) or update it (reconfigure flow)."""
