@@ -14,6 +14,7 @@ from custom_components.comfort.engine import (
     Level,
     MoldRisk,
     Ventilation,
+    VentilationAdvice,
     WindowState,
     WindowAdvice,
     HeatingAdvice,
@@ -268,3 +269,108 @@ def test_evaluate_area_advice():
     # Immutability check
     with pytest.raises(AttributeError):
         adv.window_advice = WindowAdvice.CLOSE  # type: ignore
+
+    # 9. Partial data: temperature known, humidity missing -> advice from
+    # temperature only (alerts ventilation is UNKNOWN without humidity)
+    alerts = evaluate_area_alerts(21.5, None, 10.0, 70.0)
+    adv = evaluate_area_advice(
+        alerts.ventilation,
+        WindowState.CLOSED,
+        None,
+        max_dur,
+        temp=21.5,
+        humidity=None,
+        mold_risk=alerts.mold_risk,
+    )
+    assert adv.heating == HeatingAdvice.OK
+    assert adv.cooling == CoolingAdvice.OK
+    assert adv.dehumidification == DehumidificationAdvice.UNKNOWN
+    assert adv.window_advice == WindowAdvice.OK
+    assert adv.action == "none"
+
+    # 10. No environmental data at all (no temp, no humidity) -> unknown
+    adv = evaluate_area_advice(
+        Ventilation.UNKNOWN,
+        WindowState.UNKNOWN,
+        None,
+        max_dur,
+        temp=None,
+        humidity=None,
+    )
+    assert adv.action == "unknown"
+
+    # 11. Temperature only, out of range -> heat/cool advice still given
+    adv = evaluate_area_advice(
+        Ventilation.UNKNOWN, WindowState.CLOSED, None, max_dur, temp=15.0, humidity=None
+    )
+    assert adv.heating == HeatingAdvice.HEATING
+    assert adv.action == "heat"
+
+    adv = evaluate_area_advice(
+        Ventilation.UNKNOWN, WindowState.CLOSED, None, max_dur, temp=28.0, humidity=None
+    )
+    assert adv.cooling == CoolingAdvice.COOLING
+    assert adv.action == "cool"
+
+    # 12. Humidity only (temp missing), in range -> no dehumidification needed
+    adv = evaluate_area_advice(
+        Ventilation.UNKNOWN,
+        WindowState.UNKNOWN,
+        None,
+        max_dur,
+        temp=None,
+        humidity=50.0,
+    )
+    assert adv.dehumidification == DehumidificationAdvice.OK
+    assert adv.action == "none"
+
+    # 13. Ventilation unknown (e.g. no humidity), window open beyond max
+    # duration -> close advice still given (duration-based, independent of
+    # ventilation)
+    adv = evaluate_area_advice(
+        Ventilation.UNKNOWN,
+        WindowState.OPEN,
+        timedelta(minutes=31),
+        max_dur,
+        temp=21.5,
+        humidity=None,
+    )
+    assert adv.window_advice == WindowAdvice.CLOSE
+    assert adv.ventilation == VentilationAdvice.UNKNOWN
+    assert adv.action == "close_window"
+
+    # 14. Ventilation unknown, window recently opened -> ok
+    adv = evaluate_area_advice(
+        Ventilation.UNKNOWN,
+        WindowState.OPEN,
+        timedelta(minutes=5),
+        max_dur,
+        temp=21.5,
+        humidity=None,
+    )
+    assert adv.window_advice == WindowAdvice.OK
+    assert adv.action == "none"
+
+    # 15. Ventilation unknown, window closed -> ok
+    adv = evaluate_area_advice(
+        Ventilation.UNKNOWN,
+        WindowState.CLOSED,
+        None,
+        max_dur,
+        temp=21.5,
+        humidity=None,
+    )
+    assert adv.window_advice == WindowAdvice.OK
+    assert adv.action == "none"
+
+    # 16. Ventilation unknown, window open without duration -> unknown
+    adv = evaluate_area_advice(
+        Ventilation.UNKNOWN,
+        WindowState.OPEN,
+        None,
+        max_dur,
+        temp=21.5,
+        humidity=None,
+    )
+    assert adv.window_advice == WindowAdvice.UNKNOWN
+    assert adv.action == "none"

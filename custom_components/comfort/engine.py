@@ -120,22 +120,13 @@ class AreaAdvice:
             return "close_window"
         if self.ventilation == VentilationAdvice.VENTILATE:
             return "ventilate"
-        if any(
-            v
-            in (
-                WindowAdvice.UNKNOWN,
-                HeatingAdvice.UNKNOWN,
-                CoolingAdvice.UNKNOWN,
-                DehumidificationAdvice.UNKNOWN,
-                VentilationAdvice.UNKNOWN,
-            )
-            for v in (
-                self.window_advice,
-                self.heating,
-                self.cooling,
-                self.dehumidification,
-                self.ventilation,
-            )
+        # "unknown" only when no core environmental data is available at all
+        # (no temperature and no humidity, see docs/decision_model.md): with
+        # partial data the advice derives from what is measurable.
+        if (
+            self.heating == HeatingAdvice.UNKNOWN
+            and self.cooling == CoolingAdvice.UNKNOWN
+            and self.dehumidification == DehumidificationAdvice.UNKNOWN
         ):
             return "unknown"
         return "none"
@@ -250,35 +241,32 @@ def evaluate_area_advice(
         vent_enum = Ventilation.RECOMMENDED
 
     if vent_enum == Ventilation.UNKNOWN:
-        window_advice = WindowAdvice.UNKNOWN
         ventilation_advice = VentilationAdvice.UNKNOWN
     elif vent_enum in (Ventilation.RECOMMENDED, Ventilation.REQUIRED):
         ventilation_advice = VentilationAdvice.VENTILATE
+    else:
+        ventilation_advice = VentilationAdvice.OK
+
+    # Window advice is duration-based and independent of the ventilation
+    # evaluation: a window open for too long should be closed even when
+    # ventilation cannot be evaluated (e.g. no humidity sensor). Only the
+    # "open the window" recommendation requires ventilation to be known.
+    if vent_enum in (Ventilation.RECOMMENDED, Ventilation.REQUIRED):
         if win_enum == WindowState.CLOSED:
             window_advice = WindowAdvice.OPEN
-        elif win_enum == WindowState.OPEN:
-            if window_open_duration is None:
-                window_advice = WindowAdvice.UNKNOWN
-            else:
-                window_advice = WindowAdvice.OK
+        elif win_enum == WindowState.OPEN and window_open_duration is not None:
+            window_advice = WindowAdvice.OK
         else:
             window_advice = WindowAdvice.UNKNOWN
-    elif vent_enum == Ventilation.OK:
-        ventilation_advice = VentilationAdvice.OK
-        if win_enum == WindowState.CLOSED:
-            window_advice = WindowAdvice.OK
-        elif win_enum == WindowState.OPEN:
-            if window_open_duration is None:
-                window_advice = WindowAdvice.UNKNOWN
-            elif window_open_duration > max_open_duration:
-                window_advice = WindowAdvice.CLOSE
-            else:
-                window_advice = WindowAdvice.OK
+    elif win_enum == WindowState.OPEN:
+        if window_open_duration is None:
+            window_advice = WindowAdvice.UNKNOWN
+        elif window_open_duration > max_open_duration:
+            window_advice = WindowAdvice.CLOSE
         else:
             window_advice = WindowAdvice.OK
     else:
-        window_advice = WindowAdvice.UNKNOWN
-        ventilation_advice = VentilationAdvice.UNKNOWN
+        window_advice = WindowAdvice.OK
 
     return AreaAdvice(
         window_advice=window_advice,
