@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
@@ -41,7 +43,7 @@ class ComfortGroupSensorBase(ComfortBaseGroupSensor):
         self.sensor_type = sensor_type
         self._entry_id = entry_id
         self._entry_title = entry_title
-        self._unsub = None
+        self._unsub: Callable[[], None] | None = None
         self._attr_unique_id = f"{entry_id}_home_{sensor_type}"
         self._attr_translation_key = f"home_{sensor_type}"
         self._attr_suggested_object_id = f"comfort_home_{sensor_type}"

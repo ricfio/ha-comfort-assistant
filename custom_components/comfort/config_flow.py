@@ -19,7 +19,7 @@ from .const import (
     CONF_THRESHOLDS,
     CONF_OVERRIDES,
 )
-from .helpers import parse_area_config
+from .options_flow import ComfortOptionsFlow
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -239,7 +239,7 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     @staticmethod
     def async_get_options_flow(
-        config_entry: config_entries.ConfigFlow,
+        config_entry: config_entries.ConfigEntry,
     ) -> ComfortOptionsFlow:
         """Get the options flow for this handler."""
         return ComfortOptionsFlow()

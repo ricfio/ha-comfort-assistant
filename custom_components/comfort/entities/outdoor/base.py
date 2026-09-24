@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
@@ -26,7 +28,7 @@ class ComfortOutdoorBaseSensor(SensorEntity):
         self._outdoor_temperature_sensor = outdoor_temperature_sensor
         self._outdoor_humidity_sensor = outdoor_humidity_sensor
         self._entry_id = entry_id
-        self._unsub = None
+        self._unsub: Callable[[], None] | None = None
 
         self._attr_translation_key = f"outdoor_{sensor_type}"
         self._attr_unique_id = f"{entry_id}_outdoor_{sensor_type}"
