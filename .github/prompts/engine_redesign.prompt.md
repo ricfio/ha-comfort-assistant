@@ -1,10 +1,10 @@
 # Task: Riprogettazione dell'Engine di Comfort — Motore Agnostico con Score 0-100 (Comfort Assistant)
 
-> **Stato del documento: BOZZA 4 — specifica dettagliata delle Fasi 1-3.**
-> Questo prompt cresce per iterazioni. Decisioni strategiche e contratti dati sono approvati;
-> le specifiche delle Fasi 1-3 sono **proposte** in questa bozza e vanno confermate dall'utente
-> (comprese le tre precisazioni tecniche emerse durante la stesura, vedi Note di avanzamento).
-> Le Fasi 4-9 verranno specificate nelle iterazioni successive, prima di essere eseguite.
+> **Stato del documento: BOZZA 6 — specifica dettagliata delle Fasi 7-9.**
+> Questo prompt cresce per iterazioni. Strategia, contratti dati e specifiche delle Fasi 1-6 sono approvate;
+> le specifiche delle Fasi 7-9 sono **proposte** in questa bozza e vanno confermate dall'utente
+> (comprese le precisazioni tecniche emerse durante la stesura, vedi Note di avanzamento).
+> Dopo la conferma inizia l'esecuzione: una fase per sessione.
 
 ## 🎯 Obiettivo
 
@@ -267,6 +267,8 @@ class EngineConfig:
     min_comfortable_temp: float = 18.0   # chiave options esistente
     max_comfortable_temp: float = 26.0   # chiave options esistente
     band_margin: float = 6.0             # punto-0 della curva di fallback oltre la banda
+    min_critical_temp: float = 16.0      # chiave options esistente; suggested_action (precisazione BOZZA 5)
+    max_critical_temp: float = 28.0      # chiave options esistente; suggested_action (precisazione BOZZA 5)
     # ── Igrometrico ──
     min_comfortable_hum: float = 40.0    # chiave options esistente
     max_comfortable_hum: float = 60.0     # chiave options esistente
@@ -334,7 +336,7 @@ class PillarResult:
 
 @dataclass(frozen=True)
 class SafetyResult:
-    mold_risk: MoldRisk                 # vocabolario esistente
+    mold_risk: MoldRisk                 # vocabolario esposto: low/medium/high (precisazione BOZZA 5)
     mold_exposure: float                # %·h
     condensation_margin: float | None   # ta − dew_point; None senza T+RH
     applied_cap: float | None           # tetto applicato (69/34); None se nessun cap
@@ -352,7 +354,7 @@ class AreaEvaluation:
     safety: SafetyResult
     alerts: AreaAlerts             # contratto esistente, invariato
     advice: AreaAdvice              # contratto esistente, invariato
-    suggested_action: str          # cablato: none/open_window/close_window/heat/cool/dehumidify/ventilate/unknown
+    suggested_action: str          # cablato, modello decisionale: none/monitor/ventilate/heating/cooling/dehumidify_or_heat + unknown (precisazione BOZZA 5)
     issues: list[str]              # machine-readable, es. ["thermal_cold", "co2_high", "mold_exposure_medium"]
     # Metriche derivate — vocabolari e semantica identici agli odierni AreaComfortData:
     temperature_status: str        # cold/comfortable/hot/unknown
@@ -440,11 +442,11 @@ I default sono dichiarati inline nei contratti; qui se ne spiega la scelta — q
 
 ---
 
-## 🛠️ Fasi di Lavoro (Fasi 1-3 specificate; 4-9 in scheletro)
+## 🛠️ Fasi di Lavoro (Fasi 1-9 specificate)
 
 > Ogni fase: una sessione, test, spunta di avanzamento, commit Conventional suggerito
 > (**senza mai eseguire `git commit` né `git add`**, come da AGENTS.md).
-> Le specifiche delle Fasi 4-9 verranno scritte nelle iterazioni successive, prima di eseguirle.
+> Tutte le fasi sono specificate; l'esecuzione avviene una fase per sessione, dopo la conferma della specifica.
 
 ### Fase 1 — Package `engine/`, contratti dati e adapter puro
 
@@ -482,6 +484,8 @@ I default sono dichiarati inline nei contratti; qui se ne spiega la scelta — q
 | :-- | :-- |
 | `thresholds.temperature.min_comfortable` | `min_comfortable_temp` |
 | `thresholds.temperature.max_comfortable` | `max_comfortable_temp` |
+| `thresholds.temperature.min_critical` | `min_critical_temp` |
+| `thresholds.temperature.max_critical` | `max_critical_temp` |
 | `thresholds.humidity.min_comfortable` | `min_comfortable_hum` |
 | `thresholds.humidity.max_comfortable` | `max_comfortable_hum` |
 | `thresholds.humidity.mold_medium` | `mold_medium` |
@@ -558,7 +562,7 @@ I default sono dichiarati inline nei contratti; qui se ne spiega la scelta — q
      - `status` = `humidity_status` con semantica invariata (dry/comfortable/humid/unknown).
    - `update_mold_exposure(prior, humidity, dt, config) -> float` — `E = prior·exp(−ln2·dt/exposure_half_life) + max(0, RH − mold_medium)·dt_h`; RH assente → solo decadimento; `dt` None o prima valutazione → 0.
    - `evaluate_safety(temperature, humidity, state, dt, config) -> SafetyResult`:
-     - Aggiorna l'esposizione; `mold_risk` con **isteresi** (da `state.mold_risk`): MEDIUM se E ≥ `exposure_medium` **o fast path** RH > `mold_high`; HIGH se E ≥ `exposure_high`; discesa solo sotto soglia − `exposure_hysteresis` (MEDIUM→OK sotto 15 %·h, HIGH→MEDIUM sotto 55 %·h).
+     - Aggiorna l'esposizione; `mold_risk` con **isteresi** (da `state.mold_risk`): MEDIUM se E ≥ `exposure_medium` **o fast path** RH > `mold_high`; HIGH se E ≥ `exposure_high`; discesa solo sotto soglia − `exposure_hysteresis` (MEDIUM→low sotto 15 %·h, HIGH→MEDIUM sotto 55 %·h).
      - `condensation_margin = ta − dew_point` (solo con T+RH); warning se < `condensation_warning`.
      - `applied_cap`: HIGH → 34, MEDIUM → 69, altrimenti None.
      - `mold_exposure` nel result = **nuova** esposizione (da persistere nello stato).
@@ -568,8 +572,8 @@ I default sono dichiarati inline nei contratti; qui se ne spiega la scelta — q
    - Blend: 22 °C/50% → 100 (RH e DP entrambi in plateau).
    - Esposizione: step orari a RH 80% → MEDIUM entro ~3h; RH 76% → fast path immediato; isteresi di sgancio; decadimento: E=40, 24h senza letture → ~20.
    - Condensazione: margine con i dew point esatti di `psychrometrics`; warning sotto 3 °C.
-   - Cap: MEDIUM → 69; HIGH → 34; ok → None.
-   - Prima valutazione (`state` None): E=0, rischio ok (o fast path).
+   - Cap: MEDIUM → 69; HIGH → 34; low → None.
+   - Prima valutazione (`state` None): E=0, rischio low (o fast path).
    - `humidity_status` invariato.
 
 **Criteri di accettazione**:
@@ -578,11 +582,181 @@ I default sono dichiarati inline nei contratti; qui se ne spiega la scelta — q
 - [ ] `humidity_status` con semantica identica all'attuale.
 - [ ] `make test` e `make lint` passano.
 
-**Fasi 4-9 (scheletro — specifica nelle iterazioni successive):**
-- **Fase 4 — Pilastro qualità dell'aria**: curva CO₂ continua, media pesata nel tempo, stati esistenti invariati.
-- **Fase 5 — Aggregazione**: score 0-100, pesi e rinormalizzazione, cap di sicurezza, confidenza, livelli con isteresi, smoothing.
-- **Fase 6 — Advice unificata**: porting della semantica esistente nel nuovo layer + `suggested_action` cablato.
-- **Fase 7 — Integrazione `evaluate()` e migrazione del coordinator**: il flusso HA passa interamente dal nuovo engine; zero cambiamenti visibili per l'utente (salvo divergenze approvate).
+### Fase 4 — Pilastro qualità dell'aria (CO₂)
+
+> **Commit suggerito**: `feat(engine): add air quality pillar with continuous CO2 curve and EMA`
+
+**Obiettivo**: pilastro della qualità dell'aria basato su CO₂: curva continua (tipo scala Pettenkofer), media pesata esponenziale nel tempo (EMA) con costante configurabile, combinazione istantanea/accumulo, `co2_status` invariato.
+
+**File coinvolti**: `engine/air_quality.py` (nuovo), `tests/test_engine_air_quality.py` (nuovo).
+
+**Attività**:
+
+1. **`engine/air_quality.py`**:
+   - `evaluate_co2_curve(ppm: float, config: EngineConfig) -> float` — curva continua a tratti basata sui punti approvati:
+     - `ppm ≤ co2_optimal` (800) → 100.
+     - `co2_optimal < ppm ≤ co2_acceptable` (800–1000) → interpolazione lineare da 100 a 90.
+     - `co2_acceptable < ppm ≤ co2_high` (1000–1500) → interpolazione lineare da 90 a 60.
+     - `co2_high < ppm ≤ co2_poor` (1500–2000) → interpolazione lineare da 60 a 30.
+     - `co2_poor < ppm ≤ co2_floor` (2000–5000) → interpolazione lineare da 30 a 0.
+     - `ppm > co2_floor` (5000) → 0.
+   - `update_co2_ema(prior_ema: float | None, ppm: float | None, dt: timedelta | None, tau: timedelta) -> float | None`:
+     - se `ppm` è None: ritorna `prior_ema` invariato (nessuna lettura: la memoria resta ferma — precisazione BOZZA 5).
+     - se `prior_ema` è None o `dt` è None o `dt.total_seconds() <= 0`: ritorna `ppm` (inizializzazione).
+     - altrimenti: `α = 1 − exp(−Δt / τ)`; `nuovo_ema = prior_ema + α·(ppm − prior_ema)`.
+   - `evaluate_air_quality(co2_ppm: float | None, prior_ema: float | None, dt: timedelta | None, config: EngineConfig) -> tuple[PillarResult, float | None]`:
+     - se `co2_ppm is None`:
+       - `PillarResult(score=None, available=False, status="unknown", details={"co2_instant": None, "co2_ema": prior_ema})`, nuovo EMA = `prior_ema`.
+     - se `co2_ppm` presente:
+       - aggiorna l'EMA tramite `update_co2_ema`.
+       - calcola `score_instant = evaluate_co2_curve(co2_ppm, config)`.
+       - calcola `score_ema = evaluate_co2_curve(nuovo_ema, config)`.
+       - `score = min(score_instant, score_ema)` — filosoficamente reattivo ai picchi e prudente nel recupero (razionale approvato BOZZA 3).
+       - `status = evaluate_co2_status(co2_ppm)` (ottimale/acceptable/high/critical invariato).
+       - `details = {"co2_instant": co2_ppm, "co2_ema": nuovo_ema, "score_instant": score_instant, "score_ema": score_ema}`.
+       - Ritorna `(PillarResult, nuovo_ema)`.
+2. **Test** (`test_engine_air_quality.py`):
+   - Curva continua: 400 → 100; 800 → 100; 900 → 95; 1000 → 90; 1250 → 75; 1500 → 60; 1750 → 45; 2000 → 30; 3500 → 15; 5000 → 0; 6000 → 0.
+   - Monotonia decrescente su tutto il dominio [0, 10000].
+   - EMA su sequenze temporali:
+     - step istantaneo 400 → 1600 ppm: al tempo zero EMA=400, dopo Δt = τ (45 min) EMA ≈ 400 + 0.632·1200 = 1158.4 ppm; dopo 3τ (135 min) EMA ≈ 1540 ppm.
+     - spike breve: 400 ppm per ore → spike a 2000 per 2 minuti → score istantaneo crolla a 30, score finale = 30 (min); appena torna a 400, score istantaneo sale a 100 ma EMA resta elevato (~470) → recupero graduale.
+     - `dt` None o prima valutazione: EMA = valore letto.
+     - `co2_ppm` None: l'EMA non cambia (`prior_ema`).
+   - `co2_status` semantica identica all'attuale (`optimal`/`acceptable`/`high`/`critical`).
+   - Pilastro non disponibile se `co2_ppm is None`.
+
+**Criteri di accettazione**:
+- [ ] Curva CO₂ continua con punti di controllo esatti ancorati alle specifiche.
+- [ ] EMA matematicamente corretta, con reattività al peggioramento istantaneo via `min(instant, ema)`.
+- [ ] `co2_status` preserva il vocabolario e le soglie esistenti.
+- [ ] `make test` e `make lint` passano.
+
+### Fase 5 — Aggregazione, pesi, cap di sicurezza, livelli e smoothing
+
+> **Commit suggerito**: `feat(engine): add score aggregation with safety cap, hysteresis levels and smoothing`
+
+**Obiettivo**: aggregare i tre pilastri nello score 0-100 unico: media pesata con rinormalizzazione sui pilastri disponibili, applicazione del cap di sicurezza della muffa, calcolo della confidenza, smoothing asimmetrico nel tempo, quantizzazione in livelli con isteresi.
+
+**File coinvolti**: `engine/aggregation.py` (nuovo), `tests/test_engine_aggregation.py` (nuovo).
+
+**Attività**:
+
+1. **Costanti del motore in `aggregation.py`** (non modificabili dall'utente — precisazione BOZZA 5):
+   - Soglie dei livelli: `EXCELLENT = 85.0`, `GOOD = 70.0`, `MODERATE = 50.0`, `POOR = 35.0` (sotto 35 = `CRITICAL`).
+   - Isteresi di livello: `LEVEL_HYSTERESIS = 3.0`.
+   - Pesi di confidenza dei sensori: `CONFIDENCE_WEIGHTS = {"temperature": 0.35, "humidity": 0.35, "co2": 0.20, "outdoor": 0.10}`.
+2. **`engine/aggregation.py`**:
+   - `calculate_raw_score(thermal: PillarResult, humidity: PillarResult, air: PillarResult, weights: Weights) -> float | None`:
+     - Regola di computabilità (approvata BOZZA 3): serve **almeno uno tra termico e igrometrico** disponibile. Se entrambi sono non disponibili → ritorna `None` (score `unknown`).
+     - Raccoglie i pilastri disponibili e i rispettivi pesi configurati (`weights.thermal`, `weights.humidity`, `weights.air`).
+     - Rinormalizzazione: `somma_pesi = sum(pesi_disponibili)`; se `somma_pesi == 0` → `None`.
+     - `raw = sum(score_i * peso_i) / somma_pesi`.
+   - `apply_safety_cap(score: float | None, safety: SafetyResult) -> tuple[float | None, float | None]`:
+     - se `score is None`: ritorna `(None, None)`.
+     - se `safety.applied_cap is not None`: ritorna `(min(score, safety.applied_cap), safety.applied_cap)`.
+     - altrimenti: ritorna `(score, None)`.
+   - `calculate_confidence(snapshot: AreaSnapshot, expected: ExpectedInputs) -> float`:
+     - Se nessun input è atteso (`expected` tutto False): calcola la confidenza sui disponibili effettivi rispetto a un set standard (T+RH=0.70, CO₂=0.20, out=0.10).
+     - Altrimenti: somma dei pesi dei sensori effettivamente presenti divisa per la somma dei pesi dei soli sensori attesi (`expected`). Confidenza sempre in [0.0, 1.0].
+   - `smooth_score(prior_smoothed: float | None, current_capped: float | None, dt: timedelta | None, applied_cap: float | None, config: EngineConfig) -> float | None` (firma aggiornata in BOZZA 6: include `applied_cap` — la BOZZA 5 dichiarava l'invariante del cap sullo smoothed ma non passava il cap alla funzione):
+     - se `current_capped is None`: ritorna `None`.
+     - se `prior_smoothed is None` o `dt is None` o `dt.total_seconds() <= 0`: ritorna `current_capped`.
+     - se `current_capped < prior_smoothed` (peggioramento): `τ = config.smoothing_tau_down` (5 min — reazione rapida).
+     - se `current_capped >= prior_smoothed` (miglioramento): `τ = config.smoothing_tau_up` (20 min — recupero graduale).
+     - `α = 1 − exp(−Δt / τ)`; `smoothed = prior_smoothed + α·(current_capped − prior_smoothed)`.
+     - ⚠️ **Invariante del cap** (precisazione BOZZA 5): anche il valore smoothed è vincolato al cap di sicurezza attivo: se `applied_cap` esiste, `smoothed = min(smoothed, applied_cap)`. La sicurezza non viene mai violata dall'inerzia dello smoothing.
+   - `quantize_level(score: float | None, prior_level: ScoreLevel | None, hysteresis: float = 3.0) -> ScoreLevel`:
+     - se `score is None`: ritorna `ScoreLevel.UNKNOWN`.
+     - Se `prior_level is None` o `prior_level == ScoreLevel.UNKNOWN`: assegnazione diretta secondo le soglie standard (≥85 EXCELLENT, ≥70 GOOD, ≥50 MODERATE, ≥35 POOR, altrimenti CRITICAL).
+     - Con `prior_level` valido: applica l'isteresi simmetrica:
+       - per salire al livello superiore, serve `score ≥ soglia_superiore + hysteresis`.
+       - per scendere al livello inferiore, serve `score < soglia_inferiore − hysteresis`.
+       - nella fascia di isteresi [soglia − 3, soglia + 3], il livello precedente viene **mantenuto** (anti-flapping).
+   - `collect_issues(thermal: PillarResult, humidity: PillarResult, air: PillarResult, safety: SafetyResult) -> list[str]`:
+     - Raccoglie issue leggibili dalla macchina per diagnostica e automazioni: es. `thermal_cold`, `thermal_hot`, `humidity_dry`, `humidity_humid`, `mold_risk_medium`, `mold_risk_high`, `co2_high`, `co2_critical`, `condensation_risk`.
+3. **Test** (`test_engine_aggregation.py`):
+   - Rinormalizzazione pesi: solo T (score 80) e RH (score 60) con pesi 0.40/0.30/0.30 → somma pesi 0.70 → score raw = (80·0.4 + 60·0.3)/0.7 = 50/0.7 ≈ 71.43.
+   - Core mancante: né T né RH → score raw = None, level = UNKNOWN, anche se c'è CO₂.
+   - Cap di sicurezza muffa:
+     - ambiente perfetto (T=100, RH=100, CO₂=100 → raw 100), ma muffa HIGH (cap 34) → score capped = 34, level = CRITICAL.
+     - muffa MEDIUM (cap 69) con raw 90 → score capped = 69, level = MODERATE (non può mai risultare GOOD).
+     - muffa low → nessun cap applicato.
+   - Confidenza:
+     - solo T+RH configurati ed entrambi presenti → confidenza 1.0 (100% dell'atteso).
+     - T+RH+CO₂ attesi ma CO₂ mancante → confidenza = (0.35+0.35)/(0.35+0.35+0.20) = 0.70/0.90 ≈ 0.78.
+   - Smoothing asimmetrico:
+     - crollo termico: risposta rapida con τ = 5 min.
+     - riscaldamento: risposta lenta con τ = 20 min.
+     - cap applicato anche al valore smoothed durante il transitorio.
+   - Isteresi di livello:
+     - score che sale da 68 a 71 resta MODERATE (soglia 70 + isteresi 3 = 73 per salire a GOOD).
+     - score che scende da 72 a 68 resta GOOD (soglia 70 − isteresi 3 = 67 per scendere a MODERATE).
+     - flapping simulato a 69.5–70.5 non produce cambi di stato.
+   - Issues machine-readable complete e coerenti.
+
+**Criteri di accettazione**:
+- [ ] Aggregazione pesata con rinormalizzazione corretta e testata sui sottoinsiemi di pilastri.
+- [ ] Invariante del cap verificata: `score_raw` e `score` non superano mai `applied_cap`.
+- [ ] Anti-flapping dei livelli verificato con test su transizioni su/giù.
+- [ ] Smoothing asimmetrico matematicamente conforme alle costanti di tempo.
+- [ ] Confidenza coerente con gli input attesi.
+- [ ] `make test` e `make lint` passano.
+
+### Fase 6 — Advice unificata, `suggested_action` e allineamento docs
+
+> **Commit suggerito**: `feat(engine): unify advice evaluation, wire suggested_action and align docs`
+
+**Obiettivo**: portare l'intera logica di advice e alerts nel nuovo package `engine/advice.py`, cablare definitivamente l'azione primaria suggerita (`suggested_action`), e **revisionare la documentazione in `docs/`** per allinearla all'architettura aggiornata (richiesta utente).
+
+**File coinvolti**: `engine/advice.py` (nuovo), `docs/decision_model.md` (aggiornamento), `docs/area_sensors.md` (aggiornamento preliminare), `tests/test_engine_advice.py` (nuovo).
+
+**Attività**:
+
+1. **`engine/advice.py`**:
+   - `evaluate_advice(...) -> AreaAdvice`: porting fedele della semantica di `legacy.evaluate_area_advice`:
+     - Riscaldamento: `HEATING` se `temp < min_comfortable_temp` e `heating != ON`; `OK` altrimenti (o se riscaldamento già ON); `UNKNOWN` se temp assente.
+     - Raffrescamento: `COOLING` se `temp > max_comfortable_temp` e `cooling != ON`; `OK` altrimenti; `UNKNOWN` se temp assente.
+     - Deumidificazione: `DEHUMIDIFICATION` se `humidity > max_comfortable_hum` oppure `mold_risk in (MEDIUM, HIGH)` e `dehumidification != ON`; `OK` altrimenti; `UNKNOWN` se humidity assente.
+     - Ventilazione e finestra: semantica identica basata sul delta di umidità assoluta vs esterno e durata di apertura (`max_open_duration`), con trigger aggiuntivo se `co2_ppm > co2_advice_threshold`.
+   - `evaluate_alerts(...) -> AreaAlerts`: porting della logica alert, ma **agganciata al nuovo `SafetyResult.mold_risk`** derivato dall'integrale (Decisione #4 approvata): il vocabolario resta `Level`/`MoldRisk`/`Ventilation`.
+   - `evaluate_ventilation_advice(...) -> str`: porting fedele della logica ventilate/avoid/neutral/unknown dal delta di umidità assoluta vs esterno (precisazione BOZZA 6: resta una funzione distinta in `advice.py` — alimenta `AreaEvaluation.ventilation_advice` e la Priorità 3 di `suggested_action`; senza di essa la composizione della Fase 7 dovrebbe richiamare il legacy).
+   - `evaluate_suggested_action(...) -> str`: **cablaggio definitivo del modello decisionale a priorità** ([docs/decision_model.md](../../docs/decision_model.md)), risolvendo la criticità storica (era definito ma mai esposto a runtime):
+     - **Priorità 1 — Rischio muffa critico**: se `safety.mold_risk == MoldRisk.HIGH` (da integrale o fast path) → `"dehumidify_or_heat"`.
+     - **Priorità 2 — Temperatura critica**: se `temp < config.min_critical_temp` → `"heating"`; se `temp > config.max_critical_temp` → `"cooling"`.
+     - **Priorità 3 — Ventilazione consigliata**: se `ventilation_advice == "ventilate"` (da delta umidità assoluta o CO₂) → `"ventilate"`.
+     - **Priorità 4 — Comfort ottimale**: se temperatura e umidità sono nella fascia comfort e `mold_risk == MoldRisk.LOW` → `"none"`.
+     - **Priorità 5 — Standby / Monitoraggio**: deviazioni minori che non minacciano struttura né comfort critico → `"monitor"`.
+     - Se i dati essenziali mancano → `"unknown"`.
+     - Vocabolario esposto conforme alla documentazione: `none`, `monitor`, `ventilate`, `heating`, `cooling`, `dehumidify_or_heat`, `unknown` (precisazione BOZZA 5).
+2. **Revisione e allineamento di `docs/`** (richiesta utente — la documentazione è obsoleta e va allineata):
+   - **`docs/decision_model.md`**:
+     - Aggiornare la Matrice delle Priorità: chiarire che la Priorità 1 è alimentata dall'**integrale di esposizione muffa** (non da una semplice soglia istantanea RH) e dal fast path.
+     - Allineare i nomi degli stati e dei campi ai contratti del nuovo engine (`EngineConfig`, `AreaSnapshot`, `SafetyResult`).
+     - Documentare la distinzione architetturale: `suggested_action` è l'azione singola prioritaria dell'engine, mentre `AreaAdvice` contiene i dettagli per ciascun sottosistema (finestra, riscaldamento, raffrescamento, deumidificazione).
+   - **`docs/area_sensors.md`** (aggiornamento preliminare, che sarà completato in Fase 8 con il sensore score):
+     - Correggere l'introduzione: l'integrazione oggi non espone 5 entità, ma una suite estesa per area.
+     - Documentare l'attributo `suggested_action` che verrà aggiunto al sensore advice in Fase 7/8.
+3. **Test** (`test_engine_advice.py`):
+   - Parità semantica completa con `tests/test_engine.py` per `AreaAdvice` e `AreaAlerts`.
+   - Test dettagliati della matrice delle priorità di `suggested_action`:
+     - P1 prevarica P2, P3, P4: se muffa HIGH, ritorna `dehumidify_or_heat` anche se la temperatura è confortevole o critica.
+     - P2 prevarica P3: se temperatura < 16 °C e ventilazione utile, consiglia `heating` e non `ventilate`.
+     - P3 prevarica P4: comfort termico ok ma umidità/CO₂ richiedono ricambio → `ventilate`.
+     - P4: tutti i parametri in comfort → `none`.
+     - P5: lievi scostamenti → `monitor`.
+     - Dati mancanti → `unknown`.
+   - Modulazione presenza (tattica #7): verificare che l'engine rispetti il flag di presenza se passato (priorità degli alert non alterata, ma documentata).
+
+**Criteri di accettazione**:
+- [ ] `AreaAdvice` e `AreaAlerts` mantengono il comportamento del legacy testato a parità.
+- [ ] `suggested_action` implementato rigorosamente secondo la matrice a 5 priorità di `decision_model.md`.
+- [ ] `docs/decision_model.md` completamente revisionato e coerente con il nuovo engine.
+- [ ] `docs/area_sensors.md` revisionato e ripulito dalle incongruenze storiche.
+- [ ] `make test` e `make lint` passano.
+
+**Fasi 7-9 (scheletro — specifica nell'Iterazione 6):**
+- **Fase 7 — Integrazione `evaluate()` e migrazione del coordinator**: composizione di pilastri, aggregazione e advice nell'unico punto d'ingresso; persistenza dell'`EngineState`; il flusso HA passa interamente dal nuovo engine; zero cambiamenti visibili per l'utente (salvo divergenze approvate).
 - **Fase 8 — Sensore score, traduzioni, documentazione**: entità `sensor.comfort_<area>_score`, attributi, en+it, docs, diagnostics.
 - **Fase 9 — Consolidamento legacy** *(richiede approvazione esplicita)*: rimozione del modulo legacy, porting completo dei test.
 
@@ -590,22 +764,23 @@ I default sono dichiarati inline nei contratti; qui se ne spiega la scelta — q
 
 ## 📈 Stato di Avanzamento
 
-- [ ] Fase 1 — Package `engine/`, contratti dati e adapter puro — *(specifica dettagliata in BOZZA 4 — in attesa di conferma)*
-- [ ] Fase 2 — Pilastro termico — *(specifica dettagliata in BOZZA 4 — in attesa di conferma)*
-- [ ] Fase 3 — Pilastro umidità + sicurezza muffa — *(specifica dettagliata in BOZZA 4 — in attesa di conferma)*
-- [ ] Fase 4 — Pilastro qualità dell'aria — *(definizione dettagliata in corso)*
-- [ ] Fase 5 — Aggregazione — *(definizione dettagliata in corso)*
-- [ ] Fase 6 — Advice unificata — *(definizione dettagliata in corso)*
-- [ ] Fase 7 — Integrazione e migrazione coordinator — *(definizione dettagliata in corso)*
-- [ ] Fase 8 — Sensore score, traduzioni, documentazione — *(definizione dettagliata in corso)*
-- [ ] Fase 9 — Consolidamento legacy — *(definizione dettagliata in corso)*
+- [ ] Fase 1 — Package `engine/`, contratti dati e adapter puro — *(specifica dettagliata in BOZZA 4 — confermata)*
+- [ ] Fase 2 — Pilastro termico — *(specifica dettagliata in BOZZA 4 — confermata)*
+- [ ] Fase 3 — Pilastro umidità + sicurezza muffa — *(specifica dettagliata in BOZZA 4 — confermata)*
+- [ ] Fase 4 — Pilastro qualità dell'aria — *(specifica dettagliata in BOZZA 5 — in attesa di conferma)*
+- [ ] Fase 5 — Aggregazione — *(specifica dettagliata in BOZZA 5 — in attesa di conferma)*
+- [ ] Fase 6 — Advice unificata + `suggested_action` + docs — *(specifica dettagliata in BOZZA 5 — in attesa di conferma)*
+- [ ] Fase 7 — Integrazione e migrazione coordinator — *(specifica differita all'Iterazione 6)*
+- [ ] Fase 8 — Sensore score, traduzioni, documentazione — *(specifica differita all'Iterazione 6)*
+- [ ] Fase 9 — Consolidamento legacy — *(specifica differita all'Iterazione 6)*
 
 ### Note di avanzamento
 
 - **BOZZA 1 (2026-09-24)** — prima stesura: strategia di massima, scelte fondative, scheletro delle fasi e decisioni aperte. Nessuna implementazione avviata.
 - **BOZZA 2 (2026-09-24)** — decisioni strategiche approvate dall'utente (PMV/PPD con analisi di applicabilità e ladder di degradazione; media pesata + cap; score ambiente puro; integrale muffa approvato come cambiamento comportamentale; score home differito; sostituzione `engine.py` → package `engine/` con aggiornamento AGENTS.md). Aggiunta la mappa completa sensore → ruolo. Nessuna implementazione avviata.
 - **BOZZA 3 (2026-09-24)** — contratti dati definitivi proposti (`AreaSnapshot`, `EngineConfig`, `EngineState`, `AreaEvaluation`, `PillarResult`, `SafetyResult`, `ScoreLevel`, API `evaluate()`) e valori numerici di default con razionale (curve PMV/RH/DP/CO₂, pesi, cap muffa, livelli, smoothing asimmetrico, integrale di esposizione, confidenza). **In attesa di conferma dell'utente.** Nessuna implementazione avviata.
-- **BOZZA 4 (2026-09-24)** — specifica dettagliata delle Fasi 1-3 (obiettivo, file, attività, test, criteri di accettazione). Tre precisazioni emerse durante la specifica, da confermare insieme al resto: (1) **correzione formula**: lo score termico è `(100 − PPD)/0.95` — la BOZZA 3 sottraeva due volte il minimo PPD=5; (2) **integrazione ai contratti**: aggiunto `EngineState.mold_risk: MoldRisk | None = None`, richiesto dall'isteresi del rischio muffa; (3) **spostamento del file**: `mv` e non `git mv` (che implicherebbe staging, vietato ex AGENTS.md; la detection del rename è a commit-time). Nessuna implementazione avviata.
+- **BOZZA 4 (2026-09-24)** — specifica dettagliata delle Fasi 1-3 (obiettivo, file, attività, test, criteri di accettazione). Tre precisazioni emerse durante la specifica: (1) **correzione formula**: lo score termico è `(100 − PPD)/0.95` — la BOZZA 3 sottraeva due volte il minimo PPD=5; (2) **integrazione ai contratti**: aggiunto `EngineState.mold_risk: MoldRisk | None = None`, richiesto dall'isteresi del rischio muffa; (3) **spostamento del file**: `mv` e non `git mv` (che implicherebbe staging, vietato ex AGENTS.md; la detection del rename è a commit-time). **Confermata dall'utente**, precisazioni incluse. Nessuna implementazione avviata.
+- **BOZZA 5 (2026-09-24)** — specifica dettagliata delle Fasi 4-6 (aria, aggregazione, advice + `suggested_action` cablato). Sei precisazioni emerse durante la specifica, da confermare: (1) **cap e smoothing**: il cap muffa è applicato sia allo score raw sia al smoothed — invariante `score ≤ applied_cap` sempre (la BOZZA 3 non fissava l'ordine); (2) **costanti del motore**: soglie dei livelli (85/70/50/35) e pesi di confidenza (0.35/0.35/0.20/0.10) sono costanti del modulo `aggregation.py`, non campi `EngineConfig`; (3) **EMA CO₂ senza lettura**: tenuta ferma (nessun target verso cui decadere), pilastro unavailable; alla ripresa la lettura fresca domina rapidamente; (4) **vocabolario muffa**: `low/medium/high` ovunque (safety e alerts) — la Fase 3 diceva "ok" in tre punti, corretto; alerts.mold passa da ok/medium/high/unknown a low/medium/high, conseguenza diretta della Decisione #4; (5) **`min_critical_temp`/`max_critical_temp`**: aggiunti a `EngineConfig` e alla mappa della Fase 1 — chiavi options esistenti, richieste da `suggested_action` che si cabilia in Fase 6; (6) **vocabolario `suggested_action`**: quello del modello decisionale (`dehumidify_or_heat/heating/cooling/ventilate/none/monitor` + `unknown`), non quello di `AreaAdvice.action` come scritto nel commento dei contratti — commento corretto. Due adattamenti dichiarati: la Priorità 1 usa il rischio dell'**integrale** (`safety.mold_risk == HIGH`, non la RH istantanea) e la Priorità 3 considera anche la CO₂ elevata (il legacy non cablato non la considerava). Inoltre: **revisione e allineamento di `docs/`** (richiesta utente) assegnata alla Fase 6. Nessuna implementazione avviata.
 
 ---
 
@@ -614,9 +789,10 @@ I default sono dichiarati inline nei contratti; qui se ne spiega la scelta — q
 1. **Iterazione 1** — ✅ completata (BOZZA 1): strategia di massima e scelte fondative.
 2. **Iterazione 2** — ✅ completata (BOZZA 2): decisioni strategiche approvate e mappatura sensore → ruolo.
 3. **Iterazione 3** — ✅ completata e confermata (BOZZA 3): contratti dati e valori numerici di default.
-4. **Iterazione 4** — ✅ proposta completata (BOZZA 4): specifica dettagliata delle Fasi 1-3 — **in attesa di conferma utente**.
-5. **Iterazione 5** — specifica dettagliata delle Fasi 4-6 (aria, aggregazione, advice), dopo la conferma della BOZZA 4.
-6. **Iterazioni successive** — specifica dettagliata delle Fasi 7-9, in ordine, prima dell'esecuzione di ciascuna.
+4. **Iterazione 4** — ✅ completata e confermata (BOZZA 4): specifica dettagliata delle Fasi 1-3.
+5. **Iterazione 5** — ✅ proposta completata (BOZZA 5): specifica dettagliata delle Fasi 4-6 — **in attesa di conferma utente**.
+6. **Iterazione 6** — specifica dettagliata delle Fasi 7-9 (integrazione `evaluate()`, sensore score, consolidamento legacy), dopo la conferma della BOZZA 5.
+7. **Esecuzione** — una fase per sessione, ciascuna dopo la conferma della propria specifica.
 
 Nessuna fase viene implementata prima che la sua specifica sia approvata dall'utente.
 
@@ -625,11 +801,11 @@ Nessuna fase viene implementata prima che la sua specifica sia approvata dall'ut
 ## ⚖️ Decisioni Aperte (tattiche — da decidere nelle iterazioni successive)
 
 1. Pesi dei pilastri: **come esporli** in UI — il contratto già li prevede in `EngineConfig`; resta aperto se configurarli via Options Flow, override per-area già esistenti, o nuove number entity (o non esporli in v1).
-2. Livelli discreti — **proposta in BOZZA 3** (cinque livelli 85/70/50/35, isteresi 3, come costanti del motore non-opzioni): da confermare.
-3. Smoothing — **proposta in BOZZA 3** (EMA asimmetrico, τ 5 min peggioramento / 20 min miglioramento): da confermare.
-4. Curve e cap — **proposta in BOZZA 3** (tabelle di default della sezione "Valori di Default"): da confermare.
+2. ✅ Livelli discreti — confermati (cinque livelli 85/70/50/35, isteresi 3, come costanti del motore non-opzioni; conferma BOZZA 4).
+3. ✅ Smoothing — confermato (EMA asimmetrico, τ 5 min peggioramento / 20 min miglioramento; conferma BOZZA 4).
+4. ✅ Curve e cap — confermati (tabelle di default della sezione "Valori di Default"; conferma BOZZA 4).
 5. Forma dell'entità score: sensore numerico con livello come attributo (proposta) o sensore di livello separato?
 6. Stagionalità dell'abbigliamento (clo): automatica dalla temperatura esterna o fissa configurabile? (`EngineConfig.clo` è già risolto dal builder: la decisione riguarda solo il builder.)
 7. Meccanismo con cui la presenza modula l'urgenza degli advice (es. soglie CO₂ più strette quando la stanza è occupata).
 8. Persistenza dell'EngineState oltre i reload dell'entry (proposta: no per ora, limitazione documentata).
-9. Esposizione di `suggested_action` come attributo del sensore advice (proposta: sì).
+9. Esposizione di `suggested_action` come attributo del sensore advice (proposta: sì; il vocabolario è stato fissato in BOZZA 5 — resta da decidere l'esposizione in Fase 8).
