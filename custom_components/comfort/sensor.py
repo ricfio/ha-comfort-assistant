@@ -11,6 +11,8 @@ from homeassistant.helpers.typing import ConfigType
 from .const import (
     DOMAIN,
     CONF_OUTDOOR,
+    CONF_OUTDOOR_WEATHER_ENTITY,
+    DEFAULT_WEATHER_ENTITY,
 )
 from .coordinator import ComfortDataUpdateCoordinator
 from .helpers import validate_outdoor_sensors
@@ -44,21 +46,38 @@ def _create_outdoor_entities(
     hass: HomeAssistant,
     outdoor_temperature_sensor: str | None,
     outdoor_humidity_sensor: str | None,
+    weather_entity: str | None = None,
     entry_id: str = "comfort",
 ) -> list[SensorEntity]:
     """Create outdoor comfort sensors."""
     return [
         ComfortOutdoorTemperatureSensor(
-            hass, outdoor_temperature_sensor, outdoor_humidity_sensor, entry_id=entry_id
+            hass,
+            outdoor_temperature_sensor,
+            outdoor_humidity_sensor,
+            weather_entity=weather_entity,
+            entry_id=entry_id,
         ),
         ComfortOutdoorRelativeHumiditySensor(
-            hass, outdoor_temperature_sensor, outdoor_humidity_sensor, entry_id=entry_id
+            hass,
+            outdoor_temperature_sensor,
+            outdoor_humidity_sensor,
+            weather_entity=weather_entity,
+            entry_id=entry_id,
         ),
         ComfortOutdoorAbsoluteHumiditySensor(
-            hass, outdoor_temperature_sensor, outdoor_humidity_sensor, entry_id=entry_id
+            hass,
+            outdoor_temperature_sensor,
+            outdoor_humidity_sensor,
+            weather_entity=weather_entity,
+            entry_id=entry_id,
         ),
         ComfortOutdoorDewPointSensor(
-            hass, outdoor_temperature_sensor, outdoor_humidity_sensor, entry_id=entry_id
+            hass,
+            outdoor_temperature_sensor,
+            outdoor_humidity_sensor,
+            weather_entity=weather_entity,
+            entry_id=entry_id,
         ),
     ]
 
@@ -138,9 +157,18 @@ async def _async_setup_sensors(
 
     outdoor_conf = domain_config.get(CONF_OUTDOOR, {})
     outdoor_temperature, outdoor_humidity = validate_outdoor_sensors(outdoor_conf)
+    # The configured weather entity is the fallback for the outdoor sensors;
+    # the default applies here only, never in the entity read methods.
+    weather_entity = (
+        outdoor_conf.get(CONF_OUTDOOR_WEATHER_ENTITY) or DEFAULT_WEATHER_ENTITY
+    )
     entities.extend(
         _create_outdoor_entities(
-            hass, outdoor_temperature, outdoor_humidity, entry_id=entry_id
+            hass,
+            outdoor_temperature,
+            outdoor_humidity,
+            weather_entity=weather_entity,
+            entry_id=entry_id,
         )
     )
 

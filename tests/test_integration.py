@@ -81,3 +81,49 @@ async def test_comfort_integration_setup(
     assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
     await hass.async_block_till_done()
     assert mock_config_entry.state == ConfigEntryState.NOT_LOADED
+
+
+async def test_outdoor_fallback_uses_configured_weather(
+    hass: HomeAssistant, mock_area_registry, mock_states, enable_custom_integrations
+):
+    """Outdoor sensors fall back to the configured weather entity and track it."""
+    mock_states(
+        "weather.configured_home", "cloudy", {"temperature": 12.5, "humidity": 70.0}
+    )
+    # The built-in default must be ignored when a weather entity is configured.
+    mock_states(
+        "weather.forecast_home", "sunny", {"temperature": 99.0, "humidity": 99.0}
+    )
+
+    mock_config_entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Home",
+        data={
+            # No dedicated outdoor sensors: the configured weather is the fallback.
+            CONF_OUTDOOR: {
+                CONF_OUTDOOR_WEATHER_ENTITY: "weather.configured_home",
+            },
+            CONF_INTERNAL: {CONF_INTERNAL_AREAS: []},
+        },
+        unique_id="comfort_test_unique_id",
+    )
+
+    mock_config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    state = hass.states.get("sensor.comfort_outdoor_temperature")
+    assert state is not None
+    assert float(state.state) == 12.5
+    state = hass.states.get("sensor.comfort_outdoor_relative_humidity")
+    assert state is not None
+    assert float(state.state) == 70.0
+
+    # The outdoor entities track the configured weather entity.
+    hass.states.async_set(
+        "weather.configured_home", "rainy", {"temperature": 8.0, "humidity": 85.0}
+    )
+    await hass.async_block_till_done()
+
+    state = hass.states.get("sensor.comfort_outdoor_temperature")
+    assert float(state.state) == 8.0

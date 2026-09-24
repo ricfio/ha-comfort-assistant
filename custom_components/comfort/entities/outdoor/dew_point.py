@@ -15,6 +15,7 @@ class ComfortOutdoorDewPointSensor(DewPointMetricMixin, ComfortOutdoorBaseSensor
         hass: HomeAssistant,
         outdoor_temperature_sensor: str | None = None,
         outdoor_humidity_sensor: str | None = None,
+        weather_entity: str | None = None,
         entry_id: str = "comfort",
     ) -> None:
         super().__init__(
@@ -22,6 +23,7 @@ class ComfortOutdoorDewPointSensor(DewPointMetricMixin, ComfortOutdoorBaseSensor
             "dew_point",
             outdoor_temperature_sensor,
             outdoor_humidity_sensor,
+            weather_entity,
             entry_id,
         )
 

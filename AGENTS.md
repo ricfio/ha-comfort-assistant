@@ -26,7 +26,7 @@ Allow only one `comfort` config entry per Home Assistant installation.
 
 Configuration is UI-based (Config Flow/Options Flow) with optional YAML support.
 
-Weather base: `weather.forecast_home`.
+Weather base: the configured weather entity (default `weather.forecast_home`).
 Outdoor temperature/humidity may be overridden by configured entities.
 Area temperature/humidity sensors: configured entity, else the sensor assigned to the area in the area registry. No implicit name-based fallback.
 

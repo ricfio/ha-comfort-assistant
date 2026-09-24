@@ -21,12 +21,14 @@ class ComfortOutdoorBaseSensor(SensorEntity):
         sensor_type: str,
         outdoor_temperature_sensor: str | None = None,
         outdoor_humidity_sensor: str | None = None,
+        weather_entity: str | None = None,
         entry_id: str = "comfort",
     ) -> None:
         self.hass = hass
         self._sensor_type = sensor_type
         self._outdoor_temperature_sensor = outdoor_temperature_sensor
         self._outdoor_humidity_sensor = outdoor_humidity_sensor
+        self._weather_entity = weather_entity
         self._entry_id = entry_id
         self._unsub: Callable[[], None] | None = None
 
@@ -55,14 +57,15 @@ class ComfortOutdoorBaseSensor(SensorEntity):
                 except (ValueError, TypeError):
                     pass
 
-        weather_state = self.hass.states.get("weather.forecast_home")
-        if weather_state and weather_state.state not in ("unknown", "unavailable"):
-            try:
-                temp_val = weather_state.attributes.get("temperature")
-                if temp_val is not None:
-                    return float(temp_val)
-            except (ValueError, TypeError, AttributeError):
-                pass
+        if self._weather_entity:
+            weather_state = self.hass.states.get(self._weather_entity)
+            if weather_state and weather_state.state not in ("unknown", "unavailable"):
+                try:
+                    temp_val = weather_state.attributes.get("temperature")
+                    if temp_val is not None:
+                        return float(temp_val)
+                except (ValueError, TypeError, AttributeError):
+                    pass
         return None
 
     def _get_outdoor_humidity(self) -> float | None:
@@ -74,26 +77,30 @@ class ComfortOutdoorBaseSensor(SensorEntity):
                 except (ValueError, TypeError):
                     pass
 
-        weather_state = self.hass.states.get("weather.forecast_home")
-        if weather_state and weather_state.state not in ("unknown", "unavailable"):
-            try:
-                hum_val = weather_state.attributes.get("humidity")
-                if hum_val is not None:
-                    return float(hum_val)
-            except (ValueError, TypeError, AttributeError):
-                pass
+        if self._weather_entity:
+            weather_state = self.hass.states.get(self._weather_entity)
+            if weather_state and weather_state.state not in ("unknown", "unavailable"):
+                try:
+                    hum_val = weather_state.attributes.get("humidity")
+                    if hum_val is not None:
+                        return float(hum_val)
+                except (ValueError, TypeError, AttributeError):
+                    pass
         return None
 
     async def async_added_to_hass(self) -> None:
-        entities_to_track = ["weather.forecast_home"]
+        entities_to_track = []
+        if self._weather_entity:
+            entities_to_track.append(self._weather_entity)
         if self._outdoor_temperature_sensor:
             entities_to_track.append(self._outdoor_temperature_sensor)
         if self._outdoor_humidity_sensor:
             entities_to_track.append(self._outdoor_humidity_sensor)
 
-        self._unsub = async_track_state_change_event(
-            self.hass, entities_to_track, self._state_changed
-        )
+        if entities_to_track:
+            self._unsub = async_track_state_change_event(
+                self.hass, entities_to_track, self._state_changed
+            )
         self.async_write_ha_state()
 
     async def async_will_remove_from_hass(self) -> None:

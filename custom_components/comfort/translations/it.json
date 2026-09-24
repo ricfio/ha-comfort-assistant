@@ -12,10 +12,10 @@
           "areas": "Aree del raggruppamento"
         },
         "data_description": {
-          "weather": "Entitá meteo (es. weather.forecast_home) da utilizzare come fallback per i sensori esterni",
-          "temperature": "Temperatura esterna (opzionale) per confronto con temperatura interna",
-          "humidity": "Umidità esterna (opzionale) per confronto con umidità esterna",
-          "areas": "Aree del raggruppamento (opzionale, lascia vuoto per tutte le aree)"
+          "weather": "Entità meteo (es. weather.forecast_home), usata come fallback per temperatura e umidità esterne",
+          "temperature": "Temperatura esterna (opzionale) per confronto con temperatura interna; se vuota, viene usata l'entità meteo configurata",
+          "humidity": "Umidità esterna (opzionale) per confronto con umidità interna; se vuota, viene usata l'entità meteo configurata",
+          "areas": "Aree del raggruppamento (opzionale; lascia vuoto per monitorare tutte le aree)"
         }
       },
       "area": {

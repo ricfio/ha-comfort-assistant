@@ -39,3 +39,25 @@ def test_translations_contain_no_angle_brackets():
         data = json.loads(path.read_text(encoding="utf-8"))
         for value in _iter_values(data):
             assert "<" not in value, f"{path.name}: {value!r}"
+
+
+def _key_paths(node: Any, prefix: str = "") -> set[str]:
+    """Return the path of every key of a nested JSON structure."""
+    paths: set[str] = set()
+    if isinstance(node, dict):
+        for key, value in node.items():
+            path = f"{prefix}/{key}"
+            paths.add(path)
+            paths |= _key_paths(value, path)
+    return paths
+
+
+def test_translation_keys_are_synchronized():
+    """en and it must expose the same translation keys."""
+    en = json.loads((TRANSLATIONS_DIR / "en.json").read_text(encoding="utf-8"))
+    it = json.loads((TRANSLATIONS_DIR / "it.json").read_text(encoding="utf-8"))
+    only_en = _key_paths(en) - _key_paths(it)
+    only_it = _key_paths(it) - _key_paths(en)
+    assert not only_en and not only_it, (
+        f"keys only in en: {sorted(only_en)}; keys only in it: {sorted(only_it)}"
+    )

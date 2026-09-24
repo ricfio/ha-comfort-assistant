@@ -12,10 +12,10 @@
           "areas": "Areas of the grouping"
         },
         "data_description": {
-          "weather": "Main weather entity (e.g. weather.forecast_home)",
-          "temperature": "Outdoor temperature (optional) for comparison with indoor temperatures",
-          "humidity": "Outdoor humidity (optional) for comparison with indoor humidities",
-          "areas": "Areas of the grouping (optional, leave empty for all areas)"
+          "weather": "Main weather entity (e.g. weather.forecast_home), used as fallback for the outdoor temperature and humidity",
+          "temperature": "Outdoor temperature (optional) for comparison with indoor temperatures; if empty, the configured weather entity is used",
+          "humidity": "Outdoor humidity (optional) for comparison with indoor humidities; if empty, the configured weather entity is used",
+          "areas": "Areas of the grouping (optional; leave empty to monitor all areas)"
         }
       },
       "area": {
