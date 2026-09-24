@@ -37,7 +37,7 @@ from .const import (
     DEFAULT_WEATHER_ENTITY,
     DOMAIN,
 )
-from .helpers import parse_area_config
+from .helpers import async_detect_area_entities, parse_area_config
 from .options_flow import ComfortOptionsFlow
 
 _AREA_SENSOR_SELECTORS: tuple[tuple[str, selector.EntitySelector], ...] = (
@@ -82,6 +82,32 @@ _AREA_SENSOR_SELECTORS: tuple[tuple[str, selector.EntitySelector], ...] = (
         selector.EntitySelector(selector.EntitySelectorConfig(domain="binary_sensor")),
     ),
 )
+
+
+# Area fields auto-detected from the area, with the detection result key.
+_AREA_DETECTED_KEYS: dict[str, str] = {
+    CONF_TEMPERATURE_SENSOR: "temperature",
+    CONF_HUMIDITY_SENSOR: "humidity",
+    CONF_WINDOW_SENSOR: "window",
+}
+
+
+def _area_field_default(
+    key: str,
+    current: dict[str, str],
+    detected: dict[str, str | None],
+) -> Any:
+    """Return the default of a per-area sensor field.
+
+    A sensor already configured for the area wins; temperature, humidity
+    and window fall back to the sensor detected from the area; every
+    other field is empty.
+    """
+    if value := current.get(key):
+        return value
+    if detected_key := _AREA_DETECTED_KEYS.get(key):
+        return detected.get(detected_key) or vol.UNDEFINED
+    return vol.UNDEFINED
 
 
 class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -205,10 +231,12 @@ class ComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             area_id = self._selected_areas[self._area_index]
             area = ar.async_get(self.hass).async_get_area(area_id)
             current = self._area_sensors.get(area_id, {})
+            detected = await async_detect_area_entities(self.hass, area_id)
             schema = vol.Schema(
                 {
                     vol.Optional(
-                        key, default=current.get(key, vol.UNDEFINED)
+                        key,
+                        default=_area_field_default(key, current, detected),
                     ): entity_selector
                     for key, entity_selector in _AREA_SENSOR_SELECTORS
                 }

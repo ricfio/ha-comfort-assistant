@@ -18,8 +18,6 @@ async def test_get_config_entry_diagnostics(
     hass: HomeAssistant, mock_area_registry, mock_states, enable_custom_integrations
 ):
     """Test generation of config entry diagnostics."""
-    mock_states("sensor.living_room_temperature", "21.5")
-    mock_states("sensor.living_room_humidity", "50.0")
     mock_states(
         "weather.forecast_home",
         "sunny",

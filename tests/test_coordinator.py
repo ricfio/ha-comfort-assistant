@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar
 
 from custom_components.comfort.coordinator import ComfortDataUpdateCoordinator
 from custom_components.comfort.engine import AreaAlerts, Level
@@ -41,6 +42,96 @@ async def test_coordinator_setup_and_update(
     assert bedroom.humidity_status == "comfortable"
 
 
+async def test_coordinator_configured_sensors_win(
+    hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
+):
+    """Configured sensors take priority over the area registry."""
+    # Sensors assigned to the area in the area registry.
+    mock_states(
+        "sensor.living_room_assigned_temp", "88.0", {"device_class": "temperature"}
+    )
+    mock_states("sensor.living_room_assigned_hum", "88.0", {"device_class": "humidity"})
+    area_reg = ar.async_get(hass)
+    area_reg.async_update(
+        "living_room",
+        temperature_entity_id="sensor.living_room_assigned_temp",
+        humidity_entity_id="sensor.living_room_assigned_hum",
+    )
+    # Entities with the legacy guess names must not be picked up.
+    mock_states("sensor.living_room_temperature", "99.0")
+    mock_states("sensor.living_room_humidity", "99.0")
+    mock_states("sensor.living_room_configured_temp", "23.5")
+    mock_states("sensor.living_room_configured_hum", "45.0")
+
+    config = {**mock_config_entry.data, **mock_config_entry.options}
+    config["internal"] = {
+        "areas": [
+            {
+                "area_id": "living_room",
+                "temperature_sensor": "sensor.living_room_configured_temp",
+                "humidity_sensor": "sensor.living_room_configured_hum",
+            }
+        ]
+    }
+
+    coordinator = ComfortDataUpdateCoordinator(hass, config)
+    await coordinator.async_setup()
+
+    living = coordinator.data["living_room"]
+    assert living.temperature == 23.5
+    assert living.humidity == 45.0
+
+
+async def test_coordinator_area_registry_sensors(
+    hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
+):
+    """Sensors assigned to the area in the area registry are used when none is configured."""
+    mock_states(
+        "sensor.living_room_assigned_temp", "22.5", {"device_class": "temperature"}
+    )
+    mock_states("sensor.living_room_assigned_hum", "48.0", {"device_class": "humidity"})
+    area_reg = ar.async_get(hass)
+    area_reg.async_update(
+        "living_room",
+        temperature_entity_id="sensor.living_room_assigned_temp",
+        humidity_entity_id="sensor.living_room_assigned_hum",
+    )
+
+    config = {**mock_config_entry.data, **mock_config_entry.options}
+    config["internal"] = {"areas": [{"area_id": "living_room"}]}
+
+    coordinator = ComfortDataUpdateCoordinator(hass, config)
+    await coordinator.async_setup()
+
+    living = coordinator.data["living_room"]
+    assert living.temperature == 22.5
+    assert living.humidity == 48.0
+
+
+async def test_coordinator_no_fallback_on_entity_name(
+    hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
+):
+    """Entities named after the area are not used without configuration."""
+    # These states carry the entity ids the old name-based guess used to
+    # derive: they must stay unread when nothing is configured.
+    mock_states("sensor.living_room_temperature", "21.5")
+    mock_states("sensor.living_room_humidity", "50.0")
+
+    config = {**mock_config_entry.data, **mock_config_entry.options}
+    config["internal"] = {"areas": [{"area_id": "living_room"}]}
+
+    coordinator = ComfortDataUpdateCoordinator(hass, config)
+    await coordinator.async_setup()
+
+    living = coordinator.data["living_room"]
+    assert living.temperature_entity_id is None
+    assert living.humidity_entity_id is None
+    assert living.temperature is None
+    assert living.humidity is None
+    assert living.temperature_status == "unknown"
+    assert living.humidity_status == "unknown"
+
+
 async def test_coordinator_window_sensor(
     hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
 ):
@@ -56,6 +147,8 @@ async def test_coordinator_window_sensor(
         "areas": [
             {
                 "area_id": "living_room",
+                "temperature_sensor": "sensor.living_room_temperature",
+                "humidity_sensor": "sensor.living_room_humidity",
                 "window_sensor": "binary_sensor.living_room_window",
             }
         ]
@@ -76,8 +169,6 @@ async def test_area_window_sensor_entity(
     hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
 ):
     """Test ComfortAreaWindowSensor entity values and attributes."""
-    mock_states("sensor.living_room_temperature", "20.0")
-    mock_states("sensor.living_room_humidity", "50.0")
     mock_states("binary_sensor.living_room_window", "off")
     mock_states("sensor.outdoor_temperature", "20.0")
     mock_states("sensor.outdoor_humidity", "50.0")
@@ -130,6 +221,8 @@ async def test_area_advice_sensor_entity(
         "areas": [
             {
                 "area_id": "living_room",
+                "temperature_sensor": "sensor.living_room_temperature",
+                "humidity_sensor": "sensor.living_room_humidity",
                 "window_sensor": "binary_sensor.living_room_window",
             }
         ]
@@ -157,8 +250,6 @@ async def test_area_heating_cooling_dehumidification_sensor_entities(
     hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
 ):
     """Test ComfortAreaHeatingSensor, ComfortAreaCoolingSensor, and ComfortAreaDehumidificationSensor entity values and attributes."""
-    mock_states("sensor.living_room_temperature", "20.0")
-    mock_states("sensor.living_room_humidity", "50.0")
     mock_states("binary_sensor.living_room_heating", "on")
     mock_states("binary_sensor.living_room_cooling", "off")
     mock_states("binary_sensor.living_room_dehumidification", "on")
@@ -221,8 +312,6 @@ async def test_coordinator_co2_sensor(
     hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
 ):
     """Test coordinator behavior with optional CO2 sensor per area and high CO2 ventilation advice."""
-    mock_states("sensor.living_room_temperature", "20.0")
-    mock_states("sensor.living_room_humidity", "50.0")
     mock_states("sensor.living_room_co2", "1200.0")
     mock_states("sensor.outdoor_temperature", "20.0")
     mock_states("sensor.outdoor_humidity", "50.0")
@@ -253,8 +342,6 @@ async def test_area_co2_sensor_entity(
     hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
 ):
     """Test ComfortAreaCo2Sensor entity values and attributes."""
-    mock_states("sensor.living_room_temperature", "20.0")
-    mock_states("sensor.living_room_humidity", "50.0")
     mock_states("sensor.living_room_co2", "750.0")
     mock_states("sensor.outdoor_temperature", "20.0")
     mock_states("sensor.outdoor_humidity", "50.0")
@@ -306,8 +393,6 @@ async def test_coordinator_presence_sensor(
     hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
 ):
     """Test coordinator behavior with optional presence sensor per area."""
-    mock_states("sensor.living_room_temperature", "20.0")
-    mock_states("sensor.living_room_humidity", "50.0")
     mock_states("binary_sensor.living_room_presence", "on")
     mock_states("sensor.outdoor_temperature", "20.0")
     mock_states("sensor.outdoor_humidity", "50.0")
@@ -335,8 +420,6 @@ async def test_coordinator_presence_sensor_non_binary_state(
     hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
 ):
     """Non-binary states (e.g. 'home') are not counted as presence detected."""
-    mock_states("sensor.living_room_temperature", "20.0")
-    mock_states("sensor.living_room_humidity", "50.0")
     mock_states("binary_sensor.living_room_presence", "home")
     mock_states("sensor.outdoor_temperature", "20.0")
     mock_states("sensor.outdoor_humidity", "50.0")
@@ -361,8 +444,6 @@ async def test_area_presence_sensor_entity(
     hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
 ):
     """Test ComfortAreaPresenceSensor entity values and attributes."""
-    mock_states("sensor.living_room_temperature", "20.0")
-    mock_states("sensor.living_room_humidity", "50.0")
     mock_states("binary_sensor.living_room_presence", "off")
     mock_states("sensor.outdoor_temperature", "20.0")
     mock_states("sensor.outdoor_humidity", "50.0")

@@ -35,6 +35,8 @@ AREA_SENSOR_KEYS = (
 
 # Legacy aliases used by old YAML / config entry area configurations.
 AREA_SENSOR_LEGACY_ALIASES = {
+    CONF_TEMPERATURE_SENSOR: "temperature",
+    CONF_HUMIDITY_SENSOR: "humidity",
     CONF_WINDOW_SENSOR: "window",
     CONF_HEATING_SENSOR: "heating",
     CONF_COOLING_SENSOR: "cooling",

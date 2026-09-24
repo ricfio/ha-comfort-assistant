@@ -18,8 +18,6 @@ async def test_number_integration_setup_and_services(
     hass: HomeAssistant, mock_area_registry, mock_states, enable_custom_integrations
 ):
     """Test full integration setup of number entities and updating values via services."""
-    mock_states("sensor.living_room_temperature", "17.0")
-    mock_states("sensor.living_room_humidity", "50.0")
     mock_states(
         "weather.forecast_home",
         "sunny",

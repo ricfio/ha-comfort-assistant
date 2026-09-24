@@ -24,22 +24,22 @@
         "data": {
           "temperature_sensor": "Temperature Sensor",
           "humidity_sensor": "Humidity Sensor",
+          "co2_sensor": "CO₂ Sensor",
+          "presence_sensor": "Presence Sensor",
           "window_sensor": "Window Sensor",
           "heating_sensor": "Heating Sensor",
           "cooling_sensor": "Cooling Sensor",
-          "dehumidification_sensor": "Dehumidification Sensor",
-          "co2_sensor": "CO₂ Sensor",
-          "presence_sensor": "Presence Sensor"
+          "dehumidification_sensor": "Dehumidification Sensor"
         },
         "data_description": {
-          "temperature_sensor": "Area temperature sensor (optional, defaults to the sensor.<area>_temperature entity)",
-          "humidity_sensor": "Area humidity sensor (optional, defaults to the sensor.<area>_humidity entity)",
-          "window_sensor": "Window open sensor (optional)",
-          "heating_sensor": "Heating active sensor (optional)",
-          "cooling_sensor": "Cooling active sensor (optional)",
-          "dehumidification_sensor": "Dehumidification active sensor (optional)",
-          "co2_sensor": "CO₂ sensor (optional)",
-          "presence_sensor": "Presence sensor (optional)"
+          "temperature_sensor": "Detects the area temperature",
+          "humidity_sensor": "Detects the area humidity",
+          "co2_sensor": "Detects the CO₂ level in the area",
+          "presence_sensor": "Detects presence in the area",
+          "window_sensor": "Indicates whether a window in the area is open",
+          "heating_sensor": "Indicates whether the heating is on",
+          "cooling_sensor": "Indicates whether the cooling is on",
+          "dehumidification_sensor": "Indicates whether the dehumidification is on"
         }
       }
     },

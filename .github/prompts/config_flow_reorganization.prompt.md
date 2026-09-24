@@ -285,7 +285,7 @@ Dettaglio decisivo: il progetto gira su **Home Assistant 2024.8** (vedi `.venv`)
 
 > L'agente aggiorna questa sezione al termine di ogni fase: spunta la casella e aggiunge una riga di nota (data + sintesi). L'utente verifica prima di autorizzare la fase successiva.
 
-- [ ] Fase 1 — Config Flow: rilevazione e proposta di temperatura/umidità per area — _(non iniziata)_
+- [x] Fase 1 — Config Flow: rilevazione e proposta di temperatura/umidità per area — _(completata il 2026-09-24)_
 - [ ] Fase 2 — Options Flow: stessi campi precompilati + fix wipe override — _(non iniziata)_
 - [ ] Fase 3 — Weather fallback configurato + etichetta aree — _(non iniziata)_
 - [ ] Fase 4 — Un solo coordinator condiviso + debounce — _(non iniziata)_
@@ -297,14 +297,17 @@ Dettaglio decisivo: il progetto gira su **Home Assistant 2024.8** (vedi `.venv`)
 
 ### Note di avanzamento
 
-_(vuoto)_
+- **2026-09-24 — Fase 1 completata.** Aggiunto `async_detect_area_entities` in `helpers.py`: rileva i sensori temperatura/umidità di un'area con priorità (1) sensore assegnato all'area nel registry aree, (2) prima entità `sensor` con `original_device_class` corrisposto assegnata direttamente all'area, (3) la stessa via device; restituisce solo entità certamente presenti nell'entity registry. Il passo `area` del config flow precompila i due campi con l'entità rilevata (un sensore già configurato vince sul rilevato; comportamento condiviso col reconfigure). Coordinator: catena di risoluzione configurato → attributi area del registry (inizialmente con guess sul nome, rimosso in revisione, vedi sotto). Alias legacy `temperature`/`humidity` accettati in `parse_area_config`. `data_description` aggiornate in en+it. Test nuovi: rilevazione (nessun sensore, diretta/via device, assegnazione area), prefill e persistenza nel flow, priorità della catena nel coordinator. `make test` (78 alla consegna) e `make lint` passano.
+  - **Adattamento vs specifica**: il progetto ora gira su HA 2025.3.4 (commit 717553b), dove `AreaEntry` ha `temperature_entity_id`/`humidity_entity_id`: la rilevazione li usa come fonte prioritaria e il gradino intermedio del coordinator è attivo (la specifica era scritta per HA 2024.8, dove quel gradino era solo forward-compat).
+  - **Nota per la Fase 2**: dal commit 651836b l'Options Flow gestisce solo soglie globali e override per-area; i sensori per-area si modificano tramite il passo reconfigure del config flow (stesso codice del prefill). La fase va ridimensionata alla verifica che il vecchio bug del wipe override sia coperto dal redesign (sembra strutturalmente risolto: `_async_finish` ricostruisce gli override solo dalle aree selezionate). Da confermare con l'utente.
+  - **Revisione post-verifica (2026-09-24, su richiesta dell'utente)**: il sensore finestra è pre-rilevato dallo stesso helper (`binary_sensor` con `original_device_class` `window`, poi `opening`; door/garage_door/motion/occupancy mai proposti — tipologia certa, nessun matching sul nome). Il guess sul nome è stato rimosso del tutto dal coordinator e dalle descrizioni (anticipa l'attività 2 della Fase 9): catena finale configurato → sensore assegnato all'area nel registry aree → `unknown`. Corretto inoltre il "Translation error: UNCLOSED_TAG" nelle riconfigurazioni (le parentesi angolari nelle `data_description` vengono parse come tag dal frontend; nessun `<` residuo, aggiunto guard `tests/test_translations.py`). `make test` (81) e `make lint` passano.
 
 ---
 
 ## ⚖️ Decisioni Aperte (da confermare con l'utente prima/durante l'implementazione)
 
 - **Naming delle chiavi**: `temperature_sensor`/`humidity_sensor` (proposta, coerente con `window_sensor`) — confermare.
-- **Campo precompilato svuotato dall'utente**: assenza di chiave = fallback del coordinator (che potrebbe riprendere lo stesso sensore via guess). Alternativa: valore vuoto persistito come "disabilitato esplicitamente". Proposta: comportamento standard (assente = fallback), da rivedere nella Fase 9 quando il guess sparisce.
+- **Campo precompilato svuotato dall'utente**: il guess sul nome è stato rimosso (revisione post-verifica Fase 1); l'assenza di chiave significa che il coordinator usa il sensore assegnato all'area nel registry aree, altrimenti `unknown`. Resta da decidere se introdurre un "disabilitato esplicitamente" (valore vuoto persistito che forza l'ignoto anche quando l'area ha un sensore assegnato nel registry).
 - **Wipe override senza aree** (Fase 2): azzerare gli override (coerente col ramo attuale) o preservarli? Proposta: azzerare, perché senza aree non hanno più effetto, ma confermare.
 - **Gerarchia aree** (Fase 6): figlie di "Indoor Comfort" (proposta, migrazione minima) o figlie dirette della radice per una struttura piatta come da modello mentale dell'utente?
 - **Soglie per-area** (Fase 8): number CONFIG su ogni device area (proposta, +6 entità/area) oppure solo Options Flow (zero entità, UI più povera)?

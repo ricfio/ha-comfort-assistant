@@ -8,12 +8,14 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.comfort.const import (
     DOMAIN,
     CONF_AREA_ID,
+    CONF_HUMIDITY_SENSOR,
     CONF_OUTDOOR,
     CONF_OUTDOOR_WEATHER_ENTITY,
     CONF_OUTDOOR_TEMPERATURE_SENSOR,
     CONF_OUTDOOR_HUMIDITY_SENSOR,
     CONF_INTERNAL,
     CONF_INTERNAL_AREAS,
+    CONF_TEMPERATURE_SENSOR,
     CONF_THRESHOLDS,
 )
 
@@ -43,8 +45,16 @@ def mock_config_entry() -> MockConfigEntry:
             },
             CONF_INTERNAL: {
                 CONF_INTERNAL_AREAS: [
-                    {CONF_AREA_ID: "living_room"},
-                    {CONF_AREA_ID: "bedroom"},
+                    {
+                        CONF_AREA_ID: "living_room",
+                        CONF_TEMPERATURE_SENSOR: "sensor.living_room_temperature",
+                        CONF_HUMIDITY_SENSOR: "sensor.living_room_humidity",
+                    },
+                    {
+                        CONF_AREA_ID: "bedroom",
+                        CONF_TEMPERATURE_SENSOR: "sensor.bedroom_temperature",
+                        CONF_HUMIDITY_SENSOR: "sensor.bedroom_humidity",
+                    },
                 ]
             },
         },

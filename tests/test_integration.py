@@ -6,12 +6,15 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.comfort.const import (
     DOMAIN,
+    CONF_AREA_ID,
+    CONF_HUMIDITY_SENSOR,
     CONF_OUTDOOR,
     CONF_OUTDOOR_WEATHER_ENTITY,
     CONF_OUTDOOR_TEMPERATURE_SENSOR,
     CONF_OUTDOOR_HUMIDITY_SENSOR,
     CONF_INTERNAL,
     CONF_INTERNAL_AREAS,
+    CONF_TEMPERATURE_SENSOR,
 )
 
 
@@ -41,7 +44,18 @@ async def test_comfort_integration_setup(
                 CONF_OUTDOOR_HUMIDITY_SENSOR: "sensor.outdoor_humidity",
             },
             CONF_INTERNAL: {
-                CONF_INTERNAL_AREAS: ["living_room", "bedroom"],
+                CONF_INTERNAL_AREAS: [
+                    {
+                        CONF_AREA_ID: "living_room",
+                        CONF_TEMPERATURE_SENSOR: "sensor.living_room_temperature",
+                        CONF_HUMIDITY_SENSOR: "sensor.living_room_humidity",
+                    },
+                    {
+                        CONF_AREA_ID: "bedroom",
+                        CONF_TEMPERATURE_SENSOR: "sensor.bedroom_temperature",
+                        CONF_HUMIDITY_SENSOR: "sensor.bedroom_humidity",
+                    },
+                ],
             },
         },
         unique_id="comfort_test_unique_id",
@@ -58,8 +72,8 @@ async def test_comfort_integration_setup(
     assert state_ext_temp is not None
     assert state_ext_temp.state == "15.0" or state_ext_temp.state == "15"
 
-    # Verify living room area sensor state
-    state_living_temp = hass.states.get("sensor.living_room_temperature")
+    # Verify the living room comfort temperature entity reflects the source sensor.
+    state_living_temp = hass.states.get("sensor.comfort_living_room_temperature")
     assert state_living_temp is not None
     assert state_living_temp.state == "21.5"
 

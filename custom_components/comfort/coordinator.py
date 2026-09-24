@@ -158,10 +158,8 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                     area_id=area.id,
                     area_name=area.name,
                     area_slug=area_slug,
-                    temperature_entity_id=getattr(area, "temperature_entity_id", None)
-                    or f"sensor.{area_slug}_temperature",
-                    humidity_entity_id=getattr(area, "humidity_entity_id", None)
-                    or f"sensor.{area_slug}_humidity",
+                    temperature_entity_id=getattr(area, "temperature_entity_id", None),
+                    humidity_entity_id=getattr(area, "humidity_entity_id", None),
                 )
         else:
             internal_conf = self.config.get(CONF_INTERNAL, {})
@@ -174,10 +172,12 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                     area_id=area.id,
                     area_name=area.name,
                     area_slug=area_slug,
+                    # Configured sensor, else the sensor assigned to the
+                    # area in the area registry; no implicit fallback.
                     temperature_entity_id=sensors.get(CONF_TEMPERATURE_SENSOR)
-                    or f"sensor.{area_slug}_temperature",
+                    or getattr(area, "temperature_entity_id", None),
                     humidity_entity_id=sensors.get(CONF_HUMIDITY_SENSOR)
-                    or f"sensor.{area_slug}_humidity",
+                    or getattr(area, "humidity_entity_id", None),
                     window_sensor_entity_id=sensors.get(CONF_WINDOW_SENSOR),
                     heating_sensor_entity_id=sensors.get(CONF_HEATING_SENSOR),
                     cooling_sensor_entity_id=sensors.get(CONF_COOLING_SENSOR),

@@ -2,15 +2,21 @@ from __future__ import annotations
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr, entity_registry as er
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.comfort.helpers import (
     format_value,
+    async_detect_area_entities,
     async_get_target_areas,
+    parse_area_config,
     validate_outdoor_sensors,
 )
 from custom_components.comfort.const import (
     CONF_OUTDOOR_TEMPERATURE_SENSOR,
     CONF_OUTDOOR_HUMIDITY_SENSOR,
+    CONF_HUMIDITY_SENSOR,
+    CONF_TEMPERATURE_SENSOR,
     CONF_WINDOW_SENSOR,
 )
 
@@ -64,3 +70,149 @@ async def test_async_get_target_areas(hass: HomeAssistant, mock_area_registry):
     assert filtered_dict[0][1] == {
         CONF_WINDOW_SENSOR: "binary_sensor.living_room_window"
     }
+
+
+def test_parse_area_config_temperature_humidity_legacy_aliases():
+    """Legacy temperature/humidity aliases are accepted in area configs."""
+    area_id, sensors = parse_area_config(
+        {"area_id": "living_room", "temperature": "sensor.t", "humidity": "sensor.h"}
+    )
+    assert area_id == "living_room"
+    assert sensors == {
+        CONF_TEMPERATURE_SENSOR: "sensor.t",
+        CONF_HUMIDITY_SENSOR: "sensor.h",
+    }
+
+
+async def test_async_detect_area_entities_without_sensors(
+    hass: HomeAssistant, mock_area_registry
+):
+    """No matching sensors in the area: nothing is detected."""
+    detected = await async_detect_area_entities(hass, "living_room")
+    assert detected == {"temperature": None, "humidity": None, "window": None}
+
+    # Unknown area: same result.
+    detected = await async_detect_area_entities(hass, "unknown_area")
+    assert detected == {"temperature": None, "humidity": None, "window": None}
+
+
+async def test_async_detect_area_entities_direct_and_via_device(
+    hass: HomeAssistant, mock_area_registry
+):
+    """Detects sensors assigned to the area directly and through devices."""
+    entity_reg = er.async_get(hass)
+
+    # Sensors on a device placed in the area (no direct area assignment).
+    config_entry = MockConfigEntry(domain="test")
+    config_entry.add_to_hass(hass)
+    device_reg = dr.async_get(hass)
+    device = device_reg.async_get_or_create(
+        config_entry_id=config_entry.entry_id, identifiers={("test", "climate_1")}
+    )
+    device_reg.async_update_device(device.id, area_id="living_room")
+    for domain, unique_id, suggested_object_id, device_class in (
+        ("sensor", "device_temp", "living_room_device_temperature", "temperature"),
+        ("sensor", "device_hum", "living_room_device_humidity", "humidity"),
+        ("binary_sensor", "device_window", "living_room_device_opening", "opening"),
+    ):
+        entity_reg.async_get_or_create(
+            domain,
+            "test",
+            unique_id,
+            device_id=device.id,
+            original_device_class=device_class,
+            suggested_object_id=suggested_object_id,
+        )
+
+    # Sensors assigned directly to the area, created after the device
+    # ones: the direct assignment must win regardless of registry order.
+    # Sensors with no or a different device class must be skipped.
+    for domain, unique_id, suggested_object_id, device_class in (
+        ("sensor", "direct_temp", "living_room_direct_temperature", "temperature"),
+        ("sensor", "co2", "living_room_co2", "carbon_dioxide"),
+        ("sensor", "no_class", "living_room_plain", None),
+        ("binary_sensor", "door", "living_room_door", "door"),
+    ):
+        entry = entity_reg.async_get_or_create(
+            domain,
+            "test",
+            unique_id,
+            original_device_class=device_class,
+            suggested_object_id=suggested_object_id,
+        )
+        entity_reg.async_update_entity(entry.entity_id, area_id="living_room")
+
+    detected = await async_detect_area_entities(hass, "living_room")
+    assert detected == {
+        "temperature": "sensor.living_room_direct_temperature",
+        "humidity": "sensor.living_room_device_humidity",
+        # The door contact assigned to the area is never proposed.
+        "window": "binary_sensor.living_room_device_opening",
+    }
+
+
+async def test_async_detect_area_entities_prefers_area_registry_assignment(
+    hass: HomeAssistant, mock_area_registry
+):
+    """The sensor assigned to the area in the area registry wins."""
+    entity_reg = er.async_get(hass)
+    entries: dict[str, object] = {}
+    for unique_id, suggested_object_id, device_class in (
+        ("assigned_temp", "living_room_thermostat", "temperature"),
+        ("assigned_hum", "living_room_hygrometer", "humidity"),
+        ("other_temp", "living_room_other_temperature", "temperature"),
+    ):
+        entry = entity_reg.async_get_or_create(
+            "sensor",
+            "test",
+            unique_id,
+            original_device_class=device_class,
+            suggested_object_id=suggested_object_id,
+        )
+        entity_reg.async_update_entity(entry.entity_id, area_id="living_room")
+        entries[unique_id] = entry
+
+    # The area registry validates that the assigned entity exists as a
+    # state with the matching device class.
+    hass.states.async_set(
+        entries["assigned_temp"].entity_id, "21.0", {"device_class": "temperature"}
+    )
+    hass.states.async_set(
+        entries["assigned_hum"].entity_id, "50.0", {"device_class": "humidity"}
+    )
+    mock_area_registry.async_update(
+        "living_room",
+        temperature_entity_id=entries["assigned_temp"].entity_id,
+        humidity_entity_id=entries["assigned_hum"].entity_id,
+    )
+
+    detected = await async_detect_area_entities(hass, "living_room")
+    assert detected == {
+        "temperature": entries["assigned_temp"].entity_id,
+        "humidity": entries["assigned_hum"].entity_id,
+        "window": None,
+    }
+
+
+async def test_async_detect_area_entities_window_priority(
+    hass: HomeAssistant, mock_area_registry
+):
+    """The window device class wins over opening; doors are never proposed."""
+    entity_reg = er.async_get(hass)
+    for unique_id, suggested_object_id, device_class in (
+        # Created first: a lower-priority match must not win by order.
+        ("opening_contact", "living_room_contact_opening", "opening"),
+        ("door_contact", "living_room_contact_door", "door"),
+        ("window_contact", "living_room_contact_window", "window"),
+    ):
+        entry = entity_reg.async_get_or_create(
+            "binary_sensor",
+            "test",
+            unique_id,
+            original_device_class=device_class,
+            suggested_object_id=suggested_object_id,
+        )
+        entity_reg.async_update_entity(entry.entity_id, area_id="living_room")
+
+    detected = await async_detect_area_entities(hass, "living_room")
+    assert detected["window"] == "binary_sensor.living_room_contact_window"

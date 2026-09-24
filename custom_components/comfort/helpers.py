@@ -2,7 +2,11 @@ from __future__ import annotations
 
 import logging
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    entity_registry as er,
+)
 
 from .const import (
     AREA_SENSOR_KEYS,
@@ -14,6 +18,16 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+# Entities detected in an area scan: detected key, entity domain and the
+# device classes that identify them (in priority order). A sensor is
+# proposed only when its typology is certain: door, garage door, motion
+# and occupancy sensors are never proposed as windows.
+_AREA_SCAN_MATCHES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+    ("temperature", "sensor", ("temperature",)),
+    ("humidity", "sensor", ("humidity",)),
+    ("window", "binary_sensor", ("window", "opening")),
+)
 
 
 def format_value(
@@ -63,6 +77,65 @@ def parse_area_config(area_item: str | dict) -> tuple[str | None, dict[str, str]
                 sensors[key] = value
         return area_id, sensors
     return None, {}
+
+
+async def async_detect_area_entities(
+    hass: HomeAssistant, area_id: str
+) -> dict[str, str | None]:
+    """Detect the temperature, humidity and window sensors of an area.
+
+    Only entities that certainly exist in the entity registry are
+    returned, so a proposal always satisfies the entity selector of the
+    configuration form. A sensor is proposed only when its typology is
+    certain (device class), never by name. Priority order:
+    1. the sensor assigned to the area in the area registry
+       (``temperature_entity_id``/``humidity_entity_id``);
+    2. the first matching sensor assigned directly to the area;
+    3. the first matching sensor assigned to the area through its device.
+    """
+    detected: dict[str, str | None] = {
+        "temperature": None,
+        "humidity": None,
+        "window": None,
+    }
+
+    area = ar.async_get(hass).async_get_area(area_id)
+    if area is None:
+        return detected
+
+    entity_reg = er.async_get(hass)
+
+    # 1. Sensor explicitly assigned to the area in the area registry.
+    for key, entity_id in (
+        ("temperature", getattr(area, "temperature_entity_id", None)),
+        ("humidity", getattr(area, "humidity_entity_id", None)),
+    ):
+        if entity_id and entity_reg.async_get(entity_id) is not None:
+            detected[key] = entity_id
+
+    # 2. Sensors assigned directly to the area,
+    #    followed by those assigned through their device.
+    entries = list(er.async_entries_for_area(entity_reg, area_id))
+    device_reg = dr.async_get(hass)
+    for device in device_reg.devices.values():
+        if device.area_id == area_id:
+            entries.extend(er.async_entries_for_device(entity_reg, device.id))
+
+    for key, domain, device_classes in _AREA_SCAN_MATCHES:
+        if detected[key] is not None:
+            continue
+        for device_class in device_classes:
+            for entry in entries:
+                if (
+                    entry.domain == domain
+                    and entry.original_device_class == device_class
+                ):
+                    detected[key] = entry.entity_id
+                    break
+            if detected[key] is not None:
+                break
+
+    return detected
 
 
 def async_get_target_areas(

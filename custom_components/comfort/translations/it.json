@@ -21,26 +21,26 @@
       "area": {
         "title": "Configura Area {area_name}",
         "description": "Seleziona le opzioni specifiche per l'area {area_name}.",
-        "data": {
-          "temperature_sensor": "Sensore temperatura",
-          "humidity_sensor": "Sensore umidità",
-          "window_sensor": "Sensore finestra",
-          "heating_sensor": "Sensore riscaldamento",
-          "cooling_sensor": "Sensore raffrescamento",
-          "dehumidification_sensor": "Sensore deumidificazione",
-          "co2_sensor": "Sensore CO₂",
-          "presence_sensor": "Sensore presenza"
-        },
-        "data_description": {
-          "temperature_sensor": "Sensore temperatura dell'area (opzionale, predefinita l'entità sensor.<area>_temperature)",
-          "humidity_sensor": "Sensore umidità dell'area (opzionale, predefinita l'entità sensor.<area>_humidity)",
-          "window_sensor": "Sensore finestra aperta (opzionale)",
-          "heating_sensor": "Sensore riscaldamento attivo (opzionale)",
-          "cooling_sensor": "Sensore raffrescamento attivo (opzionale)",
-          "dehumidification_sensor": "Sensore deumidificazione attivo (opzionale)",
-          "co2_sensor": "Sensore CO₂ (opzionale)",
-          "presence_sensor": "Sensore di presenza (opzionale)"
-        }
+          "data": {
+            "temperature_sensor": "Sensore temperatura",
+            "humidity_sensor": "Sensore umidità",
+            "co2_sensor": "Sensore CO₂",
+            "presence_sensor": "Sensore presenza",
+            "window_sensor": "Sensore finestra",
+            "heating_sensor": "Sensore riscaldamento",
+            "cooling_sensor": "Sensore raffrescamento",
+            "dehumidification_sensor": "Sensore deumidificazione"
+          },
+          "data_description": {
+            "temperature_sensor": "Rileva la temperatura dell'area",
+            "humidity_sensor": "Rileva l'umidità dell'area",
+            "co2_sensor": "Rileva il livello di CO₂ nell'area",
+            "presence_sensor": "Rileva la presenza nell'area",
+            "window_sensor": "Indica se una finestra dell'area è aperta",
+            "heating_sensor": "Indica se il riscaldamento è acceso",
+            "cooling_sensor": "Indica se il raffrescamento è acceso",
+            "dehumidification_sensor": "Indica se la deumidificazione è accesa"
+          }
       }
     },
     "error": {

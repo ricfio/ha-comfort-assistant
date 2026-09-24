@@ -3,6 +3,7 @@ from __future__ import annotations
 import voluptuous as vol
 from homeassistant import config_entries, data_entry_flow
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.comfort.const import (
@@ -157,6 +158,132 @@ async def test_config_flow_area_temperature_humidity_sensors(
             CONF_WINDOW_SENSOR: "binary_sensor.living_room_window",
         }
     ]
+
+
+async def test_config_flow_area_prefills_detected_sensors(
+    hass: HomeAssistant, enable_custom_integrations, mock_area_registry
+):
+    """The area step proposes the sensors detected from the area."""
+    entity_reg = er.async_get(hass)
+    temp = entity_reg.async_get_or_create(
+        "sensor",
+        "test",
+        "lr_temp",
+        original_device_class="temperature",
+        suggested_object_id="living_room_detected_temperature",
+    )
+    entity_reg.async_update_entity(temp.entity_id, area_id="living_room")
+    window = entity_reg.async_get_or_create(
+        "binary_sensor",
+        "test",
+        "lr_window",
+        original_device_class="window",
+        suggested_object_id="living_room_detected_window",
+    )
+    entity_reg.async_update_entity(window.entity_id, area_id="living_room")
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}
+    )
+    result2 = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            "name": "Home",
+            CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home",
+            CONF_INTERNAL_AREAS: ["living_room", "bedroom"],
+        },
+    )
+    assert result2["type"] == data_entry_flow.FlowResultType.FORM
+    assert result2["step_id"] == "area"
+    assert (
+        _schema_default(result2, CONF_TEMPERATURE_SENSOR)
+        == "sensor.living_room_detected_temperature"
+    )
+    assert (
+        _schema_default(result2, CONF_WINDOW_SENSOR)
+        == "binary_sensor.living_room_detected_window"
+    )
+    assert _schema_default(result2, CONF_HUMIDITY_SENSOR) is vol.UNDEFINED
+
+    # Submitting the proposal persists it (as the frontend would).
+    result3 = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            CONF_TEMPERATURE_SENSOR: "sensor.living_room_detected_temperature",
+            CONF_WINDOW_SENSOR: "binary_sensor.living_room_detected_window",
+        },
+    )
+    assert result3["type"] == data_entry_flow.FlowResultType.FORM
+    assert result3["step_id"] == "area"
+    # Bedroom has no detected sensors: the fields start empty.
+    assert _schema_default(result3, CONF_TEMPERATURE_SENSOR) is vol.UNDEFINED
+    assert _schema_default(result3, CONF_HUMIDITY_SENSOR) is vol.UNDEFINED
+    assert _schema_default(result3, CONF_WINDOW_SENSOR) is vol.UNDEFINED
+
+    result4 = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result4["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+    assert result4["data"][CONF_INTERNAL][CONF_INTERNAL_AREAS] == [
+        {
+            CONF_AREA_ID: "living_room",
+            CONF_TEMPERATURE_SENSOR: "sensor.living_room_detected_temperature",
+            CONF_WINDOW_SENSOR: "binary_sensor.living_room_detected_window",
+        },
+        {CONF_AREA_ID: "bedroom"},
+    ]
+
+
+async def test_reconfigure_configured_sensor_wins_over_detected(
+    hass: HomeAssistant, enable_custom_integrations, mock_area_registry
+):
+    """A configured sensor is prefilled even when detection proposes another one."""
+    entity_reg = er.async_get(hass)
+    detected = entity_reg.async_get_or_create(
+        "sensor",
+        "test",
+        "lr_temp",
+        original_device_class="temperature",
+        suggested_object_id="living_room_detected_temperature",
+    )
+    entity_reg.async_update_entity(detected.entity_id, area_id="living_room")
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Home",
+        data={
+            CONF_OUTDOOR: {CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
+            CONF_INTERNAL: {
+                CONF_INTERNAL_AREAS: [
+                    {
+                        CONF_AREA_ID: "living_room",
+                        CONF_TEMPERATURE_SENSOR: "sensor.living_room_configured_temp",
+                    }
+                ]
+            },
+        },
+        unique_id="comfort_reconfigure_prefill",
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={
+            "source": config_entries.SOURCE_RECONFIGURE,
+            "entry_id": entry.entry_id,
+        },
+    )
+    result2 = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            "name": "Home",
+            CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home",
+            CONF_INTERNAL_AREAS: ["living_room"],
+        },
+    )
+    assert result2["step_id"] == "area"
+    assert (
+        _schema_default(result2, CONF_TEMPERATURE_SENSOR)
+        == "sensor.living_room_configured_temp"
+    )
 
 
 async def test_config_flow_single_instance_allowed(
