@@ -109,7 +109,9 @@ class ComfortOptionsFlow(AreaStepMixin, config_entries.OptionsFlow):
     async def _async_get_area_defaults(self, area_id: str) -> dict[str, Any]:
         existing = self._current_overrides().get(area_id, {})
         return {
-            _field_key(category, key): existing.get(category, {}).get(key, vol.UNDEFINED)
+            _field_key(category, key): existing.get(category, {}).get(
+                key, vol.UNDEFINED
+            )
             for category, key in _OVERRIDE_FIELDS
         }
 

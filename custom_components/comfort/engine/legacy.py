@@ -1,135 +1,24 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 from datetime import timedelta
-from enum import StrEnum
 
-from .psychrometrics import calculate_absolute_humidity
-
-
-class Level(StrEnum):
-    OK = "ok"
-    LOW = "low"
-    HIGH = "high"
-    UNKNOWN = "unknown"
-
-
-class MoldRisk(StrEnum):
-    OK = "ok"
-    LOW = "low"
-    MEDIUM = "medium"
-    HIGH = "high"
-    UNKNOWN = "unknown"
-
-
-class Ventilation(StrEnum):
-    OK = "ok"
-    RECOMMENDED = "recommended"
-    REQUIRED = "required"
-    UNKNOWN = "unknown"
-
-
-class WindowState(StrEnum):
-    CLOSED = "closed"
-    OPEN = "open"
-    UNKNOWN = "unknown"
-
-
-class HeatingState(StrEnum):
-    OFF = "off"
-    ON = "on"
-    UNKNOWN = "unknown"
-
-
-class CoolingState(StrEnum):
-    OFF = "off"
-    ON = "on"
-    UNKNOWN = "unknown"
-
-
-class DehumidificationState(StrEnum):
-    OFF = "off"
-    ON = "on"
-    UNKNOWN = "unknown"
-
-
-class WindowAdvice(StrEnum):
-    OK = "ok"
-    OPEN = "open"
-    CLOSE = "close"
-    UNKNOWN = "unknown"
-
-
-class HeatingAdvice(StrEnum):
-    OK = "ok"
-    HEATING = "heating"
-    UNKNOWN = "unknown"
-
-
-class CoolingAdvice(StrEnum):
-    OK = "ok"
-    COOLING = "cooling"
-    UNKNOWN = "unknown"
-
-
-class DehumidificationAdvice(StrEnum):
-    OK = "ok"
-    DEHUMIDIFICATION = "dehumidification"
-    UNKNOWN = "unknown"
-
-
-class VentilationAdvice(StrEnum):
-    OK = "ok"
-    VENTILATE = "ventilate"
-    UNKNOWN = "unknown"
-
-
-@dataclass(frozen=True)
-class AreaAdvice:
-    window_advice: WindowAdvice
-    heating: HeatingAdvice = HeatingAdvice.OK
-    cooling: CoolingAdvice = CoolingAdvice.OK
-    dehumidification: DehumidificationAdvice = DehumidificationAdvice.OK
-    ventilation: VentilationAdvice = VentilationAdvice.OK
-
-    @property
-    def count(self) -> int:
-        return sum(
-            1
-            for v in (
-                self.window_advice.value,
-                self.heating.value,
-                self.cooling.value,
-                self.dehumidification.value,
-            )
-            if v not in ("ok", "unknown")
-        )
-
-    @property
-    def action(self) -> str:
-        """Determine primary imperative action based on priority hierarchy."""
-        if self.dehumidification == DehumidificationAdvice.DEHUMIDIFICATION:
-            return "dehumidify"
-        if self.heating == HeatingAdvice.HEATING:
-            return "heat"
-        if self.cooling == CoolingAdvice.COOLING:
-            return "cool"
-        if self.window_advice == WindowAdvice.OPEN:
-            return "open_window"
-        if self.window_advice == WindowAdvice.CLOSE:
-            return "close_window"
-        if self.ventilation == VentilationAdvice.VENTILATE:
-            return "ventilate"
-        # "unknown" only when no core environmental data is available at all
-        # (no temperature and no humidity, see docs/decision_model.md): with
-        # partial data the advice derives from what is measurable.
-        if (
-            self.heating == HeatingAdvice.UNKNOWN
-            and self.cooling == CoolingAdvice.UNKNOWN
-            and self.dehumidification == DehumidificationAdvice.UNKNOWN
-        ):
-            return "unknown"
-        return "none"
+from ..psychrometrics import calculate_absolute_humidity
+from .types import (
+    AreaAdvice,
+    AreaAlerts,
+    CoolingAdvice,
+    CoolingState,
+    DehumidificationAdvice,
+    DehumidificationState,
+    HeatingAdvice,
+    HeatingState,
+    Level,
+    MoldRisk,
+    Ventilation,
+    VentilationAdvice,
+    WindowAdvice,
+    WindowState,
+)
 
 
 def evaluate_area_advice(
@@ -275,28 +164,6 @@ def evaluate_area_advice(
         dehumidification=dehumidification,
         ventilation=ventilation_advice,
     )
-
-
-@dataclass(frozen=True)
-class AreaAlerts:
-    temperature: Level
-    humidity: Level
-    mold_risk: MoldRisk
-    ventilation: Ventilation
-    co2: Level = Level.OK
-
-    @property
-    def count(self) -> int:
-        return sum(
-            v not in ("ok", "unknown")
-            for v in (
-                self.temperature,
-                self.humidity,
-                self.mold_risk,
-                self.ventilation,
-                self.co2,
-            )
-        )
 
 
 def evaluate_area_alerts(

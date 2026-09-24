@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from abc import abstractmethod
-from typing import Any
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 
@@ -20,8 +21,21 @@ class AreaStepMixin:
     """
 
     # Subclasses must define these:
-    # _selected_areas: list[str]
-    # _area_index: int
+    _selected_areas: list[str]
+    _area_index: int
+
+    if TYPE_CHECKING:
+        # Provided by config_entries.BaseFlow (ConfigFlow / OptionsFlow).
+        def async_show_form(
+            self,
+            *,
+            step_id: str | None = None,
+            data_schema: vol.Schema | None = None,
+            errors: dict[str, str] | None = None,
+            description_placeholders: Mapping[str, str] | None = None,
+            last_step: bool | None = None,
+            preview: str | None = None,
+        ) -> config_entries.ConfigFlowResult: ...
 
     @property
     @abstractmethod

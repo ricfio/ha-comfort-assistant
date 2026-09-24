@@ -5,7 +5,19 @@ Home Assistant custom integration: `custom_components/comfort`.
 ## Architecture
 
 - `coordinator.py`: state listeners and orchestration.
-- `engine.py`: pure comfort evaluation/decision logic.
+- `engine/`: pure comfort evaluation engine (HA-agnostic).
+  - `legacy.py`: legacy evaluation functions (preserved for compatibility).
+  - `types.py`: data contracts (enums, dataclasses) for the new engine.
+  - `adapter.py`: pure parsing and snapshot/config building from HA states.
+  - `psychrometrics.py`: pure psychrometric calculations (moved to parent).
+  - `thermal.py`: PMV/PPD thermal pillar (Phase 2).
+  - `humidity.py`: humidity pillar (Phase 3).
+  - `safety.py`: mold safety with exposure integral (Phase 3).
+  - `air_quality.py`: CO₂ air quality pillar (Phase 4).
+  - `aggregation.py`: score aggregation, cap, smoothing, levels (Phase 5).
+  - `advice.py`: unified advice, alerts, suggested_action (Phase 6).
+  - `evaluate.py`: pipeline composition (Phase 7).
+  - `__init__.py`: public API re-export (legacy + new contracts).
 - `psychrometrics.py`: pure psychrometric calculations.
 - `helpers.py`: setup, validation, formatting, Area Registry utilities.
 - `entities/`: sensor entity implementations, grouped by area/group/outdoor.

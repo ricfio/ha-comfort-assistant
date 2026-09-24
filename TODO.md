@@ -37,3 +37,9 @@ This document outlines recommended tasks and future improvements for the **Comfo
   - **Description**: Register custom Home Assistant services (e.g., `comfort.force_refresh` or manual recalibration triggers).
   - **Impact**: Provides advanced automation hooks for power users.
 
+---
+
+## BACKLOG
+
+- [ ] CONTROLS-MOVE: Spostare i sensori "Controlli" da "Indoor Comfort" a "Home"
+- [ ] TEMP-DERIVATIVE: Calcolare la derivata della temperatura per osservare le variazioni cioé l'andamento dell'ultima finestra temporale?
