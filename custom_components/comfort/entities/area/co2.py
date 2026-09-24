@@ -10,9 +10,6 @@ from .base import ComfortAreaBaseSensor
 class ComfortAreaCo2Sensor(ComfortAreaBaseSensor):
     """Area CO2 sensor showing CO2 concentration in ppm and status."""
 
-    _attr_device_class = SensorDeviceClass.CO2
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = CONCENTRATION_PARTS_PER_MILLION
     _attr_icon = "mdi:molecule-co2"
 
     def __init__(
@@ -28,10 +25,33 @@ class ComfortAreaCo2Sensor(ComfortAreaBaseSensor):
         )
 
     @property
+    def _co2_configured(self) -> bool:
+        """Return True when a CO2 source sensor is configured for the area."""
+        data = self.area_data
+        return bool(data and data.co2_sensor_entity_id)
+
+    @property
+    def device_class(self) -> SensorDeviceClass | None:
+        """Return the CO2 device class only when a source sensor is configured."""
+        return SensorDeviceClass.CO2 if self._co2_configured else None
+
+    @property
+    def state_class(self) -> SensorStateClass | None:
+        """Return the measurement state class only when a source sensor is configured."""
+        return SensorStateClass.MEASUREMENT if self._co2_configured else None
+
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        """Return ppm only when a source sensor is configured."""
+        return CONCENTRATION_PARTS_PER_MILLION if self._co2_configured else None
+
+    @property
     def native_value(self):
         data = self.area_data
-        if not data or not data.co2_sensor_entity_id:
+        if not data:
             return None
+        if not data.co2_sensor_entity_id:
+            return "not_configured"
         return data.co2_ppm
 
     @property

@@ -271,12 +271,18 @@ async def test_area_co2_sensor_entity(
     coordinator = ComfortDataUpdateCoordinator(hass, config)
     await coordinator.async_setup()
 
+    from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
+    from homeassistant.const import CONCENTRATION_PARTS_PER_MILLION
+
     from custom_components.comfort.entities import ComfortAreaCo2Sensor
 
     sensor_living = ComfortAreaCo2Sensor(
         coordinator, "living_room", "Living Room", "living_room", "comfort"
     )
     assert sensor_living.native_value == 750.0
+    assert sensor_living.device_class == SensorDeviceClass.CO2
+    assert sensor_living.state_class == SensorStateClass.MEASUREMENT
+    assert sensor_living.native_unit_of_measurement == CONCENTRATION_PARTS_PER_MILLION
     assert sensor_living.extra_state_attributes["co2_ppm"] == 750.0
     assert sensor_living.extra_state_attributes["co2_status"] == "optimal"
     assert (
@@ -287,7 +293,10 @@ async def test_area_co2_sensor_entity(
     sensor_bedroom = ComfortAreaCo2Sensor(
         coordinator, "bedroom", "Bedroom", "bedroom", "comfort"
     )
-    assert sensor_bedroom.native_value is None
+    assert sensor_bedroom.native_value == "not_configured"
+    assert sensor_bedroom.device_class is None
+    assert sensor_bedroom.state_class is None
+    assert sensor_bedroom.native_unit_of_measurement is None
     assert sensor_bedroom.extra_state_attributes["source_entity"] is None
 
 
