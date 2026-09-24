@@ -1,0 +1,313 @@
+# Task: Riorganizzazione della Strategia di Configurazione e della Struttura Device (Comfort Assistant)
+
+## 🎯 Obiettivo
+
+Riorganizzare gradualmente la strategia di configurazione dell'integrazione Comfort Assistant, partendo dalla richiesta centrale: **rilevare automaticamente i sensori di temperatura e umidità di ogni area e proporli precompilati nella finestra di configurazione**, insieme agli altri sensori (finestra, riscaldamento, raffrescamento, deumidificazione, CO₂, presenza), dando così all'utente la possibilità di visualizzarli, verificarli, confermarli o modificarli.
+
+Il lavoro è suddiviso in **9 fasi indipendenti e ordinate**, da eseguire **una per sessione**, in modo da iniziare e proseguire gradualmente. Ogni fase è autonomamente consegnabile.
+
+---
+
+## 🧭 Modalità di Lavoro (regole operative per l'agente)
+
+1. **Leggi prima** [AGENTS.md](../../AGENTS.md) (fonte unica di verità) e questo prompt per intero.
+2. Partì dalla **prima fase non ancora spuntata** nella sezione "📈 Stato di Avanzamento". Se una fase è segnata come parziale, riprendi da dove indicato nelle note.
+3. **Una fase per sessione**: implementala, testala, poi **fermati e attendi la verifica dell'utente** prima di passare alla fase successiva.
+4. Al termine di ogni fase:
+   - esegui i test più piccoli e rilevanti per i file toccati, poi `make test` e `make lint` completi;
+   - **spunta la casella** della fase nella sezione "Stato di Avanzamento" e aggiungi una riga di nota (fase, data, breve descrizione di quanto fatto);
+   - suggerisci il messaggio di commit Conventional indicato nella fase (**senza mai eseguire `git commit` né `git add`**, come da AGENTS.md).
+5. **Non estendere lo scope**: se emergono problemi fuori dalla fase corrente, segnalarli nella sezione "⚖️ Decisioni Aperte" o verbalmente, senza risolverli autonomamente.
+6. Vincoli di AGENTS.md sempre validi: una sola config entry per installazione; unique_id esistenti **mai** rimossi/rinominati senza approvazione esplicita; traduzioni `en` e `it` sempre sincronizzate; mai stringhe user-facing hardcoded; non modificare le dashboard.
+
+### Decisioni di architettura pregresse (vincolanti)
+
+- **Nessuna aggregazione a livello Group per alerts/advice**: vedi `area_advise_refactoring.prompt.md`. `ComfortGroupStatusSensor` è già stato rimosso; non reintrodurre aggregazioni di azioni a livello casa. I soli sensori group esistenti sono le metriche aggregate (temperatura, umidità, umidità assoluta, dew point).
+- **Pattern per sensori opzionali per area**: vedi `co2_sensor_integration.prompt.md` (config flow step + parsing in `helpers.py` + campo in `AreaComfortData` + entità dedicata). La Fase 1 segue esattamente quel pattern.
+- Il motore (`engine.py`) e le psicrometrie restano **puri** (nessuna dipendenza da Home Assistant); il coordinator orchestra, le entità espongono stato.
+
+---
+
+## 📋 Stato Attuale e Analisi
+
+### Come funziona oggi
+
+**Dialog 1** (`ComfortConfigFlow.async_step_user` in [config_flow.py](../../custom_components/comfort/config_flow.py)): nome raggruppamento, weather (obbligatoria), sensore temperatura esterna (opzionale), umidità esterna (opzionale), aree del raggruppamento (multi-select opzionale).
+
+**Dialog 2** (`async_step_area`, ripetuta in sequenza per ogni area selezionata): finestra / riscaldamento / raffrescamento / deumidificazione / CO₂ / presenza — tutte opzionali, tutte con `EntitySelector`.
+
+**Temperatura e umidità interne: mai chieste.** Il coordinator le deduce in `coordinator.py` (metodo `_async_update_areas`):
+
+```python
+temperature_entity_id=getattr(area, "temperature_entity_id", None) or f"sensor.{area_slug}_temperature"
+humidity_entity_id=getattr(area, "humidity_entity_id", None) or f"sensor.{area_slug}_humidity"
+```
+
+Dettaglio decisivo: il progetto gira su **Home Assistant 2024.8** (vedi `.venv`), dove `AreaEntry` **non ha** gli attributi `temperature_entity_id`/`humidity_entity_id` (introdotti in versioni successive). Il `getattr` ritorna quindi sempre `None` e l'unica "rilevazione" reale è il **guess sul nome** `sensor.<slug>_temperature`. Se i sensori reali non seguono quello schema esatto, l'area resta `unknown` per sempre, e non c'è modo di correggerla dall'UI. **La rilevazione è invisibile, non verificabile e non modificabile.**
+
+**Struttura risultante**: entry titolata col nome del raggruppamento; device "Indoor Comfort" è anche il device radice (identifiers = `entry_id`, vedi `entities/group/base.py`); le 10 soglie (4 temperatura, 4 umidità, 2 ventilazione, vedi `THRESHOLD_DEFINITIONS` in [number.py](../../custom_components/comfort/number.py)) sono number entity su Indoor Comfort; i device "Area X Comfort" sono figli di Indoor (`via_device`); ma "Outdoor Comfort" è un device radice **separato** (`via_device: None` in `entities/outdoor/base.py`), quindi fuori dalla gerarchia.
+
+### 🚨 Criticità individuate
+
+1. **Rilevazione invisibile e fragile** — solo guess sul nome su HA 2024.8; nessuna visibilità né correzione via UI (il punto centrale di questo task).
+2. **Doppio coordinator**: `sensor.py` e `number.py` creano ciascuno il proprio `ComfortDataUpdateCoordinator` e chiamano `async_setup()` → listener duplicati e doppio ricalcolo completo a ogni variazione di stato.
+3. **Doppia notifica e nessun debounce**: `_async_update_data` chiama `async_set_updated_data` al suo interno (e il base class la richiama); il listener `_handle_state_change` lancia `_async_update_data` direttamente per ogni evento, senza coalescing → ricalcoli concorrenti su variazioni ravvicinate.
+4. **Bug wipe override**: salvando le opzioni **senza aree**, tutti gli override per-area vengono azzerati (`if k in []` nel ramo senza aree di `async_step_init` del Options Flow — sembra un refuso; nel ramo con aree il filtro è corretto: `if k in self._selected_areas`).
+5. **Weather hardcoded**: il fallback dei sensori outdoor punta sempre a `weather.forecast_home` (`_get_outdoor_temperature`, `_get_outdoor_humidity`, `async_added_to_hass` in `entities/outdoor/base.py`), ignorando la weather configurata.
+6. **Group sensor fragili**: leggono `sensor.comfort_<slug>_*` con entity_id costruito (native_value in `entities/group/base.py`) → si rompono se l'utente rinomina le entità; il coordinator ha già tutti i dati.
+7. **ConfigFlow/OptionsFlow: ~200 righe di copia-incolla** già divergenti (vedi criticità 4).
+8. **Override per-area senza UI**: il motore supporta `CONF_OVERRIDES` per stanza (`coordinator._async_update_data`), ma nessun percorso UI li scrive (le soglie number scrivono solo il globale `CONF_THRESHOLDS`).
+9. **Schema misto**: `internal.areas` contiene stringhe (aree senza sensori) o dict → parsing con alias legacy in `helpers.parse_area_config`.
+10. **UX selettiva**: lasciando vuoto il campo aree si monitora **tutta la casa** (`async_get_target_areas` ritorna tutte le aree se `area_configs` è vuoto), ma l'etichetta non lo dice.
+
+---
+
+## 🛠️ Fasi di Lavoro
+
+### Fase 1 — Config Flow: rilevazione e proposta di temperatura/umidità per area
+
+> **Commit suggerito**: `feat(config): detect and propose per-area temperature/humidity sensors in config flow`
+
+**Obiettivo**: nel dialog per-area del Config Flow, aggiungere due selector opzionali (temperatura, umidità) **precompilati con l'entità rilevata dall'area**, e far sì che il coordinator usi il valore configurato.
+
+**File coinvolti**: `helpers.py`, `config_flow.py`, `coordinator.py`, `const.py`, `translations/en.json`, `translations/it.json`, `tests/test_helpers.py`, `tests/test_config_flow.py`, `tests/test_coordinator.py`.
+
+**Attività**:
+
+1. **Helper di rilevazione** in `helpers.py` (nuova funzione pura-async):
+   ```python
+   async def async_detect_area_entities(hass, area_id) -> dict[str, str | None]:
+       """Rileva i sensori di temperatura e umidità assegnati a un'area (direttamente o via device)."""
+   ```
+   - Entity registry: `async_entries_for_area(reg, area_id)` → prima entità con `domain == "sensor"` e `original_device_class == "temperature"` (poi `"humidity"`).
+   - Considerare anche le entità assegnate all'area **tramite il loro device** (`device_registry`, `device.area_id == area_id`).
+   - Nessun fallback al guess qui: la rilevazione restituisce solo entità certamente esistenti nel registry. Così l'entità proposta rispetta **per costruzione** il filtro `EntitySelector(domain="sensor", device_class="temperature")` del form (che filtra proprio su `original_device_class`).
+   - Ritorna `{"temperature": entity_id | None, "humidity": entity_id | None}`.
+
+2. **Config Flow** (`ComfortConfigFlow.async_step_area`):
+   - Per l'area corrente, chiamare l'helper prima di costruire lo schema; default dei due nuovi campi = entità rilevata, altrimenti `vol.UNDEFINED` (campo vuoto, comunque compilabile manualmente):
+     ```python
+     vol.Optional("temperature_sensor", default=detected["temperature"] or vol.UNDEFINED): selector.EntitySelector(
+         selector.EntitySelectorConfig(domain="sensor", device_class="temperature")
+     ),
+     vol.Optional("humidity_sensor", default=detected["humidity"] or vol.UNDEFINED): selector.EntitySelector(
+         selector.EntitySelectorConfig(domain="sensor", device_class="humidity")
+     ),
+     ```
+   - Ordine dei campi nel form: temperatura, umidità (sono il cuore), poi finestra, riscaldamento, raffrescamento, deumidificazione, CO₂, presenza.
+   - Gestione identica agli altri sensori: `if temperature_sensor: map[area_id] = ... else: pop` (stessi dict `_area_*_map`, aggiungendo `_area_temperature_map` e `_area_humidity_map`).
+   - **Punto critico**: nell'assemblaggio finale (`if ws or hs or cs or ds or co2_s or ps:` → dict, altrimenti stringa) **includere le nuove chiavi** nella condizione. Un'area con sola temperatura/umidità configurata deve essere salvata come dict, altrimenti le chiavi vengono perse.
+
+3. **Persistenza e parsing**:
+   - Chiavi del dict area: `temperature_sensor` e `humidity_sensor` (coerenti con `window_sensor` ecc.).
+   - `parse_area_config`: estendere a tupla a 10 elementi, accettando anche gli alias legacy `temperature`/`humidity`.
+   - `async_get_target_areas`: propagare i due nuovi valori.
+   - `const.py`: eventuali nuove costanti (`CONF_AREA_TEMPERATURE_SENSOR = "temperature_sensor"`, `CONF_AREA_HUMIDITY_SENSOR = "humidity_sensor"`) e riuso nei literal.
+
+4. **Coordinator** (`_async_update_areas`): ordine di risoluzione per `temperature_entity_id`/`humidity_entity_id`:
+   ```python
+   temperature_entity_id = configured_temperature_sensor
+       or getattr(area, "temperature_entity_id", None)   # forward-compat con HA futuri
+       or f"sensor.{area_slug}_temperature"               # guess attuale, solo per entry preesistenti
+   ```
+   Stesso per l'umidità. Nessuna nuova logica di tracking: `_setup_listeners` già traccia questi entity_id.
+
+5. **Traduzioni** (`en.json` + `it.json`, sempre sincronizzate): etichette dei due campi (`steps.area.data.temperature_sensor` / `humidity_sensor`) e descrizione per campo via `data_description` (es. "Rilevata automaticamente dall'area {area_name}" — supportato da HA 2024.8), per distinguere la proposta automatica da una scelta dell'utente.
+
+6. **Test**:
+   - `test_helpers`: parsing delle nuove chiavi (dict, alias legacy, stringa pura → `None`); helper di rilevazione (entità assegnata direttamente e via device).
+   - `test_config_flow`: prefill con entità rilevata; persistenza nel dict area; area con solo temperatura/umidità salvata come dict e non come stringa; nessuna rilevazione → campi vuoti e comportamento invariato.
+   - `test_coordinator`: chiave configurata vince sul guess; chiave assente → fallback identico a oggi (backward compat).
+
+**Compatibilità**: chiavi nuove opzionali; le entry esistenti senza quelle chiavi mantengono il comportamento attuale (nessuna migrazione, nessun bump di `VERSION`).
+
+**Criteri di accettazione**:
+- [ ] Il dialog per-area propone temperatura e umidità rilevate, modificabili, insieme agli altri 6 sensori.
+- [ ] L'area con solo temperatura/umidità configurata viene persistita correttamente.
+- [ ] Il coordinator usa il valore configurato con priorità sul guess.
+- [ ] Traduzioni en+it allineate; nessuna stringa hardcoded.
+- [ ] `make test` e `make lint` passano.
+
+---
+
+### Fase 2 — Options Flow: stessi campi precompilati + fix wipe override
+
+> **Commit suggerito**: `fix(config): prefill per-area temperature/humidity in options flow and preserve overrides`
+
+**Obiettivo**: portare gli stessi due campi (prefill + persistenza) nell'`async_step_area` del `ComfortOptionsFlow`, e correggere il bug del wipe degli override. Senza questa fase la UX sarebbe incoerente: il Config Flow chiede i sensori ma l'Options Flow non permette di correggerli.
+
+**Attività**:
+1. In `ComfortOptionsFlow`: stessa estensione della Fase 1 (map, schema, assemblaggio dict con le nuove chiavi nella condizione). Default: se l'area ha già un sensore configurato, mostrare quello; altrimenti proporre la rilevazione automatica (stesso helper).
+2. Correggere il ramo senza aree di `async_step_init`: `if k in []` → filtrare gli override coerentemente con il ramo con aree (in pratica: senza aree non ci sono aree da preservare — decidere con l'utente se azzerare o mantenere gli override esistenti; vedi Decisioni Aperte).
+3. Test: options flow con prefill; entry esistente senza chiavi nuove → proposta automatica; il fix del wipe coperto da test di regressione.
+
+**Criteri di accettazione**:
+- [ ] L'Options Flow propone/modifica temperatura e umidità per area come il Config Flow.
+- [ ] Il salvataggio delle opzioni non azzera più gli override silenziosamente.
+- [ ] `make test` e `make lint` passano.
+
+---
+
+### Fase 3 — Fix rapidi: weather fallback configurato + etichetta aree
+
+> **Commit suggerito**: `fix(outdoor): use configured weather entity as fallback instead of hardcoded forecast_home`
+
+**Attività**:
+1. In `entities/outdoor/base.py`: i tre punti che puntano a `weather.forecast_home` (`_get_outdoor_temperature`, `_get_outdoor_humidity`, `async_added_to_hass`) devono usare la weather **configurata** (passata dal setup / dal coordinator), con `weather.forecast_home` solo come default esplicito a monte, non hardcoded nei metodi.
+2. Etichetta del campo aree in entrambi i flussi e in entrambe le lingue: chiarire che lasciando vuoto verranno monitorate **tutte** le aree (criticità 10).
+3. Test: fallback sulla weather configurata quando i sensori esterni mancano; etichette presenti in en+it.
+
+**Criteri di accettazione**:
+- [ ] Nessun `weather.forecast_home` hardcoded nei metodi di lettura.
+- [ ] Comportamento utente configurabile e documentato nell'etichetta.
+- [ ] `make test` e `make lint` passano.
+
+---
+
+### Fase 4 — Un solo coordinator condiviso + debounce
+
+> **Commit suggerito**: `refactor(coordinator): share a single coordinator per entry and add refresh debouncing`
+
+**Obiettivo**: eliminare il doppio coordinator (criticità 2) e il doppio ricalcolo/notifica (criticità 3).
+
+**Attività**:
+1. In `__init__.py` (`async_setup_entry`): creare **un** `ComfortDataUpdateCoordinator` per entry e memorizzarlo in `hass.data[DOMAIN][entry.entry_id]["coordinator"]` (pattern HA standard). `sensor.py` e `number.py` lo recuperano da lì invece di crearne uno ciascuno. Prevedere il recupero con ritorno `None` sicuro.
+2. In `coordinator.py`:
+   - `_async_update_data` **non** deve chiamare `async_set_updated_data` al suo interno (il base class lo fa dopo il return) → doppia notifica a ogni update.
+   - `_handle_state_change` deve usare `async_request_refresh` (che fa coalescing/debounce) invece di lanciare `_async_update_data` direttamente via task.
+3. Verificare che il write path delle soglie (`number.py` → `async_update_entry` → reload dell'intera entry) continui a funzionare; se il reload integrale risulta pesante, segnalarlo nelle Decisioni Aperte (non cambiare il comportamento in questa fase).
+4. Test: un solo insieme di listener per entry; una sola notifica ai listener per update; i number aggiornano e le entità ricevono il nuovo valore.
+
+**Criteri di accettazione**:
+- [ ] Una sola istanza di coordinator per config entry (verificabile nei test contando i setup dei listener).
+- [ ] Nessuna doppia notifica; aggiornamenti coalescati.
+- [ ] `make test` e `make lint` passano.
+
+---
+
+### Fase 5 — Group sensor dal coordinator
+
+> **Commit suggerito**: `refactor(group): read aggregated values from coordinator instead of entity_id scraping`
+
+**Obiettivo**: eliminare la dipendenza dei sensori group dagli entity_id costruiti (criticità 6). Niente nuove aggregazioni di alerts/advice (vincolo delle decisioni pregresse): si toccano solo le 4 metriche aggregate esistenti.
+
+**Attività**:
+1. `entities/group/base.py`: calcolare le medie da `coordinator.data` (temperatura, umidità, umidità assoluta, dew point per area) invece di leggere `sensor.comfort_<slug>_*` da `hass.states`; eliminare il tracking per entity_id costruito a favore di `CoordinatorEntity` o listener del coordinator.
+2. I group sensor ricevono il coordinator condiviso (dipende dalla Fase 4) e la lista degli `area_id`/slug invece di costruire entity_id.
+3. Test: media corretta con dati del coordinator; entità area rinominate non rompono più i group sensor; caso con aree senza dati.
+
+**Criteri di accettazione**:
+- [ ] Nessun entity_id costruito per lettura dati nei group sensor.
+- [ ] Valori aggregati invariati per l'utente (nessuna differenza funzionale).
+- [ ] `make test` e `make lint` passano.
+
+---
+
+### Fase 6 — Gerarchia device: radice col nome del raggruppamento
+
+> **Commit suggerito**: `feat(devices): add grouping-named root device and consistent device hierarchy`
+
+**Obiettivo**: far coincidere la struttura reale con il modello mentale: entry → device radice col nome del raggruppamento → figli "Indoor Comfort" e "Outdoor Comfort" (e le aree figlie di Indoor).
+
+**Attività**:
+1. In `__init__.py` (`async_setup_entry`): creare esplicitamente il device radice via device registry (`async_get_or_create` con `config_entry_id`, `identifiers={(DOMAIN, entry.entry_id)}`, `name=entry.title`) — il device attualmente identificato da `entry_id` (che oggi si chiama "Indoor Comfort") **diventa** la radice e viene rinominato col nome del raggruppamento.
+2. `entities/group/base.py` e `number.py`: spostare group sensor e soglie su un nuovo device con `identifiers={(DOMAIN, f"{entry_id}_indoor")}`, nome "Indoor Comfort", `via_device=(DOMAIN, entry_id)`.
+3. `entities/outdoor/base.py`: aggiungere `via_device=(DOMAIN, entry_id)` alla radice (identifier invariato).
+4. `entities/area/base.py`: `via_device` → `(DOMAIN, f"{entry_id}_indoor")` (le aree restano figlie di Indoor; alternativa: figlie dirette della radice — vedi Decisioni Aperte).
+5. **Vincolo di migrazione**: gli `unique_id` delle entità **non cambiano** → le entità vengono semplicemente ri-agganciate ai nuovi device; nessuna entità rimossa o rinominata; il vecchio device `entry_id` resta in registry come radice (stesso identifier). Verificare in test che gli unique_id generati siano invariati.
+
+**Criteri di accettazione**:
+- [ ] La scheda dell'integrazione mostra la gerarchia: radice (nome raggruppamento) → Indoor, Outdoor; aree sotto Indoor.
+- [ ] Nessun unique_id di entità modificato.
+- [ ] `make test` e `make lint` passano.
+
+---
+
+### Fase 7 — Mixin comune Config/Options Flow
+
+> **Commit suggerito**: `refactor(config): extract shared flow mixin for config and options flows`
+
+**Obiettivo**: eliminare le ~200 righe di copia-incolla tra `ComfortConfigFlow` e `ComfortOptionsFlow` (criticità 7), causa del bug del wipe (criticità 4).
+
+**Attività**:
+1. Estrarre un mixin (o base class) condiviso con la logica dello step per-area: costruzione schema (con prefill rilevato), gestione mappe `_area_*`, assemblaggio finale dei dict area, validazione weather. Le due classi condivideranno il comportamento; differiranno solo per la sorgente dati (entry esistente vs nuova) e i tipi di ritorno.
+2. Mantenere invariati `step_id`, chiavi di traduzione e comportamento dal punto di vista utente.
+3. Test esistenti di `test_config_flow.py` devono passare **senza modifiche** ai test (prova di equivalenza comportamentale); aggiungere test solo per eventuali gap.
+
+**Criteri di accettazione**:
+- [ ] Nessuna duplicazione della logica per-area tra i due flow.
+- [ ] I test esistenti passano invariati.
+- [ ] `make test` e `make lint` passano.
+
+---
+
+### Fase 8 — Soglie per-area (number CONFIG su device Area)
+
+> **Commit suggerito**: `feat(number): add per-area threshold override entities`
+
+**Obiettivo**: dare una UI agli override per-area (criticità 8), coerentemente col principio "tutto verificabile e modificabile dall'UI".
+
+**Attività**:
+1. Per ogni device "Area X Comfort", creare number con `entity_category = EntityCategory.CONFIG` per i soli parametri sensati per stanza: min/max comfortable temperatura, min/max comfortable umidità, mold_medium, mold_high (+6 entità per area). I valori scrivono su `CONF_OVERRIDES[area_id][category][key]` (persistiti nelle options come già fa il numero globale in `async_set_native_value`).
+2. Risoluzione già presente nel coordinator (`room_overrides` con fallback sulle soglie globali): verificarla e testarla a fondo; non duplicare logica.
+3. `unique_id` tipo `{entry_id}_{area_slug}_threshold_{category}_{key}`; traduzioni en+it per i nuovi `translation_key`.
+4. Le soglie globali restano su Indoor Comfort, invariate.
+5. Test: scrittura override per-area → il motore valuta l'area con la soglia per-area e le altre con la globale; assenza di override → default globale; persistenza nelle options.
+
+**Criteri di accettazione**:
+- [ ] Ogni area espone i propri number di soglia sul proprio device.
+- [ ] Gli override incidono solo sull'area di competenza.
+- [ ] Traduzioni en+it allineate.
+- [ ] `make test` e `make lint` passano.
+
+---
+
+### Fase 9 — Schema uniforme + rimozione guess cieco + VERSION 2
+
+> **Commit suggerito**: `refactor(config): uniform area schema, drop name-based guess, bump flow version with migration`
+> ⚠️ Fase più invasiva: eseguirla per ultima, quando le entry esistenti hanno già le chiavi nuove (dopo un ragionevole periodo di uso delle Fasi 1-2).
+
+**Attività**:
+1. `internal.areas` **sempre** lista di dict con `area_id` (+ chiavi sensore solo se valorizzate); eliminare il supporto delle stringhe pure in `parse_area_config` dopo la migrazione (criticità 9).
+2. Rimuovere il guess cieco `sensor.<slug>_temperature` dal coordinator: risoluzione = chiave configurata → attributi dell'area (se la versione HA li supporta) → nessuna entità (stato `unknown` consapevole). A questo punto la rilevazione è sempre passata dal config flow (criticità 1 chiusa del tutto).
+3. Bump `VERSION = 2` in `ComfortConfigFlow` con `async_migrate_entry` in `__init__.py`: converte le aree stringa in dict; entry senza chiavi temperatura/umidità le lascia assenti (comportamento = attributi area/unknown, nessun guess).
+4. YAML: valutare il deprecamento del supporto YAML o allinearlo al nuovo schema (vedi Decisioni Aperte); in caso di modifica, aggiornare `helpers.async_get_target_areas` di conseguenza.
+5. Test di migrazione: entry v1 con aree stringa → v2 con dict; unique_id delle entità invariati dopo migrazione.
+
+**Criteri di accettazione**:
+- [ ] Schema aree uniforme; migrazione v1→v2 funzionante.
+- [ ] Nessun guess cieco residuo nel coordinator.
+- [ ] `make test` e `make lint` passano.
+
+---
+
+## 📈 Stato di Avanzamento
+
+> L'agente aggiorna questa sezione al termine di ogni fase: spunta la casella e aggiunge una riga di nota (data + sintesi). L'utente verifica prima di autorizzare la fase successiva.
+
+- [ ] Fase 1 — Config Flow: rilevazione e proposta di temperatura/umidità per area — _(non iniziata)_
+- [ ] Fase 2 — Options Flow: stessi campi precompilati + fix wipe override — _(non iniziata)_
+- [ ] Fase 3 — Weather fallback configurato + etichetta aree — _(non iniziata)_
+- [ ] Fase 4 — Un solo coordinator condiviso + debounce — _(non iniziata)_
+- [ ] Fase 5 — Group sensor dal coordinator — _(non iniziata)_
+- [ ] Fase 6 — Gerarchia device: radice col nome del raggruppamento — _(non iniziata)_
+- [ ] Fase 7 — Mixin comune Config/Options Flow — _(non iniziata)_
+- [ ] Fase 8 — Soglie per-area (number CONFIG su device Area) — _(non iniziata)_
+- [ ] Fase 9 — Schema uniforme + rimozione guess cieco + VERSION 2 — _(non iniziata)_
+
+### Note di avanzamento
+
+_(vuoto)_
+
+---
+
+## ⚖️ Decisioni Aperte (da confermare con l'utente prima/durante l'implementazione)
+
+- **Naming delle chiavi**: `temperature_sensor`/`humidity_sensor` (proposta, coerente con `window_sensor`) — confermare.
+- **Campo precompilato svuotato dall'utente**: assenza di chiave = fallback del coordinator (che potrebbe riprendere lo stesso sensore via guess). Alternativa: valore vuoto persistito come "disabilitato esplicitamente". Proposta: comportamento standard (assente = fallback), da rivedere nella Fase 9 quando il guess sparisce.
+- **Wipe override senza aree** (Fase 2): azzerare gli override (coerente col ramo attuale) o preservarli? Proposta: azzerare, perché senza aree non hanno più effetto, ma confermare.
+- **Gerarchia aree** (Fase 6): figlie di "Indoor Comfort" (proposta, migrazione minima) o figlie dirette della radice per una struttura piatta come da modello mentale dell'utente?
+- **Soglie per-area** (Fase 8): number CONFIG su ogni device area (proposta, +6 entità/area) oppure solo Options Flow (zero entità, UI più povera)?
+- **Reload integrale dell'entry** al cambio soglia (oggi ogni write dei number innesca il reload dell'intera entry): lasciare o ottimizzare dopo la Fase 4? Fuori scope se non richiesto.
+- **Supporto YAML** (Fase 9): mantenere allineato al nuovo schema, deprecare, o rimuovere?
+- **Device names localizzati**: i nomi device ("Indoor Comfort" ecc.) sono stringhe letterali in `device_info` (non traducibili su HA 2024.8); mantenerli in inglese o includere il nome del raggruppamento (es. "Casa — Indoor Comfort")?
