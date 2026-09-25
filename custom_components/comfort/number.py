@@ -179,6 +179,7 @@ class ComfortThresholdNumberEntity(NumberEntity):
     _attr_has_entity_name = True
     _attr_should_poll = False
     _attr_mode = NumberMode.BOX
+    _attr_entity_category = EntityCategory.CONFIG
 
     def __init__(
         self,
@@ -272,8 +273,6 @@ class ComfortAreaThresholdNumberEntity(ComfortThresholdNumberEntity):
     in the entry options like the global thresholds and resolved by the
     coordinator with fallback on them (see ``get_effective_threshold``).
     """
-
-    _attr_entity_category = EntityCategory.CONFIG
 
     def __init__(
         self,
