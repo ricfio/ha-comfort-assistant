@@ -39,8 +39,6 @@ Maintain strict separation of concerns:
 - Entities expose HA state; they should not duplicate domain logic.
 - Use Home Assistant Area Registry; never hardcode area IDs.
 
-Allow only one `comfort` config entry per Home Assistant installation.
-
 ## Configuration
 
 Configuration is UI-based (Config Flow/Options Flow) with optional YAML support.
