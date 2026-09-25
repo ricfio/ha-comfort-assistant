@@ -12,6 +12,18 @@ from homeassistant import config_entries
 from homeassistant.helpers import selector
 
 
+def optional_suggested_field(key: str, value: Any) -> vol.Optional:
+    """Optional form field whose current value is a suggestion, not a default.
+
+    A suggested value pre-fills the control but, unlike a voluptuous
+    ``default``, is not re-applied server-side when the field is
+    submitted empty: clearing a field is equivalent to never setting it.
+    """
+    if value is vol.UNDEFINED or value is None:
+        return vol.Optional(key)
+    return vol.Optional(key, description={"suggested_value": value})
+
+
 class AreaStepMixin:
     """Mixin providing shared per-area step iteration logic.
 
@@ -93,7 +105,10 @@ class AreaStepMixin:
             defaults = await self._async_get_area_defaults(area_id)
             schema = vol.Schema(
                 {
-                    vol.Optional(key, default=defaults.get(key, vol.UNDEFINED)): sel
+                    # Existing values are suggestions, not defaults: a
+                    # field submitted empty is dropped, so clearing it is
+                    # equivalent to never setting it.
+                    optional_suggested_field(key, defaults.get(key, vol.UNDEFINED)): sel
                     for key, sel in self._area_fields
                 }
             )

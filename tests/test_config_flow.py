@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import voluptuous as vol
 from homeassistant import config_entries, data_entry_flow
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -32,6 +31,14 @@ def _schema_default(result, field: str):
         if marker.schema == field:
             default = marker.default
             return default() if callable(default) else default
+    raise AssertionError(f"Field {field} not found in schema")
+
+
+def _schema_suggested(result, field: str):
+    """Return the suggested value of a form field (None if not suggested)."""
+    for marker in result["data_schema"].schema:
+        if marker.schema == field:
+            return (marker.description or {}).get("suggested_value")
     raise AssertionError(f"Field {field} not found in schema")
 
 
@@ -197,14 +204,14 @@ async def test_config_flow_area_prefills_detected_sensors(
     assert result2["type"] == data_entry_flow.FlowResultType.FORM
     assert result2["step_id"] == "area"
     assert (
-        _schema_default(result2, CONF_TEMPERATURE_SENSOR)
+        _schema_suggested(result2, CONF_TEMPERATURE_SENSOR)
         == "sensor.living_room_detected_temperature"
     )
     assert (
-        _schema_default(result2, CONF_WINDOW_SENSOR)
+        _schema_suggested(result2, CONF_WINDOW_SENSOR)
         == "binary_sensor.living_room_detected_window"
     )
-    assert _schema_default(result2, CONF_HUMIDITY_SENSOR) is vol.UNDEFINED
+    assert _schema_suggested(result2, CONF_HUMIDITY_SENSOR) is None
 
     # Submitting the proposal persists it (as the frontend would).
     result3 = await hass.config_entries.flow.async_configure(
@@ -217,9 +224,9 @@ async def test_config_flow_area_prefills_detected_sensors(
     assert result3["type"] == data_entry_flow.FlowResultType.FORM
     assert result3["step_id"] == "area"
     # Bedroom has no detected sensors: the fields start empty.
-    assert _schema_default(result3, CONF_TEMPERATURE_SENSOR) is vol.UNDEFINED
-    assert _schema_default(result3, CONF_HUMIDITY_SENSOR) is vol.UNDEFINED
-    assert _schema_default(result3, CONF_WINDOW_SENSOR) is vol.UNDEFINED
+    assert _schema_suggested(result3, CONF_TEMPERATURE_SENSOR) is None
+    assert _schema_suggested(result3, CONF_HUMIDITY_SENSOR) is None
+    assert _schema_suggested(result3, CONF_WINDOW_SENSOR) is None
 
     result4 = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result4["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
@@ -282,7 +289,7 @@ async def test_reconfigure_configured_sensor_wins_over_detected(
     )
     assert result2["step_id"] == "area"
     assert (
-        _schema_default(result2, CONF_TEMPERATURE_SENSOR)
+        _schema_suggested(result2, CONF_TEMPERATURE_SENSOR)
         == "sensor.living_room_configured_temp"
     )
 
@@ -356,9 +363,10 @@ async def test_reconfigure_flow(
         },
     )
     assert result2["step_id"] == "area"
-    # Existing sensors are pre-filled.
+    # Existing sensors are pre-filled (as suggestions).
     assert (
-        _schema_default(result2, "window_sensor") == "binary_sensor.living_room_window"
+        _schema_suggested(result2, "window_sensor")
+        == "binary_sensor.living_room_window"
     )
 
     result3 = await hass.config_entries.flow.async_configure(
@@ -471,7 +479,7 @@ async def test_options_flow_overrides(
     assert result3["step_id"] == "area"
     assert result3["description_placeholders"]["area_name"] == "Living Room"
     # No existing override: fields start empty.
-    assert _schema_default(result3, "temperature_min_comfortable") is vol.UNDEFINED
+    assert _schema_suggested(result3, "temperature_min_comfortable") is None
 
     result4 = await hass.config_entries.options.async_configure(
         result["flow_id"],
@@ -479,8 +487,8 @@ async def test_options_flow_overrides(
     )
     assert result4["step_id"] == "area"
     assert result4["description_placeholders"]["area_name"] == "Bedroom"
-    # Existing override values are pre-filled, not lost.
-    assert _schema_default(result4, "temperature_min_comfortable") == 20.0
+    # Existing override values are pre-filled (as suggestions), not lost.
+    assert _schema_suggested(result4, "temperature_min_comfortable") == 20.0
 
     result5 = await hass.config_entries.options.async_configure(
         result["flow_id"],
@@ -540,7 +548,7 @@ async def test_options_flow_override_deselected_dropped(
         result["flow_id"], user_input={"areas": ["living_room"]}
     )
     assert result3["step_id"] == "area"
-    assert _schema_default(result3, "temperature_min_comfortable") == 19.0
+    assert _schema_suggested(result3, "temperature_min_comfortable") == 19.0
 
     result4 = await hass.config_entries.options.async_configure(
         result["flow_id"],
@@ -602,14 +610,14 @@ async def test_options_flow_preserves_untouched_overrides(
         user_input={CONF_INTERNAL_AREAS: ["living_room", "bedroom"]},
     )
     assert result3["step_id"] == "area"
-    assert _schema_default(result3, "temperature_min_comfortable") == 19.0
+    assert _schema_suggested(result3, "temperature_min_comfortable") == 19.0
 
     # The forms are submitted with their pre-filled values, unchanged.
     result4 = await hass.config_entries.options.async_configure(
         result["flow_id"], user_input={"temperature_min_comfortable": 19.0}
     )
     assert result4["step_id"] == "area"
-    assert _schema_default(result4, "humidity_max_comfortable") == 65.0
+    assert _schema_suggested(result4, "humidity_max_comfortable") == 65.0
 
     result5 = await hass.config_entries.options.async_configure(
         result["flow_id"], user_input={"humidity_max_comfortable": 65.0}
@@ -731,7 +739,7 @@ async def test_options_flow_drops_overrides_for_removed_areas(
         result["flow_id"], user_input={CONF_INTERNAL_AREAS: ["living_room"]}
     )
     assert result3["step_id"] == "area"
-    assert _schema_default(result3, "temperature_min_comfortable") == 19.0
+    assert _schema_suggested(result3, "temperature_min_comfortable") == 19.0
 
     result4 = await hass.config_entries.options.async_configure(
         result["flow_id"], user_input={"temperature_min_comfortable": 19.0}
@@ -795,11 +803,11 @@ async def test_reconfigure_proposes_detected_sensors_for_area_without_keys(
     assert result2["step_id"] == "area"
     # The area has no configured sensors: the detected ones are proposed.
     assert (
-        _schema_default(result2, CONF_TEMPERATURE_SENSOR)
+        _schema_suggested(result2, CONF_TEMPERATURE_SENSOR)
         == "sensor.living_room_detected_temperature"
     )
     assert (
-        _schema_default(result2, CONF_HUMIDITY_SENSOR)
+        _schema_suggested(result2, CONF_HUMIDITY_SENSOR)
         == "sensor.living_room_detected_humidity"
     )
 
@@ -856,7 +864,7 @@ async def test_options_flow_legacy_data_fallback(
         result["flow_id"], user_input={"areas": ["living_room"]}
     )
     assert result3["step_id"] == "area"
-    assert _schema_default(result3, "temperature_min_comfortable") == 21.0
+    assert _schema_suggested(result3, "temperature_min_comfortable") == 21.0
 
     result4 = await hass.config_entries.options.async_configure(
         result["flow_id"], user_input={"temperature_min_comfortable": 21.0}
@@ -907,7 +915,7 @@ async def test_options_flow_preserves_number_set_mold_override(
     )
     assert result3["step_id"] == "area"
     # The number-set mold override is pre-filled by the area form.
-    assert _schema_default(result3, "humidity_mold_medium") == 80.0
+    assert _schema_suggested(result3, "humidity_mold_medium") == 80.0
 
     # Click through with the pre-filled value, unchanged.
     result4 = await hass.config_entries.options.async_configure(
@@ -917,4 +925,116 @@ async def test_options_flow_preserves_number_set_mold_override(
 
     assert entry.options[CONF_OVERRIDES] == {
         "living_room": {CONF_HUMIDITY: {CONF_MOLD_MEDIUM: 80.0}}
+    }
+
+
+async def test_reconfigure_cleared_sensor_is_dropped(
+    hass: HomeAssistant, enable_custom_integrations, mock_area_registry
+):
+    """Clearing a sensor field is equivalent to never setting it.
+
+    The configured sensor is shown as a suggestion (not a default), so
+    submitting the form without it drops the key: the coordinator then
+    falls back to the area registry assignment, never to a stale value.
+    """
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Home",
+        data={
+            CONF_OUTDOOR: {CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
+            CONF_INTERNAL: {
+                CONF_INTERNAL_AREAS: [
+                    {
+                        CONF_AREA_ID: "living_room",
+                        CONF_TEMPERATURE_SENSOR: "sensor.living_room_configured_temp",
+                        CONF_WINDOW_SENSOR: "binary_sensor.living_room_window",
+                    }
+                ]
+            },
+        },
+        unique_id="comfort_reconfigure_clear_sensor",
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={
+            "source": config_entries.SOURCE_RECONFIGURE,
+            "entry_id": entry.entry_id,
+        },
+    )
+    result2 = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            "name": "Home",
+            CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home",
+            CONF_INTERNAL_AREAS: ["living_room"],
+        },
+    )
+    assert result2["step_id"] == "area"
+    assert (
+        _schema_suggested(result2, CONF_TEMPERATURE_SENSOR)
+        == "sensor.living_room_configured_temp"
+    )
+
+    # The user clears the temperature sensor and keeps the window one.
+    result3 = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {CONF_WINDOW_SENSOR: "binary_sensor.living_room_window"},
+    )
+    assert result3["type"] == data_entry_flow.FlowResultType.ABORT
+    assert result3["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+
+    assert entry.data[CONF_INTERNAL][CONF_INTERNAL_AREAS] == [
+        {
+            CONF_AREA_ID: "living_room",
+            CONF_WINDOW_SENSOR: "binary_sensor.living_room_window",
+        }
+    ]
+
+
+async def test_options_flow_cleared_override_field_is_dropped(
+    hass: HomeAssistant, enable_custom_integrations, mock_area_registry
+):
+    """Clearing an override field drops that key, keeping the others."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Home",
+        data={
+            CONF_OUTDOOR: {CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
+            CONF_INTERNAL: {CONF_INTERNAL_AREAS: [{CONF_AREA_ID: "living_room"}]},
+        },
+        options={
+            CONF_THRESHOLDS: {},
+            CONF_OVERRIDES: {
+                "living_room": {
+                    CONF_TEMP: {CONF_MIN_COMFORTABLE: 19.0, CONF_MAX_COMFORTABLE: 27.0}
+                }
+            },
+        },
+        unique_id="comfort_options_clear_override",
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result2 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input=_thresholds_input()
+    )
+    assert result2["step_id"] == "overrides"
+    result3 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={CONF_INTERNAL_AREAS: ["living_room"]}
+    )
+    assert result3["step_id"] == "area"
+    assert _schema_suggested(result3, "temperature_min_comfortable") == 19.0
+    assert _schema_suggested(result3, "temperature_max_comfortable") == 27.0
+
+    # The user clears the max field (absent from the submitted input).
+    result4 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={"temperature_min_comfortable": 19.0}
+    )
+    assert result4["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+
+    assert entry.options[CONF_OVERRIDES] == {
+        "living_room": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 19.0}}
     }

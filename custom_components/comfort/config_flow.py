@@ -37,7 +37,7 @@ from .const import (
     DEFAULT_WEATHER_ENTITY,
     DOMAIN,
 )
-from .flow_mixin import AreaStepMixin
+from .flow_mixin import AreaStepMixin, optional_suggested_field
 from .helpers import async_detect_area_entities, parse_area_config
 from .options_flow import ComfortOptionsFlow
 
@@ -211,18 +211,20 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
                 ): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain="weather")
                 ),
-                vol.Optional(
+                # Optional sensors use suggestions, not defaults:
+                # clearing one falls back to the configured weather
+                # entity, exactly like never setting it.
+                optional_suggested_field(
                     CONF_OUTDOOR_TEMPERATURE_SENSOR,
-                    default=outdoor.get(CONF_OUTDOOR_TEMPERATURE_SENSOR)
-                    or vol.UNDEFINED,
+                    outdoor.get(CONF_OUTDOOR_TEMPERATURE_SENSOR) or vol.UNDEFINED,
                 ): selector.EntitySelector(
                     selector.EntitySelectorConfig(
                         domain="sensor", device_class="temperature"
                     )
                 ),
-                vol.Optional(
+                optional_suggested_field(
                     CONF_OUTDOOR_HUMIDITY_SENSOR,
-                    default=outdoor.get(CONF_OUTDOOR_HUMIDITY_SENSOR) or vol.UNDEFINED,
+                    outdoor.get(CONF_OUTDOOR_HUMIDITY_SENSOR) or vol.UNDEFINED,
                 ): selector.EntitySelector(
                     selector.EntitySelectorConfig(
                         domain="sensor", device_class="humidity"
