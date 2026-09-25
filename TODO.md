@@ -13,6 +13,7 @@ This document outlines recommended tasks and future improvements.
 
 ### 🟡 Medium Priority BACKLOG
 
+- [ ] STATE-COLORS: Change sensor colors according its states, e.g. temperature is red if too hot.
 - [ ] DERIV-TRENDS: Calcolare la derivata delle tre rilevazioni ambientali: temperatura, umiditá, co2, per osservare le variazioni cioé l'andamento dell'ultima finestra temporale
 
 ---
