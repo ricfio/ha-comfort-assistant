@@ -139,7 +139,7 @@
         "name": "Outdoor Temperature"
       },
       "outdoor_relative_humidity": {
-        "name": "Outdoor Relative Humidity"
+        "name": "Outdoor Humidity"
       },
       "outdoor_absolute_humidity": {
         "name": "Outdoor Absolute Humidity"
@@ -151,7 +151,7 @@
         "name": "Home Temperature"
       },
       "home_relative_humidity": {
-        "name": "Home Relative Humidity"
+        "name": "Home Humidity"
       },
       "home_absolute_humidity": {
         "name": "Home Absolute Humidity"
