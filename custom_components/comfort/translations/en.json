@@ -90,13 +90,17 @@
           "temperature_min_comfortable": "Min Comfortable Temperature",
           "temperature_max_comfortable": "Max Comfortable Temperature",
           "humidity_min_comfortable": "Min Comfortable Humidity",
-          "humidity_max_comfortable": "Max Comfortable Humidity"
+          "humidity_max_comfortable": "Max Comfortable Humidity",
+          "humidity_mold_medium": "Mold Risk Medium Threshold",
+          "humidity_mold_high": "Mold Risk High Threshold"
         },
         "data_description": {
           "temperature_min_comfortable": "Lower comfortable temperature limit for this area",
           "temperature_max_comfortable": "Upper comfortable temperature limit for this area",
           "humidity_min_comfortable": "Lower comfortable humidity limit for this area",
-          "humidity_max_comfortable": "Upper comfortable humidity limit for this area"
+          "humidity_max_comfortable": "Upper comfortable humidity limit for this area",
+          "humidity_mold_medium": "Relative humidity above which the mold risk becomes medium for this area",
+          "humidity_mold_high": "Relative humidity above which the mold risk becomes high for this area"
         }
       }
     }

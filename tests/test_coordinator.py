@@ -3,6 +3,16 @@ from __future__ import annotations
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
 
+from custom_components.comfort.const import (
+    CONF_HUMIDITY,
+    CONF_MAX_COMFORTABLE,
+    CONF_MIN_COMFORTABLE,
+    CONF_MOLD_HIGH,
+    CONF_MOLD_MEDIUM,
+    CONF_OVERRIDES,
+    CONF_TEMP,
+    CONF_THRESHOLDS,
+)
 from custom_components.comfort.coordinator import ComfortDataUpdateCoordinator
 from custom_components.comfort.engine import AreaAlerts, Level
 
@@ -130,6 +140,84 @@ async def test_coordinator_no_fallback_on_entity_name(
     assert living.humidity is None
     assert living.temperature_status == "unknown"
     assert living.humidity_status == "unknown"
+
+
+async def test_coordinator_effective_threshold_resolution(
+    hass: HomeAssistant, mock_config_entry
+):
+    """get_effective_threshold: override, else global threshold, else default."""
+    config = {**mock_config_entry.data, **mock_config_entry.options}
+    config[CONF_THRESHOLDS] = {CONF_TEMP: {CONF_MIN_COMFORTABLE: 17.0}}
+    config[CONF_OVERRIDES] = {
+        "living_room": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 20.0}},
+        "bedroom": {
+            CONF_TEMP: {CONF_MIN_COMFORTABLE: 16.0, CONF_MAX_COMFORTABLE: 30.0}
+        },
+    }
+
+    coordinator = ComfortDataUpdateCoordinator(hass, config)
+
+    # The override wins over the global threshold.
+    assert (
+        coordinator.get_effective_threshold(
+            "living_room", CONF_TEMP, CONF_MIN_COMFORTABLE
+        )
+        == 20.0
+    )
+    # Areas are independent: the living room override does not leak.
+    assert (
+        coordinator.get_effective_threshold("bedroom", CONF_TEMP, CONF_MIN_COMFORTABLE)
+        == 16.0
+    )
+    assert (
+        coordinator.get_effective_threshold("bedroom", CONF_TEMP, CONF_MAX_COMFORTABLE)
+        == 30.0
+    )
+    # The global threshold applies where the area has no override.
+    assert (
+        coordinator.get_effective_threshold("kitchen", CONF_TEMP, CONF_MIN_COMFORTABLE)
+        == 17.0
+    )
+    # The built-in default applies where neither the area nor the global
+    # thresholds define the key.
+    assert (
+        coordinator.get_effective_threshold("bedroom", CONF_HUMIDITY, CONF_MOLD_HIGH)
+        == 75.0
+    )
+
+
+async def test_coordinator_per_area_override_affects_only_its_area(
+    hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
+):
+    """The engine evaluates each area with its own effective thresholds."""
+    mock_states("sensor.living_room_temperature", "19.0")
+    mock_states("sensor.living_room_humidity", "50.0")
+    mock_states("sensor.bedroom_temperature", "19.0")
+    mock_states("sensor.bedroom_humidity", "50.0")
+    mock_states("sensor.outdoor_temperature", "19.0")
+    mock_states("sensor.outdoor_humidity", "50.0")
+
+    config = {**mock_config_entry.data, **mock_config_entry.options}
+    config[CONF_OVERRIDES] = {
+        "living_room": {
+            CONF_TEMP: {CONF_MIN_COMFORTABLE: 20.0},
+            CONF_HUMIDITY: {CONF_MOLD_MEDIUM: 45.0},
+        }
+    }
+
+    coordinator = ComfortDataUpdateCoordinator(hass, config)
+    await coordinator.async_setup()
+
+    living = coordinator.data["living_room"]
+    bedroom = coordinator.data["bedroom"]
+
+    # 19.0 is below the area override (20.0) but above the global 18.0.
+    assert living.temperature_status == "cold"
+    assert bedroom.temperature_status == "comfortable"
+
+    # 50.0 is above the area mold override (45.0) but below the global 70.0.
+    assert living.mold_risk == "medium"
+    assert bedroom.mold_risk == "low"
 
 
 async def test_coordinator_window_sensor(

@@ -7,6 +7,22 @@ from ...const import DOMAIN
 from ...coordinator import ComfortDataUpdateCoordinator
 
 
+def area_device_info(entry_id: str, area_name: str, area_slug: str) -> dict:
+    """Return device information for an area device.
+
+    Shared by the area sensors and the per-area threshold numbers, so
+    both register on the same device.
+    """
+    return {
+        "identifiers": {(DOMAIN, f"{entry_id}_{area_slug}")},
+        "name": f"Area {area_name} Comfort",
+        "manufacturer": "Comfort Assistant",
+        "model": "Area Comfort Engine",
+        "via_device": (DOMAIN, f"{entry_id}_indoor"),
+        "suggested_area": area_name,
+    }
+
+
 class ComfortAreaBaseSensor(
     CoordinatorEntity[ComfortDataUpdateCoordinator], SensorEntity
 ):
@@ -37,14 +53,7 @@ class ComfortAreaBaseSensor(
     @property
     def device_info(self):
         """Return device information for the room/area device."""
-        return {
-            "identifiers": {(DOMAIN, f"{self._entry_id}_{self._area_slug}")},
-            "name": f"Area {self._area_name} Comfort",
-            "manufacturer": "Comfort Assistant",
-            "model": "Area Comfort Engine",
-            "via_device": (DOMAIN, f"{self._entry_id}_indoor"),
-            "suggested_area": self._area_name,
-        }
+        return area_device_info(self._entry_id, self._area_name, self._area_slug)
 
     @property
     def area_id(self) -> str:

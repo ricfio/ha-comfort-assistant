@@ -219,7 +219,8 @@ async def test_single_shared_coordinator_per_entry(
 
     # Entities from both platforms were set up through it.
     assert hass.states.get("sensor.comfort_living_room_temperature") is not None
-    assert len(hass.states.async_all("number")) == 10
+    # 10 global thresholds plus the 6 per-area overrides of the one area.
+    assert len(hass.states.async_all("number")) == 16
 
 
 async def test_yaml_setup_shares_single_coordinator(
@@ -243,7 +244,8 @@ async def test_yaml_setup_shares_single_coordinator(
 
     assert track_mock.call_count == 1
     assert hass.states.get("sensor.comfort_outdoor_temperature") is not None
-    assert len(hass.states.async_all("number")) == 10
+    # 10 global thresholds plus the 6 per-area overrides of the one area.
+    assert len(hass.states.async_all("number")) == 16
 
     # No config entry to unload: retire the coordinator explicitly, as
     # the config entry path does on unload.

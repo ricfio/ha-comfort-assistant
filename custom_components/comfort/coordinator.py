@@ -295,6 +295,25 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
 
         return outdoor_temperature, outdoor_humidity
 
+    def get_effective_threshold(self, area_id: str, category: str, key: str) -> float:
+        """Return the effective threshold for an area.
+
+        Per-area overrides take precedence over the global thresholds,
+        which fall back to the built-in defaults. Public so the per-area
+        number entities expose the same value the engine evaluates with.
+        """
+        thresholds = self.config.get(CONF_THRESHOLDS, {})
+        default = DEFAULT_THRESHOLDS[category][key]
+        override = (
+            self.config.get(CONF_OVERRIDES, {})
+            .get(area_id, {})
+            .get(category, {})
+            .get(key)
+        )
+        if override is not None:
+            return float(override)
+        return float(thresholds.get(category, {}).get(key, default))
+
     async def _async_update_data(self) -> dict[str, AreaComfortData]:
         """Calculate comfort data for all areas."""
         outdoor_temperature, outdoor_humidity = self.get_outdoor_values()
@@ -306,11 +325,6 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
 
         # Global thresholds (config entry options) with built-in defaults.
         thresholds = self.config.get(CONF_THRESHOLDS, {})
-        temp_conf = {**DEFAULT_THRESHOLDS[CONF_TEMP], **thresholds.get(CONF_TEMP, {})}
-        hum_conf = {
-            **DEFAULT_THRESHOLDS[CONF_HUMIDITY],
-            **thresholds.get(CONF_HUMIDITY, {}),
-        }
         vent_conf = {
             **DEFAULT_THRESHOLDS[CONF_VENTILATION],
             **thresholds.get(CONF_VENTILATION, {}),
@@ -322,20 +336,30 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
         max_open_duration = timedelta(seconds=window_conf[CONF_MAX_OPEN_DURATION])
         vent_tol = vent_conf[CONF_TOLERANCE]
         vent_min_hum = vent_conf[CONF_MIN_HUMIDITY]
-        overrides = self.config.get(CONF_OVERRIDES, {})
 
         for area_data in self._areas_data.values():
-            # Per-area overrides take precedence over the global thresholds.
-            room_overrides = overrides.get(area_data.area_id, {})
-            room_temp_conf = {**temp_conf, **room_overrides.get(CONF_TEMP, {})}
-            room_hum_conf = {**hum_conf, **room_overrides.get(CONF_HUMIDITY, {})}
-
-            min_comp_temp = room_temp_conf[CONF_MIN_COMFORTABLE]
-            max_comp_temp = room_temp_conf[CONF_MAX_COMFORTABLE]
-            min_comp_hum = room_hum_conf[CONF_MIN_COMFORTABLE]
-            max_comp_hum = room_hum_conf[CONF_MAX_COMFORTABLE]
-            mold_med = room_hum_conf[CONF_MOLD_MEDIUM]
-            mold_hi = room_hum_conf[CONF_MOLD_HIGH]
+            area_id = area_data.area_id
+            # Per-area overrides take precedence over the global
+            # thresholds, which fall back to the defaults: one
+            # resolution, shared with the per-area number entities.
+            min_comp_temp = self.get_effective_threshold(
+                area_id, CONF_TEMP, CONF_MIN_COMFORTABLE
+            )
+            max_comp_temp = self.get_effective_threshold(
+                area_id, CONF_TEMP, CONF_MAX_COMFORTABLE
+            )
+            min_comp_hum = self.get_effective_threshold(
+                area_id, CONF_HUMIDITY, CONF_MIN_COMFORTABLE
+            )
+            max_comp_hum = self.get_effective_threshold(
+                area_id, CONF_HUMIDITY, CONF_MAX_COMFORTABLE
+            )
+            mold_med = self.get_effective_threshold(
+                area_id, CONF_HUMIDITY, CONF_MOLD_MEDIUM
+            )
+            mold_hi = self.get_effective_threshold(
+                area_id, CONF_HUMIDITY, CONF_MOLD_HIGH
+            )
 
             temp = None
             if area_data.temperature_entity_id:

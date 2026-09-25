@@ -17,21 +17,17 @@ from homeassistant.helpers import area_registry as ar, selector
 
 from .flow_mixin import AreaStepMixin
 from .const import (
-    CONF_HUMIDITY,
     CONF_INTERNAL,
     CONF_INTERNAL_AREAS,
-    CONF_MAX_COMFORTABLE,
     CONF_MAX_OPEN_DURATION,
-    CONF_MIN_COMFORTABLE,
     CONF_OVERRIDES,
     CONF_OUTDOOR,
-    CONF_TEMP,
     CONF_THRESHOLDS,
     CONF_WINDOW,
     DEFAULT_THRESHOLDS,
 )
 from .helpers import parse_area_config
-from .number import THRESHOLD_DEFINITIONS
+from .number import AREA_THRESHOLD_KEYS, THRESHOLD_DEFINITIONS
 
 # Number selector bounds per (category, key), shared with the number entities.
 # The window threshold has no number entity and is only editable here.
@@ -46,12 +42,9 @@ _THRESHOLD_BOUNDS: dict[tuple[str, str], tuple[float, float, float]] = {
 _THRESHOLD_BOUNDS[(CONF_WINDOW, CONF_MAX_OPEN_DURATION)] = (60.0, 86400.0, 60.0)
 
 # Per-area override fields. Missing keys fall back to the global thresholds.
-_OVERRIDE_FIELDS: tuple[tuple[str, str], ...] = (
-    (CONF_TEMP, CONF_MIN_COMFORTABLE),
-    (CONF_TEMP, CONF_MAX_COMFORTABLE),
-    (CONF_HUMIDITY, CONF_MIN_COMFORTABLE),
-    (CONF_HUMIDITY, CONF_MAX_COMFORTABLE),
-)
+# The same set as the per-area number entities: an override set through a
+# number entity is pre-filled (and preserved) here, never silently dropped.
+_OVERRIDE_FIELDS: tuple[tuple[str, str], ...] = AREA_THRESHOLD_KEYS
 
 
 def _field_key(category: str, key: str) -> str:

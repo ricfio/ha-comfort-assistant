@@ -10,11 +10,25 @@ from homeassistant.components.number import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import ConfigType
 
-from .const import DEFAULT_THRESHOLDS, DOMAIN, CONF_THRESHOLDS, YAML_ENTRY_ID
+from .const import (
+    CONF_HUMIDITY,
+    CONF_MAX_COMFORTABLE,
+    CONF_MIN_COMFORTABLE,
+    CONF_MOLD_HIGH,
+    CONF_MOLD_MEDIUM,
+    CONF_OVERRIDES,
+    CONF_TEMP,
+    CONF_THRESHOLDS,
+    DEFAULT_THRESHOLDS,
+    DOMAIN,
+    YAML_ENTRY_ID,
+)
 from .coordinator import ComfortDataUpdateCoordinator, async_get_shared_coordinator
+from .entities.area.base import area_device_info
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -121,6 +135,43 @@ THRESHOLD_DEFINITIONS: list[dict[str, Any]] = [
     },
 ]
 
+# Per-area thresholds: only the parameters that make sense per room, as
+# (category, key) pairs with the bounds of THRESHOLD_DEFINITIONS. The
+# same set as the options flow override fields, so an override set
+# through a number entity is pre-filled (and preserved) there.
+AREA_THRESHOLD_KEYS: tuple[tuple[str, str], ...] = (
+    (CONF_TEMP, CONF_MIN_COMFORTABLE),
+    (CONF_TEMP, CONF_MAX_COMFORTABLE),
+    (CONF_HUMIDITY, CONF_MIN_COMFORTABLE),
+    (CONF_HUMIDITY, CONF_MAX_COMFORTABLE),
+    (CONF_HUMIDITY, CONF_MOLD_MEDIUM),
+    (CONF_HUMIDITY, CONF_MOLD_HIGH),
+)
+
+AREA_THRESHOLD_DEFINITIONS: list[dict[str, Any]] = [
+    definition
+    for definition in THRESHOLD_DEFINITIONS
+    if (definition["category"], definition["key"]) in AREA_THRESHOLD_KEYS
+]
+
+
+def _with_nested_value(
+    mapping: dict[str, Any], keys: tuple[str, ...], value: float
+) -> dict[str, Any]:
+    """Return a fresh copy of ``mapping`` with ``value`` at the nested ``keys`` path.
+
+    Fresh dicts at every level: the shared nested objects of the config
+    entry are never mutated in place.
+    """
+    updated = dict(mapping)
+    node = updated
+    for key in keys[:-1]:
+        child = node.get(key)
+        node[key] = dict(child) if isinstance(child, dict) else {}
+        node = node[key]
+    node[keys[-1]] = value
+    return updated
+
 
 class ComfortThresholdNumberEntity(NumberEntity):
     """Interactive number entity for comfort thresholds."""
@@ -173,35 +224,35 @@ class ComfortThresholdNumberEntity(NumberEntity):
         default = DEFAULT_THRESHOLDS[self._category][self._key]
         return float(cat_conf.get(self._key, default))
 
-    async def async_set_native_value(self, value: float) -> None:
-        """Set new value for the threshold and persist to config entry options."""
-        # Update the merged config used by this coordinator (fresh dicts:
-        # the shared nested objects of the entry are never mutated in place).
-        thresholds = dict(self.coordinator.config.get(CONF_THRESHOLDS, {}))
-        thresholds[self._category] = {
-            **thresholds.get(self._category, {}),
-            self._key: value,
-        }
-        self.coordinator.config[CONF_THRESHOLDS] = thresholds
+    def _set_config_value(
+        self, section: str, path: tuple[str, ...], value: float
+    ) -> None:
+        """Set a nested value in a config section and persist the section.
+
+        Updates the merged config used by this coordinator (fresh dicts:
+        the shared nested objects of the entry are never mutated in
+        place), then writes the section back to the entry options.
+        Thresholds and overrides live in options; fall back to data for
+        legacy entries created before options were used.
+        """
+        self.coordinator.config[section] = _with_nested_value(
+            self.coordinator.config.get(section, {}), path, value
+        )
 
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry:
-            # Thresholds live in options; fall back to data for legacy
-            # entries created before options were used.
-            current = (
-                entry.options.get(CONF_THRESHOLDS)
-                or entry.data.get(CONF_THRESHOLDS)
-                or {}
-            )
-            new_thresholds = dict(current)
-            new_thresholds[self._category] = {
-                **current.get(self._category, {}),
-                self._key: value,
-            }
+            current = entry.options.get(section) or entry.data.get(section) or {}
             self.hass.config_entries.async_update_entry(
                 entry,
-                options={**entry.options, CONF_THRESHOLDS: new_thresholds},
+                options={
+                    **entry.options,
+                    section: _with_nested_value(current, path, value),
+                },
             )
+
+    async def async_set_native_value(self, value: float) -> None:
+        """Set new value for the threshold and persist to config entry options."""
+        self._set_config_value(CONF_THRESHOLDS, (self._category, self._key), value)
 
         await self.coordinator.async_request_refresh()
         self.async_write_ha_state()
@@ -212,6 +263,64 @@ class ComfortThresholdNumberEntity(NumberEntity):
         self.async_on_remove(
             self.coordinator.async_add_listener(self.async_write_ha_state)
         )
+
+
+class ComfortAreaThresholdNumberEntity(ComfortThresholdNumberEntity):
+    """Per-area threshold override entity on the area device.
+
+    The value is an override of the global threshold: it is persisted
+    in the entry options like the global thresholds and resolved by the
+    coordinator with fallback on them (see ``get_effective_threshold``).
+    """
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(
+        self,
+        coordinator: ComfortDataUpdateCoordinator,
+        area_id: str,
+        area_name: str,
+        area_slug: str,
+        category: str,
+        key: str,
+        definition: dict,
+        entry_id: str = "comfort",
+        entry_title: str = "Home",
+    ) -> None:
+        super().__init__(
+            coordinator,
+            category,
+            key,
+            definition,
+            entry_id=entry_id,
+            entry_title=entry_title,
+        )
+        self._area_id = area_id
+        self._area_name = area_name
+        self._area_slug = area_slug
+        self._attr_unique_id = f"{entry_id}_{area_slug}_threshold_{category}_{key}"
+        self._attr_suggested_object_id = f"{area_slug}_threshold_{category}_{key}"
+
+    @property
+    def device_info(self):
+        """Return device information for the room/area device."""
+        return area_device_info(self._entry_id, self._area_name, self._area_slug)
+
+    @property
+    def native_value(self) -> float:
+        """Return the effective threshold: the override, else the global value."""
+        return self.coordinator.get_effective_threshold(
+            self._area_id, self._category, self._key
+        )
+
+    async def async_set_native_value(self, value: float) -> None:
+        """Set the per-area override and persist it to config entry options."""
+        self._set_config_value(
+            CONF_OVERRIDES, (self._area_id, self._category, self._key), value
+        )
+
+        await self.coordinator.async_request_refresh()
+        self.async_write_ha_state()
 
 
 async def async_setup_platform(
@@ -273,5 +382,22 @@ async def _async_setup_numbers(
         )
         for defn in THRESHOLD_DEFINITIONS
     ]
+
+    # Per-area threshold overrides, on the area devices.
+    for area_id, area_data in coordinator.data.items():
+        entities.extend(
+            ComfortAreaThresholdNumberEntity(
+                coordinator,
+                area_id,
+                area_data.area_name,
+                area_data.area_slug,
+                defn["category"],
+                defn["key"],
+                defn,
+                entry_id=entry_id,
+                entry_title=entry_title,
+            )
+            for defn in AREA_THRESHOLD_DEFINITIONS
+        )
 
     async_add_entities(entities, True)

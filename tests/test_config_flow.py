@@ -14,6 +14,7 @@ from custom_components.comfort.const import (
     CONF_INTERNAL_AREAS,
     CONF_MAX_COMFORTABLE,
     CONF_MIN_COMFORTABLE,
+    CONF_MOLD_MEDIUM,
     CONF_OVERRIDES,
     CONF_OUTDOOR,
     CONF_OUTDOOR_WEATHER_ENTITY,
@@ -866,4 +867,54 @@ async def test_options_flow_legacy_data_fallback(
     assert entry.options[CONF_THRESHOLDS]["temperature"]["min_comfortable"] == 17.0
     assert entry.options[CONF_OVERRIDES] == {
         "living_room": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 21.0}}
+    }
+
+
+async def test_options_flow_preserves_number_set_mold_override(
+    hass: HomeAssistant, enable_custom_integrations, mock_area_registry
+):
+    """A mold override set through a number entity survives saving the options.
+
+    The per-area number entities write CONF_OVERRIDES keys the options
+    area form must pre-fill: with only the four comfort fields the form
+    silently dropped a number-set mold override on save.
+    """
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Home",
+        data={
+            CONF_OUTDOOR: {CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
+            CONF_INTERNAL: {CONF_INTERNAL_AREAS: [{CONF_AREA_ID: "living_room"}]},
+        },
+        options={
+            CONF_THRESHOLDS: {},
+            # As written by the per-area mold number entity.
+            CONF_OVERRIDES: {"living_room": {CONF_HUMIDITY: {CONF_MOLD_MEDIUM: 80.0}}},
+        },
+        unique_id="comfort_options_number_mold",
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result2 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input=_thresholds_input()
+    )
+    assert result2["step_id"] == "overrides"
+    assert _schema_default(result2, CONF_INTERNAL_AREAS) == ["living_room"]
+
+    result3 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={CONF_INTERNAL_AREAS: ["living_room"]}
+    )
+    assert result3["step_id"] == "area"
+    # The number-set mold override is pre-filled by the area form.
+    assert _schema_default(result3, "humidity_mold_medium") == 80.0
+
+    # Click through with the pre-filled value, unchanged.
+    result4 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={"humidity_mold_medium": 80.0}
+    )
+    assert result4["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+
+    assert entry.options[CONF_OVERRIDES] == {
+        "living_room": {CONF_HUMIDITY: {CONF_MOLD_MEDIUM: 80.0}}
     }
