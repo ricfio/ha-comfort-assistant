@@ -82,6 +82,7 @@ Il lato HA si riduce a: leggere stati → adapter → `evaluate()` → pubblicar
 | D16 | `suggested_action` **non** è soppresso dallo stato HVAC (è l'intenzione sull'ambiente). La soppressione resta in `AreaAdvice`. Da documentare. |
 | D17 | `temperature_status` resta basato sulla **banda comfort** (18-26 configurabile) per compatibilità. Score (PMV) e status possono divergere: è atteso e va documentato in Fase 8; il dettaglio `pmv`/`ppd` è negli attributi. |
 | D18 | Se il pilastro termico non è disponibile, lo score si calcola sugli altri (regola di computabilità), con `confidence` ridotta e issue `thermal_unavailable`. Nessun cap aggiuntivo. |
+| D19 | "Rilassamento se non converge" del punto fisso `tcl` (Fase 2) = **damping/under-relaxation** dell'iterazione in caso di oscillazione; divergenze oltre tolleranza dall'oracolo → stop and ask (regola 8). |
 
 ## 4. Layout del package
 
@@ -344,7 +345,7 @@ Precedenza: **default motore < `DEFAULT_THRESHOLDS`/options < override per-area*
 1. `psychrometrics.calculate_vapor_pressure(temp, humidity) -> float` (Pa): Magnus coerente con `calculate_dew_point` (17.27/237.7): `es = 6.112·exp(17.27·ta/(237.7+ta))` hPa; `pa = RH/100·es·100`.
 2. `thermal.py`: `calculate_pmv(ta, rh, met, clo, var=0.0, tr=None)` — Fanger/ISO 7730 con `W = 0`, `tr = ta` se assente:
    - `M = met·58.15`; `Icl = clo·0.155`; `fcl = 1.00 + 1.29·Icl` se `Icl ≤ 0.078`, altrimenti `1.05 + 0.645·Icl`; `hc = max(2.38·|tcl − ta|^0.25, 12.1·√var)`.
-   - `tcl` per punto fisso: `tcl = 35.7 − 0.028·M − Icl·(3.96e-8·fcl·((tcl+273)^4 − (tr+273)^4) + fcl·hc·(tcl − ta))`, init `tcl = ta`, tolleranza 1e-3, max 50 iterazioni (con rilassamento se non converge).
+   - `tcl` per punto fisso: `tcl = 35.7 − 0.028·M − Icl·(3.96e-8·fcl·((tcl+273)^4 − (tr+273)^4) + fcl·hc·(tcl − ta))`, init `tcl = ta`, tolleranza 1e-3, max 50 iterazioni (con damping/under-relaxation se non converge — vedi D19).
    - `L = M − 3.05e-3·(5733 − 6.99·M − pa) − 0.42·(M − 58.15) − 1.7e-5·M·(5867 − pa) − 0.0014·M·(34 − ta) − 3.96e-8·fcl·((tcl+273)^4 − (tr+273)^4) − fcl·hc·(tcl − ta)`; `PMV = (0.303·exp(−0.036·M) + 0.028)·L`.
    - **Verifica obbligatoria** dei coefficienti contro una reference autorevole (ISO 7730:2005 Annex D, CBE Thermal Comfort Tool, o `pythermalcomfort` usato **solo offline** come oracolo in un ambiente temporaneo, mai come dipendenza né nei requirements: vedi sezione 10). Riporta nei commenti dei test la fonte di ogni valore pinnato. Se non riesci a ottenere una reference, **fermati e chiedi**.
    - `calculate_ppd(pmv) = 100 − 95·exp(−0.03353·PMV⁴ − 0.2179·PMV²)`, `|PMV|` clampato a 3.
@@ -417,7 +418,7 @@ Test deterministici (tempo iniettato, nessun `sleep`, nessun `now()`); ogni fase
 ## 11. Stato di avanzamento
 
 - [x] Fase 1 — Package, contratti, adapter
-- [ ] Fase 2 — Termico
+- [x] Fase 2 — Termico
 - [ ] Fase 3 — Umidità + safety
 - [ ] Fase 4 — Aria
 - [ ] Fase 5 — Aggregazione
@@ -427,3 +428,5 @@ Test deterministici (tempo iniettato, nessun `sleep`, nessun `now()`); ogni fase
 - [ ] Fase 9 — Consolidamento legacy (approvazione esplicita)
 
 **Limitazioni note accettate per la v1** (da riportare nelle docs): stato non persistito ai reload (la memoria muffa riparte da zero); `tr = ta` e aria ferma; score con termico assente calcolato su umidità/aria con confidenza ridotta; recupero lento della CO₂ nello score.
+
+**Registro verifiche target** (2026-09-25): `requirements_test.txt` è il riferimento per la versione HA (`homeassistant==2025.3.4`, `pytest-homeassistant-custom-component==0.13.225`). `manifest.json` non dichiara la chiave `homeassistant` e `hacs.json` non esiste: accettato dall'utente, nessuna correzione richiesta.

@@ -6,6 +6,7 @@ from custom_components.comfort.psychrometrics import (
     calculate_absolute_humidity,
     calculate_dew_point,
     calculate_delta_absolute_humidity,
+    calculate_vapor_pressure,
 )
 
 
@@ -50,3 +51,36 @@ def test_calculate_delta_absolute_humidity(
     """Test delta absolute humidity calculation."""
     res = calculate_delta_absolute_humidity(int_temp, int_hum, ext_temp, ext_hum)
     assert res == expected
+
+
+@pytest.mark.parametrize(
+    "temp, humidity, expected",
+    [
+        (20.0, 50.0, 1167.47),
+        (20.0, 100.0, 2334.94),
+        (0.0, 50.0, 305.6),
+        (20.0, 0.0, 0.0),
+    ],
+)
+def test_calculate_vapor_pressure(temp: float, humidity: float, expected: float):
+    """Test vapor pressure (Pa): Magnus 17.27/237.7, coherent with dew point.
+
+    Saturation at 20 °C is ~2338.8 Pa (pythermalcomfort p_sat, Antoine
+    variant); the Magnus variant gives 2334.94 Pa (~0.16% difference).
+    """
+    assert calculate_vapor_pressure(temp, humidity) == expected
+
+
+def test_calculate_vapor_pressure_half_saturation():
+    """RH 50% yields half the saturation pressure (linear in RH)."""
+    sat = calculate_vapor_pressure(20.0, 100.0)
+    assert calculate_vapor_pressure(20.0, 50.0) == pytest.approx(sat / 2.0)
+
+
+def test_calculate_vapor_pressure_coherent_with_dew_point():
+    """Vapor pressure at the dew point (RH 100%) matches the original value."""
+    for temp, rh in ((22.0, 50.0), (25.0, 60.0)):
+        dew = calculate_dew_point(temp, rh)
+        assert calculate_vapor_pressure(dew, 100.0) == pytest.approx(
+            calculate_vapor_pressure(temp, rh), rel=1e-3
+        )

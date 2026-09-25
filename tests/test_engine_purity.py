@@ -78,6 +78,7 @@ def test_engine_modules_importable():
         "custom_components.comfort.engine.legacy",
         "custom_components.comfort.engine.types",
         "custom_components.comfort.engine.adapter",
+        "custom_components.comfort.engine.thermal",
         "custom_components.comfort.engine.__init__",
         "custom_components.comfort.psychrometrics",
     ]

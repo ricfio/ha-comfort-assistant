@@ -24,6 +24,14 @@ def calculate_dew_point(temp: float, humidity: float) -> float:
     return round(val, 2)
 
 
+def calculate_vapor_pressure(temp: float, humidity: float) -> float:
+    """Calculate water vapor pressure (Pa), Magnus formula (17.27/237.7)."""
+    if humidity <= 0:
+        return 0.0
+    es_hpa = 6.112 * math.exp((17.27 * temp) / (237.7 + temp))
+    return round((humidity / 100.0) * es_hpa * 100.0, 2)
+
+
 def calculate_delta_absolute_humidity(
     int_temp: float, int_hum: float, ext_temp: float, ext_hum: float
 ) -> float:
