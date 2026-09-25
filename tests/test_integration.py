@@ -18,6 +18,7 @@ from pytest_homeassistant_custom_component.common import (
 from custom_components.comfort.const import (
     DOMAIN,
     YAML_ENTRY_ID,
+    SERVICE_FORCE_REFRESH,
     CONF_AREA_ID,
     CONF_HUMIDITY_SENSOR,
     CONF_MIN_COMFORTABLE,
@@ -341,6 +342,56 @@ async def test_rapid_state_changes_are_coalesced(
     await hass.async_block_till_done()
     assert len(updates) == 2
     assert hass.states.get("sensor.comfort_living_room_temperature").state == "24.0"
+
+    remove_listener()
+
+
+async def test_force_refresh_service_bypasses_debounce(
+    hass: HomeAssistant, mock_area_registry, mock_states, enable_custom_integrations
+):
+    """The service refreshes immediately while the debounce cooldown is armed."""
+    mock_states(
+        "weather.forecast_home", "sunny", {"temperature": 15.0, "humidity": 60.0}
+    )
+    mock_states("sensor.living_room_temperature", "21.5")
+    mock_states("sensor.living_room_humidity", "50.0")
+
+    mock_config_entry = _living_room_entry()
+    mock_config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    coordinator = hass.data[DOMAIN][mock_config_entry.entry_id]["coordinator"]
+    updates: list[int] = []
+
+    @callback
+    def _count_update() -> None:
+        updates.append(1)
+
+    # Idle the debouncer armed during entity setup (see the comment in
+    # test_coordinator_notifies_listeners_once_per_update).
+    await coordinator.async_refresh()
+    remove_listener = coordinator.async_add_listener(_count_update)
+
+    # One state change refreshes immediately (idle debouncer); the next
+    # one inside the debounce cooldown is swallowed: the coordinator
+    # keeps the value read by the first refresh.
+    hass.states.async_set("sensor.living_room_temperature", "26.0")
+    await hass.async_block_till_done()
+    assert len(updates) == 1
+    assert coordinator.data["living_room"].temperature == 26.0
+
+    hass.states.async_set("sensor.living_room_temperature", "27.0")
+    await hass.async_block_till_done()
+    assert len(updates) == 1
+    assert coordinator.data["living_room"].temperature == 26.0
+
+    # The service bypasses the debounce: one immediate refresh with the
+    # current sensor values, before the call returns.
+    await hass.services.async_call(DOMAIN, SERVICE_FORCE_REFRESH, blocking=True)
+    await hass.async_block_till_done()
+    assert len(updates) == 2
+    assert coordinator.data["living_room"].temperature == 27.0
 
     remove_listener()
 

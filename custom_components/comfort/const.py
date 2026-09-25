@@ -4,6 +4,8 @@ DOMAIN = "comfort"
 # hass.data (config entries use the real entry id).
 YAML_ENTRY_ID = "comfort_yaml"
 
+SERVICE_FORCE_REFRESH = "force_refresh"
+
 # Structural configuration (stored in config entry data).
 CONF_OUTDOOR = "outdoor"
 CONF_OUTDOOR_WEATHER_ENTITY = "weather"

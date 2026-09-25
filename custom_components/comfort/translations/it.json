@@ -244,5 +244,11 @@
         "name": "Umidità interna minima ventilazione"
       }
     }
+  },
+  "services": {
+    "force_refresh": {
+      "name": "Forza aggiornamento",
+      "description": "Forza il ricalcolo immediato di tutti i dati di comfort, ignorando il debounce degli aggiornamenti."
+    }
   }
 }

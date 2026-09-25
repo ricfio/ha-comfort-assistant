@@ -33,9 +33,10 @@ This document outlines recommended tasks and future improvements for the **Comfo
 
 ## 🟢 Low Priority (Polish & Enhancements)
 
-- [ ] **5. Custom Services / Actions (`services.yaml`)**
+- [x] **5. Custom Services / Actions (`services.yaml`)**
   - **Description**: Register custom Home Assistant services (e.g., `comfort.force_refresh` or manual recalibration triggers).
   - **Impact**: Provides advanced automation hooks for power users.
+  - **Note**: `comfort.force_refresh` implemented — forces an immediate recalculation on every active coordinator, bypassing the debounce cooldown (useful in automations that need fresh data right now, e.g. on arrival home). Manual recalibration triggers deferred until the thermal engine exposes calibration state.
 
 ---
 

@@ -244,5 +244,11 @@
         "name": "Ventilation Min Indoor Humidity"
       }
     }
+  },
+  "services": {
+    "force_refresh": {
+      "name": "Force refresh",
+      "description": "Forces an immediate recalculation of all comfort data, bypassing the update debounce."
+    }
   }
 }

@@ -1,20 +1,49 @@
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import discovery, device_registry as dr
 from homeassistant.helpers.typing import ConfigType
 
-from .const import CONF_INTERNAL, CONF_INTERNAL_AREAS, DOMAIN, YAML_ENTRY_ID
+from .const import (
+    CONF_INTERNAL,
+    CONF_INTERNAL_AREAS,
+    DOMAIN,
+    SERVICE_FORCE_REFRESH,
+    YAML_ENTRY_ID,
+)
 from .coordinator import ComfortDataUpdateCoordinator
 from .helpers import normalize_area_configs
 
 PLATFORMS = ["sensor", "number"]
 
 
+async def async_handle_force_refresh(call: ServiceCall) -> None:
+    """Force an immediate recalculation on every active coordinator.
+
+    The coordinator refreshes on its own from state changes, but a burst
+    coalesces into the debounce cooldown: the service bypasses it, so an
+    automation that needs fresh data right now (e.g. on arrival home)
+    does not read the values of the last periodic update.
+    """
+    comfort_data = call.hass.data.get(DOMAIN, {})
+    coordinators = [
+        data["coordinator"]
+        for data in comfort_data.values()
+        if isinstance(data, dict) and "coordinator" in data
+    ]
+    for coordinator in coordinators:
+        await coordinator.async_refresh()
+
+
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Set up Comfort from YAML configuration."""
     hass.data.setdefault(DOMAIN, {})
+    # The service is registered for the whole run: it is safe when no
+    # coordinator is active (the handler finds none and does nothing).
+    hass.services.async_register(
+        DOMAIN, SERVICE_FORCE_REFRESH, async_handle_force_refresh
+    )
     if DOMAIN in config:
         domain_config = config[DOMAIN]
         # YAML area configs are normalized to the uniform dict schema,
