@@ -544,3 +544,151 @@ async def test_device_root_renamed_on_migrated_entry(
     assert indoor is not None
     assert indoor.name == "Indoor Comfort"
     assert indoor.via_device_id == root.id
+
+
+async def test_migrate_v1_string_areas_to_uniform_dicts(
+    hass: HomeAssistant, mock_area_registry, mock_states, enable_custom_integrations
+):
+    """v1 entries: plain-string areas become uniform dicts on migration."""
+    mock_states(
+        "weather.forecast_home", "sunny", {"temperature": 15.0, "humidity": 60.0}
+    )
+
+    mock_config_entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Home",
+        version=1,
+        data={
+            CONF_OUTDOOR: {
+                CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home",
+            },
+            CONF_INTERNAL: {
+                CONF_INTERNAL_AREAS: [
+                    # v1 stored areas without sensors as plain id strings.
+                    "living_room",
+                    {
+                        CONF_AREA_ID: "bedroom",
+                        CONF_TEMPERATURE_SENSOR: "sensor.bedroom_temperature",
+                    },
+                ]
+            },
+        },
+        unique_id="comfort_test_migration_v1",
+    )
+    mock_config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert mock_config_entry.version == 2
+    assert mock_config_entry.data[CONF_INTERNAL][CONF_INTERNAL_AREAS] == [
+        {CONF_AREA_ID: "living_room"},
+        {
+            CONF_AREA_ID: "bedroom",
+            CONF_TEMPERATURE_SENSOR: "sensor.bedroom_temperature",
+        },
+    ]
+
+    # The entities are created from the normalized config with the same
+    # unique_ids as before the migration.
+    entity_reg = er.async_get(hass)
+    for area_slug in ("living_room", "bedroom"):
+        assert (
+            entity_reg.async_get_entity_id(
+                "sensor",
+                DOMAIN,
+                f"{mock_config_entry.entry_id}_{area_slug}_temperature",
+            )
+            is not None
+        )
+
+
+async def test_migrate_v1_resolves_area_names(
+    hass: HomeAssistant, mock_area_registry, mock_states, enable_custom_integrations
+):
+    """A v1 string matching no area id is resolved as an area name."""
+    mock_states(
+        "weather.forecast_home", "sunny", {"temperature": 15.0, "humidity": 60.0}
+    )
+
+    mock_config_entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Home",
+        version=1,
+        data={
+            CONF_OUTDOOR: {
+                CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home",
+            },
+            CONF_INTERNAL: {CONF_INTERNAL_AREAS: ["Living Room"]},
+        },
+        unique_id="comfort_test_migration_name",
+    )
+    mock_config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert mock_config_entry.version == 2
+    assert mock_config_entry.data[CONF_INTERNAL][CONF_INTERNAL_AREAS] == [
+        {CONF_AREA_ID: "living_room"}
+    ]
+    # The area is monitored as before (it used to match by name).
+    assert hass.states.get("sensor.comfort_living_room_temperature") is not None
+
+
+async def test_migrate_v1_normalizes_legacy_structure_in_options(
+    hass: HomeAssistant, mock_area_registry, mock_states, enable_custom_integrations
+):
+    """The oldest entries kept the structure in options: normalized too."""
+    mock_states(
+        "weather.forecast_home", "sunny", {"temperature": 15.0, "humidity": 60.0}
+    )
+
+    mock_config_entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Home",
+        version=1,
+        data={},
+        options={
+            CONF_OUTDOOR: {
+                CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home",
+            },
+            CONF_INTERNAL: {CONF_INTERNAL_AREAS: ["living_room"]},
+        },
+        unique_id="comfort_test_migration_options",
+    )
+    mock_config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert mock_config_entry.version == 2
+    assert mock_config_entry.options[CONF_INTERNAL][CONF_INTERNAL_AREAS] == [
+        {CONF_AREA_ID: "living_room"}
+    ]
+    assert hass.states.get("sensor.comfort_living_room_temperature") is not None
+
+
+async def test_yaml_string_areas_normalized_at_load(
+    hass: HomeAssistant, mock_area_registry, mock_states, enable_custom_integrations
+):
+    """Legacy YAML string areas are normalized to the uniform dict schema."""
+    mock_states(
+        "weather.forecast_home", "sunny", {"temperature": 15.0, "humidity": 60.0}
+    )
+
+    assert await async_setup_component(
+        hass,
+        DOMAIN,
+        # Legacy YAML: an area referenced by its name.
+        {DOMAIN: {"internal": {CONF_INTERNAL_AREAS: ["Living Room"]}}},
+    )
+    await hass.async_block_till_done()
+
+    # The stored YAML config is normalized to the uniform dict schema...
+    assert hass.data[DOMAIN]["yaml"]["internal"]["areas"] == [
+        {CONF_AREA_ID: "living_room"}
+    ]
+    # ...and the area is monitored, as when the string matched by name.
+    assert hass.states.get("sensor.comfort_living_room_temperature") is not None
+
+    # No config entry to unload: retire the coordinator explicitly, as
+    # the config entry path does on unload.
+    await hass.data[DOMAIN][YAML_ENTRY_ID]["coordinator"].async_shutdown()

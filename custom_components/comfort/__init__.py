@@ -5,8 +5,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import discovery, device_registry as dr
 from homeassistant.helpers.typing import ConfigType
 
-from .const import DOMAIN, YAML_ENTRY_ID
+from .const import CONF_INTERNAL, CONF_INTERNAL_AREAS, DOMAIN, YAML_ENTRY_ID
 from .coordinator import ComfortDataUpdateCoordinator
+from .helpers import normalize_area_configs
 
 PLATFORMS = ["sensor", "number"]
 
@@ -16,6 +17,19 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.data.setdefault(DOMAIN, {})
     if DOMAIN in config:
         domain_config = config[DOMAIN]
+        # YAML area configs are normalized to the uniform dict schema,
+        # like migrated config entries (legacy YAML used plain strings).
+        internal = domain_config.get(CONF_INTERNAL)
+        if internal and internal.get(CONF_INTERNAL_AREAS):
+            domain_config = {
+                **domain_config,
+                CONF_INTERNAL: {
+                    **internal,
+                    CONF_INTERNAL_AREAS: normalize_area_configs(
+                        hass, internal[CONF_INTERNAL_AREAS]
+                    ),
+                },
+            }
         hass.data[DOMAIN]["yaml"] = domain_config
         # One shared coordinator for both YAML platforms, stored under
         # the same key the platforms use, so they never create one each.
@@ -94,3 +108,42 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if entry_data := hass.data[DOMAIN].pop(entry.entry_id, None):
             await entry_data["coordinator"].async_shutdown()
     return unload_ok
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Migrate config entries to the current version (see ComfortConfigFlow.VERSION)."""
+    if entry.version > 2:
+        # Downgrading from a future version is unsupported.
+        return False
+
+    if entry.version == 1:
+        # v1 → v2: uniform area schema — v1 stored areas without sensors
+        # as plain id strings; they become dicts (a string matching no
+        # area id is resolved as an area name). Entries without the new
+        # temperature/humidity keys are left without them: resolution is
+        # the area registry assignment, then unknown — never a guess.
+        # The oldest entries kept the whole structure in options:
+        # normalize it there too.
+        data = dict(entry.data)
+        internal = data.get(CONF_INTERNAL)
+        if internal and CONF_INTERNAL_AREAS in internal:
+            data[CONF_INTERNAL] = {
+                **internal,
+                CONF_INTERNAL_AREAS: normalize_area_configs(
+                    hass, internal[CONF_INTERNAL_AREAS]
+                ),
+            }
+        options = dict(entry.options)
+        options_internal = options.get(CONF_INTERNAL)
+        if options_internal and CONF_INTERNAL_AREAS in options_internal:
+            options[CONF_INTERNAL] = {
+                **options_internal,
+                CONF_INTERNAL_AREAS: normalize_area_configs(
+                    hass, options_internal[CONF_INTERNAL_AREAS]
+                ),
+            }
+        hass.config_entries.async_update_entry(
+            entry, data=data, options=options, version=2
+        )
+
+    return True

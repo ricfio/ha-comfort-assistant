@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import logging
+from typing import Any
+
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import (
     area_registry as ar,
@@ -58,25 +60,57 @@ def format_value(
     return f"{prefix}{sign_prefix}{formatted_val}{suffix}"
 
 
+def normalize_area_configs(
+    hass: HomeAssistant, area_configs: list[str | dict] | None
+) -> list[dict[str, Any]]:
+    """Normalize area configs to the uniform dict schema.
+
+    v1 config entries and legacy YAML stored areas without sensors as
+    plain strings; the uniform schema is a dict with the area id. A
+    string that matches no area id is resolved as an area name, so
+    legacy YAML configured by name keeps working.
+    """
+    if not area_configs:
+        return []
+    area_reg = ar.async_get(hass)
+    normalized: list[dict[str, Any]] = []
+    for item in area_configs:
+        if isinstance(item, dict):
+            normalized.append(dict(item))
+            continue
+        area = area_reg.async_get_area(item)
+        if area is None:
+            area = next(
+                (
+                    entry
+                    for entry in area_reg.async_list_areas()
+                    if entry.name.lower() == item.lower()
+                ),
+                None,
+            )
+        normalized.append({CONF_AREA_ID: area.id if area is not None else item})
+    return normalized
+
+
 def parse_area_config(area_item: str | dict) -> tuple[str | None, dict[str, str]]:
     """Parse an area config item into (area_id, per-area sensor mapping).
 
-    The mapping only contains the configured sensors, keyed by the
+    Area configs are uniform dicts: legacy strings are normalized at
+    entry migration and YAML load (see normalize_area_configs). The
+    mapping only contains the configured sensors, keyed by the
     per-area sensor constants (see AREA_SENSOR_KEYS).
     """
-    if isinstance(area_item, str):
-        return area_item, {}
-    if isinstance(area_item, dict):
-        area_id = area_item.get(CONF_AREA_ID) or area_item.get("area")
-        sensors: dict[str, str] = {}
-        for key in AREA_SENSOR_KEYS:
-            value = area_item.get(key) or area_item.get(
-                AREA_SENSOR_LEGACY_ALIASES.get(key, "")
-            )
-            if value:
-                sensors[key] = value
-        return area_id, sensors
-    return None, {}
+    if not isinstance(area_item, dict):
+        return None, {}
+    area_id = area_item.get(CONF_AREA_ID) or area_item.get("area")
+    sensors: dict[str, str] = {}
+    for key in AREA_SENSOR_KEYS:
+        value = area_item.get(key) or area_item.get(
+            AREA_SENSOR_LEGACY_ALIASES.get(key, "")
+        )
+        if value:
+            sensors[key] = value
+    return area_id, sensors
 
 
 async def async_detect_area_entities(
@@ -151,7 +185,7 @@ def async_get_target_areas(
     result = []
     for item in area_configs:
         area_id, sensors = parse_area_config(item)
-        area_name = item.get(CONF_AREA_NAME) if isinstance(item, dict) else item
+        area_name = item.get(CONF_AREA_NAME) if isinstance(item, dict) else None
         for area in areas:
             if (area_id and area.id == area_id) or (
                 area_name and area.name.lower() == area_name.lower()

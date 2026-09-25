@@ -9,6 +9,7 @@ from custom_components.comfort.helpers import (
     format_value,
     async_detect_area_entities,
     async_get_target_areas,
+    normalize_area_configs,
     parse_area_config,
     validate_outdoor_sensors,
 )
@@ -56,10 +57,16 @@ async def test_async_get_target_areas(hass: HomeAssistant, mock_area_registry):
     assert len(all_areas) >= 2
     assert all_areas[0][1] == {}
 
-    filtered = async_get_target_areas(hass, ["Living Room"])
+    # Uniform dict schema: match by area id...
+    filtered = async_get_target_areas(hass, [{"area_id": "living_room"}])
     assert len(filtered) == 1
     assert filtered[0][0].name == "Living Room"
     assert filtered[0][1] == {}
+
+    # ...or by the legacy area name key of a dict.
+    by_name = async_get_target_areas(hass, [{"area_name": "Living Room"}])
+    assert len(by_name) == 1
+    assert by_name[0][0].name == "Living Room"
 
     dict_config = [
         {"area_id": "living_room", "window_sensor": "binary_sensor.living_room_window"}
@@ -70,6 +77,33 @@ async def test_async_get_target_areas(hass: HomeAssistant, mock_area_registry):
     assert filtered_dict[0][1] == {
         CONF_WINDOW_SENSOR: "binary_sensor.living_room_window"
     }
+
+
+async def test_normalize_area_configs(hass: HomeAssistant, mock_area_registry):
+    """Legacy string items become dicts; area names resolve to ids."""
+    assert normalize_area_configs(hass, None) == []
+    assert normalize_area_configs(hass, []) == []
+
+    normalized = normalize_area_configs(
+        hass,
+        [
+            "living_room",  # already an area id: kept
+            "Bedroom",  # an area name: resolved to its id
+            "no_such_area",  # unknown: kept as-is (matches nothing)
+            {"area_id": "bedroom", "window_sensor": "binary_sensor.w"},
+        ],
+    )
+    assert normalized == [
+        {"area_id": "living_room"},
+        {"area_id": "bedroom"},
+        {"area_id": "no_such_area"},
+        {"area_id": "bedroom", "window_sensor": "binary_sensor.w"},
+    ]
+
+
+def test_parse_area_config_rejects_strings():
+    """Plain strings are no longer area configs (normalized at load)."""
+    assert parse_area_config("living_room") == (None, {})
 
 
 def test_parse_area_config_temperature_humidity_legacy_aliases():

@@ -4,6 +4,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
 
 from custom_components.comfort.const import (
+    CONF_AREA_ID,
     CONF_HUMIDITY,
     CONF_MAX_COMFORTABLE,
     CONF_MIN_COMFORTABLE,
@@ -268,7 +269,7 @@ async def test_area_window_sensor_entity(
                 "area_id": "living_room",
                 "window_sensor": "binary_sensor.living_room_window",
             },
-            "bedroom",
+            {CONF_AREA_ID: "bedroom"},
         ]
     }
 
@@ -441,7 +442,7 @@ async def test_area_co2_sensor_entity(
                 "area_id": "living_room",
                 "co2_sensor": "sensor.living_room_co2",
             },
-            "bedroom",
+            {CONF_AREA_ID: "bedroom"},
         ]
     }
 
@@ -543,7 +544,7 @@ async def test_area_presence_sensor_entity(
                 "area_id": "living_room",
                 "presence_sensor": "binary_sensor.living_room_presence",
             },
-            "bedroom",
+            {CONF_AREA_ID: "bedroom"},
         ]
     }
 

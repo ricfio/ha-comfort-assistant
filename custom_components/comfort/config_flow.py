@@ -114,7 +114,10 @@ def _area_field_default(
 class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Comfort Assistant."""
 
-    VERSION = 1
+    # Version 2: uniform area schema (internal.areas is always a list of
+    # dicts; v1 stored areas without sensors as plain id strings —
+    # see async_migrate_entry in __init__.py).
+    VERSION = 2
 
     def __init__(self) -> None:
         """Initialize config flow state."""
