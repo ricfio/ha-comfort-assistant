@@ -26,6 +26,7 @@ from .entities import (
     ComfortGroupRelativeHumiditySensor,
     ComfortGroupAbsoluteHumiditySensor,
     ComfortGroupDewPointSensor,
+    ComfortGroupAlertsSensor,
     ComfortAreaTemperatureSensor,
     ComfortAreaHumiditySensor,
     ComfortAreaAbsoluteHumiditySensor,
@@ -107,6 +108,9 @@ def _create_home_entities(
             coordinator, area_ids, entry_id=entry_id, entry_title=entry_title
         ),
         ComfortGroupDewPointSensor(
+            coordinator, area_ids, entry_id=entry_id, entry_title=entry_title
+        ),
+        ComfortGroupAlertsSensor(
             coordinator, area_ids, entry_id=entry_id, entry_title=entry_title
         ),
     ]

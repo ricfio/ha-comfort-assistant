@@ -5,6 +5,7 @@ from .temperature import ComfortGroupTemperatureSensor
 from .humidity import ComfortGroupRelativeHumiditySensor
 from .absolute_humidity import ComfortGroupAbsoluteHumiditySensor
 from .dew_point import ComfortGroupDewPointSensor
+from .alerts import ComfortGroupAlertsSensor
 
 __all__ = [
     "ComfortBaseGroupSensor",
@@ -13,4 +14,5 @@ __all__ = [
     "ComfortGroupRelativeHumiditySensor",
     "ComfortGroupAbsoluteHumiditySensor",
     "ComfortGroupDewPointSensor",
+    "ComfortGroupAlertsSensor",
 ]

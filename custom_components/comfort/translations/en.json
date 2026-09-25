@@ -159,6 +159,9 @@
       "home_dew_point": {
         "name": "Home Dew Point"
       },
+      "home_alerts": {
+        "name": "Home Alerts"
+      },
       "window": {
         "name": "Window",
         "state": {

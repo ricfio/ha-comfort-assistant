@@ -159,6 +159,9 @@
       "home_dew_point": {
         "name": "Punto di rugiada casa"
       },
+      "home_alerts": {
+        "name": "Avvisi casa"
+      },
       "window": {
         "name": "Finestra",
         "state": {
