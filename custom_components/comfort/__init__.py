@@ -66,10 +66,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         manufacturer="Comfort Assistant",
         model="Comfort Engine",
     )
-    # The Indoor Comfort device hosts the group sensors and the global
-    # thresholds: create it up front (child of the root) so the area and
-    # outdoor devices can link to their parent the moment they register
-    # (via_device is resolved once, at entity registration time).
+    # The Indoor Comfort device hosts the group sensors (the global
+    # thresholds live on the root device): create it up front (child of
+    # the root) so the area and outdoor devices can link to their parent
+    # the moment they register (via_device is resolved once, at entity
+    # registration time).
     device_registry.async_get_or_create(
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, f"{entry.entry_id}_indoor")},

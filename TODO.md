@@ -41,6 +41,5 @@ This document outlines recommended tasks and future improvements for the **Comfo
 
 ## BACKLOG
 
-- [ ] CONTROLS-MOVE: Spostare i sensori "Controlli" da "Indoor Comfort" a "Home"
 - [ ] DERIVATIVES: Calcolare la derivata di temperatura, umiditá, co2, etc. per osservare le variazioni sulle rilevazioni ambientali cioé l'andamento dell'ultima finestra temporale?
 - [ ] DEVICE-NAMES: Valutare nomi device localizzati o con il nome del raggruppamento (es. "Casa — Indoor Comfort"). Oggi i nomi device ("Indoor Comfort", "Outdoor Comfort", "Area X Comfort") sono stringhe letterali inglesi in `device_info`, non traducibili.

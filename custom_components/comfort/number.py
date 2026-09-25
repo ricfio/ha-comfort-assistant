@@ -208,13 +208,18 @@ class ComfortThresholdNumberEntity(NumberEntity):
 
     @property
     def device_info(self):
-        """Return device information for the Indoor Comfort device."""
+        """Return device information for the root (entry) device.
+
+        The global thresholds configure the whole integration (comfort,
+        mold and ventilation evaluation, and the fallback for every
+        per-area override), so they live on the root device rather than
+        on the Indoor Comfort one.
+        """
         return {
-            "identifiers": {(DOMAIN, f"{self._entry_id}_indoor")},
-            "name": "Indoor Comfort",
+            "identifiers": {(DOMAIN, self._entry_id)},
+            "name": self._entry_title,
             "manufacturer": "Comfort Assistant",
-            "model": "Group Comfort Engine",
-            "via_device": (DOMAIN, self._entry_id),
+            "model": "Comfort Engine",
         }
 
     @property
