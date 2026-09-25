@@ -86,17 +86,29 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN][entry.entry_id] = {"coordinator": coordinator}
     await coordinator.async_setup()
 
-    # Reload the entry when the options change (OptionsFlowWithReload is
-    # not available in the supported Home Assistant release).
-    entry.async_on_unload(entry.add_update_listener(async_reload_entry))
+    # Options hold only thresholds and per-area overrides, consumed by
+    # the coordinator: apply them in place instead of reloading the
+    # whole entry on every save (OptionsFlowWithReload is not available
+    # in the supported Home Assistant release).
+    entry.async_on_unload(entry.add_update_listener(async_update_coordinator_config))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
-async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Reload config entry when options change."""
-    await hass.config_entries.async_reload(entry.entry_id)
+async def async_update_coordinator_config(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> None:
+    """Apply updated options to the shared coordinator, without a reload.
+
+    Structural changes come from the reconfigure flow, which updates the
+    entry data and reloads on its own (async_update_reload_and_abort).
+    """
+    coordinator = hass.data[DOMAIN].get(entry.entry_id, {}).get("coordinator")
+    if coordinator is None:
+        return
+    coordinator.config = {**entry.data, **entry.options}
+    await coordinator.async_refresh()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

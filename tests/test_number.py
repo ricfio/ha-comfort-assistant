@@ -258,8 +258,8 @@ async def test_area_threshold_override_write_affects_only_its_area(
     # The number shows the new effective value.
     assert float(hass.states.get(area_number_id).state) == 20.0
 
-    # The write reloads the entry; afterwards the living room (19.0 < 20.0)
-    # is cold while the bedroom stays comfortable on the global threshold.
+    # The override applies in place (no entry reload): the living room
+    # (19.0 < 20.0) is cold, the bedroom stays comfortable on the global 18.0.
     assert (
         hass.states.get("sensor.comfort_living_room_temperature").attributes["status"]
         == "cold"

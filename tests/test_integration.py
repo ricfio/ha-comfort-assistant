@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import timedelta
 from unittest import mock
 
+from homeassistant import data_entry_flow
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import device_registry as dr, entity_registry as er
@@ -19,13 +20,16 @@ from custom_components.comfort.const import (
     YAML_ENTRY_ID,
     CONF_AREA_ID,
     CONF_HUMIDITY_SENSOR,
+    CONF_MIN_COMFORTABLE,
     CONF_OUTDOOR,
     CONF_OUTDOOR_WEATHER_ENTITY,
     CONF_OUTDOOR_TEMPERATURE_SENSOR,
     CONF_OUTDOOR_HUMIDITY_SENSOR,
     CONF_INTERNAL,
     CONF_INTERNAL_AREAS,
+    CONF_TEMP,
     CONF_TEMPERATURE_SENSOR,
+    CONF_THRESHOLDS,
 )
 from custom_components.comfort.coordinator import ComfortDataUpdateCoordinator
 
@@ -692,3 +696,48 @@ async def test_yaml_string_areas_normalized_at_load(
     # No config entry to unload: retire the coordinator explicitly, as
     # the config entry path does on unload.
     await hass.data[DOMAIN][YAML_ENTRY_ID]["coordinator"].async_shutdown()
+
+
+async def test_options_save_applies_thresholds_without_reload(
+    hass: HomeAssistant, mock_area_registry, mock_states, enable_custom_integrations
+):
+    """An options save syncs the coordinator config without reloading the entry."""
+    mock_states(
+        "weather.forecast_home", "sunny", {"temperature": 15.0, "humidity": 60.0}
+    )
+    mock_states("sensor.living_room_temperature", "19.0")
+    mock_states("sensor.living_room_humidity", "50.0")
+
+    mock_config_entry = _living_room_entry()
+    mock_config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    coordinator = hass.data[DOMAIN][mock_config_entry.entry_id]["coordinator"]
+    # Baseline: 19.0 is comfortable with the global minimum of 18.0.
+    assert (
+        hass.states.get("sensor.comfort_living_room_temperature").attributes["status"]
+        == "comfortable"
+    )
+
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    assert result["step_id"] == "init"
+    result2 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={"temperature_min_comfortable": 20.0}
+    )
+    # The entry has one configured area: the overrides step follows.
+    assert result2["step_id"] == "overrides"
+    result3 = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={CONF_INTERNAL_AREAS: []}
+    )
+    assert result3["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+
+    # Same coordinator with the updated config, area re-evaluated:
+    # no reload was needed (options hold only thresholds/overrides).
+    assert hass.data[DOMAIN][mock_config_entry.entry_id]["coordinator"] is coordinator
+    assert coordinator.config[CONF_THRESHOLDS][CONF_TEMP][CONF_MIN_COMFORTABLE] == 20.0
+    assert (
+        hass.states.get("sensor.comfort_living_room_temperature").attributes["status"]
+        == "cold"
+    )
