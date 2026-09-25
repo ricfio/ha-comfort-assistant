@@ -1,6 +1,12 @@
-# Comfort Assistant — Agent Instructions
+# Agent Instructions
 
-Home Assistant custom integration: `custom_components/comfort`.
+Home Assistant Custom Integration:
+
+- name: Comfort Assistant
+- domain: comfort
+- folder: `custom_components/comfort`
+- requirements:
+  - minimum Home Assistant version: `2025.3.4`
 
 ## Architecture
 
@@ -10,13 +16,13 @@ Home Assistant custom integration: `custom_components/comfort`.
   - `types.py`: data contracts (enums, dataclasses) for the new engine.
   - `adapter.py`: pure parsing and snapshot/config building from HA states.
   - `psychrometrics.py`: pure psychrometric calculations (moved to parent).
-  - `thermal.py`: PMV/PPD thermal pillar (Phase 2).
-  - `humidity.py`: humidity pillar (Phase 3).
-  - `safety.py`: mold safety with exposure integral (Phase 3).
-  - `air_quality.py`: CO₂ air quality pillar (Phase 4).
-  - `aggregation.py`: score aggregation, cap, smoothing, levels (Phase 5).
-  - `advice.py`: unified advice, alerts, suggested_action (Phase 6).
-  - `evaluate.py`: pipeline composition (Phase 7).
+  - `thermal.py`: PMV/PPD thermal pillar.
+  - `humidity.py`: humidity pillar.
+  - `safety.py`: mold safety with exposure integral.
+  - `air_quality.py`: CO₂ air quality pillar.
+  - `aggregation.py`: score aggregation, cap, smoothing, levels.
+  - `advice.py`: unified advice, alerts, suggested_action.
+  - `evaluate.py`: pipeline composition.
   - `__init__.py`: public API re-export (legacy + new contracts).
 - `psychrometrics.py`: pure psychrometric calculations.
 - `helpers.py`: setup, validation, formatting, Area Registry utilities.
@@ -24,10 +30,11 @@ Home Assistant custom integration: `custom_components/comfort`.
 - `config_flow.py`: Config Flow and Options Flow.
 - `number.py`: configurable threshold entities.
 - `const.py`: shared constants/defaults.
-- `docs/decision_model.md`: room-level decision hierarchy.
 
 Maintain strict separation of concerns:
 - Coordinator orchestrates; it does not contain business logic.
+- `engine/` must not import Home Assistant modules.
+- `adapter.py` is the boundary between Home Assistant state and the domain engine.
 - Engine and psychrometrics remain pure/testable.
 - Entities expose HA state; they should not duplicate domain logic.
 - Use Home Assistant Area Registry; never hardcode area IDs.
@@ -63,8 +70,10 @@ Do not hardcode user-facing strings.
 - `*.example.yaml`: examples
 - `*.develop.yaml`: development
 
-Never modify dashboard files autonomously.
-When explicitly asked to modify a dashboard, change only `*.develop.yaml`.
+- Ignore dashboards by default.
+- Never modify them without explicit approval, even when code changes affect them.
+- If updates may be required, ask before modifying.
+- When approved, modify only `*.develop.yaml`.
 
 ## Testing & Quality
 
@@ -77,19 +86,26 @@ Available commands:
 - `make format`
 - `make install`
 
-Add/update tests for behavioral changes.
-Prefer unit-testable pure logic.
+- Add or update tests for behavioral changes.
+- Run relevant tests after changes.
+- Prefer unit-testable pure logic.
+
+## Domain Rules
+
+- Domain rules and decision logic are documented in `docs/`.
+- Preserve documented decision hierarchies when modifying related logic.
 
 ## Agent Rules
 
-- At the first interaction tell me always what ai model you are
 - Be concise and operational.
+- At the first interaction tell me always what ai model you are and your real technical name.
 - Inspect existing code before changing architecture or conventions.
-- Make the smallest safe change that solves the task.
-- Preserve backward compatibility unless explicitly requested otherwise.
-- Do not delete files/entities/code without explicit approval.
-- Keep changes scoped to the requested task.
-- Update `TODO.md` only when relevant.
+- Make the smallest safe change within the requested scope.
+- Do not preserve backward compatibility unless explicitly requested otherwise.
+- Review the final diff for unintended changes.
+- Never delete files, entities, or code without explicit approval.
+- Do not modify `TODO.md` unless explicitly relevant to the task.
 - Never run `git commit`.
 - Run `git add` only when explicitly requested.
-- When asked to prepare a commit, stage only files belonging to that commit and suggest a Conventional Commit message.
+- At the end of each iteration, suggest a one-line Conventional Commit message based on the actual changes and an essential summary prompt for the next steps, if any.
+- For commit preparation, stage only files relevant to that commit and base the Conventional Commit message on the diff from `HEAD`.
