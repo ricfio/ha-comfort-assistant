@@ -83,6 +83,10 @@ Il lato HA si riduce a: leggere stati → adapter → `evaluate()` → pubblicar
 | D17 | `temperature_status` resta basato sulla **banda comfort** (18-26 configurabile) per compatibilità. Score (PMV) e status possono divergere: è atteso e va documentato in Fase 8; il dettaglio `pmv`/`ppd` è negli attributi. |
 | D18 | Se il pilastro termico non è disponibile, lo score si calcola sugli altri (regola di computabilità), con `confidence` ridotta e issue `thermal_unavailable`. Nessun cap aggiuntivo. |
 | D19 | "Rilassamento se non converge" del punto fisso `tcl` (Fase 2) = **damping/under-relaxation** dell'iterazione in caso di oscillazione; divergenze oltre tolleranza dall'oracolo → stop and ask (regola 8). |
+| D20 | Discrepanza 7.1 vs test "RH 80% a step orari → MEDIUM entro ~3 h": **vince il cap di 7.1** (accumulo troncato a 30 min anche per step orari); aspettativa corretta a "MEDIUM entro ~5 h" (step 5, E ≈ 23.6). (2026-09-25) |
+| D21 | Details del pilastro umidità: chiavi **sempre presenti** `dew_point`, `rh_score`, `dp_score` + `model` (`"rh_dp"` con T+RH / `"rh_only"` solo RH), specchio del pattern `"pmv"`/`"band"` di thermal. |
+| D22 | `condensation_margin` **arrotondato a 2 decimali** (il dew point è già arrotondato da `psychrometrics`). |
+| D23 | Prima valutazione **senza RH** → `MoldRisk.LOW` (lettura letterale di 7.2); diverge dal legacy (UNKNOWN): parte della lista divergenze D4, da documentare in Fase 6/8. |
 
 ## 4. Layout del package
 
@@ -217,7 +221,7 @@ class PillarResult:
 class SafetyResult:
     mold_risk: MoldRisk
     mold_exposure: float                     # nuova esposizione
-    condensation_margin: float | None        # ta − dew_point
+    condensation_margin: float | None        # ta − dew_point, arrotondato a 2 (D22)
     applied_cap: float | None                # 69 / 34 / None
 
 @dataclass(frozen=True)
@@ -227,7 +231,7 @@ class AreaEvaluation:
     level: ScoreLevel
     confidence: float                        # 0–1
     thermal: PillarResult                    # details: pmv, ppd, model ("pmv"|"band")
-    humidity: PillarResult                   # details: dew_point, rh_score, dp_score
+    humidity: PillarResult                   # details: dew_point, rh_score, dp_score, model (D21)
     air_quality: PillarResult                # details: co2_instant, co2_ema, score_instant, score_ema
     safety: SafetyResult
     alerts: AreaAlerts
@@ -275,7 +279,7 @@ Rischio con isteresi (`prior = state.mold_risk`, prima valutazione = LOW):
 - Se `target_up ≥ prior`: rischio = `target_up`.
 - Se `target_up < prior` (discesa): da HIGH scende solo se `E < 60 − 5 = 55` (a MEDIUM, o LOW se `E < 15` e niente fast path); da MEDIUM scende a LOW solo se `E < 20 − 5 = 15` e niente fast path. Altrimenti resta `prior`.
 - `applied_cap`: HIGH → 34, MEDIUM → 69, LOW → None.
-- RH assente: solo decadimento; il rischio ricordato non torna subito a LOW (da documentare).
+- RH assente: solo decadimento; il rischio ricordato non torna subito a LOW (da documentare). Prima valutazione senza RH → LOW (D23).
 - `condensation_margin = ta − dew_point` solo con T+RH.
 
 ### 7.3 Aggregazione
@@ -358,9 +362,9 @@ Precedenza: **default motore < `DEFAULT_THRESHOLDS`/options < override per-area*
 ### Fase 3 — Pilastro umidità e safety (muffa, condensazione, cap)
 *Commit*: `feat(engine): add humidity pillar and mold safety with exposure integral`
 
-1. `humidity.py`: `evaluate_rh_score`, `evaluate_dp_score`, `evaluate_humidity(temperature, humidity, config) -> PillarResult` (T+RH blend; solo RH curva RH annotata nei details; solo T/nessuno unavailable; `status` = `humidity_status` invariato).
+1. `humidity.py`: `evaluate_rh_score`, `evaluate_dp_score`, `evaluate_humidity(temperature, humidity, config) -> PillarResult` (T+RH blend; solo RH curva RH, annotata nei details con `model="rh_only"` — D21; solo T/nessuno unavailable; `status` = `humidity_status` invariato).
 2. `safety.py`: `update_mold_exposure(prior, humidity, dt, config)`, `evaluate_safety(temperature, humidity, state, dt, config) -> SafetyResult` secondo 7.1-7.2. `mold_exposure` nel risultato è la **nuova** esposizione.
-3. Test: curve e plateau esatti; blend 22 °C/50% → 100; sequenze temporali: RH 80% a step orari → MEDIUM entro ~3 h; RH 76% → MEDIUM immediato (fast path) e **mai HIGH** da solo; isteresi di sgancio (HIGH→MEDIUM sotto 55, MEDIUM→LOW sotto 15); decadimento E=40 dopo 24 h senza letture → ~20; **dt enorme (es. 12 h) con RH alta non produce accumulo oltre 30 min**; `dt ≤ 0`; RH assente → solo decadimento; prima valutazione; margine di condensazione con i dew point di `psychrometrics`; cap 69/34/None; `humidity_status` invariato.
+3. Test: curve e plateau esatti; blend 22 °C/50% → 100; pesatura blend calcolabile a mano (20 °C/RH 100% → dp 20.00 → rh 0, dp 50, blend 20); details chiavi sempre presenti + `model` (D21); sequenze temporali: RH 80% a step orari → MEDIUM entro ~5 h (step 5, E ≈ 23.6; cap 30 min, D20); RH 76% → MEDIUM immediato (fast path) e **mai HIGH** da solo; isteresi di sgancio (HIGH→MEDIUM sotto 55, MEDIUM→LOW sotto 15); decadimento E=40 dopo 24 h senza letture → ~20; **dt enorme (es. 12 h) con RH alta non produce accumulo oltre 30 min**; `dt ≤ 0`; RH assente → solo decadimento; prima valutazione (senza RH → LOW, D23); margine di condensazione con i dew point di `psychrometrics`; cap 69/34/None; `humidity_status` invariato.
 
 **Accettazione**: curve/blend conformi e pinnati; integrale testato su sequenze; `make test` + `make lint`.
 
@@ -419,7 +423,7 @@ Test deterministici (tempo iniettato, nessun `sleep`, nessun `now()`); ogni fase
 
 - [x] Fase 1 — Package, contratti, adapter
 - [x] Fase 2 — Termico
-- [ ] Fase 3 — Umidità + safety
+- [x] Fase 3 — Umidità + safety
 - [ ] Fase 4 — Aria
 - [ ] Fase 5 — Aggregazione
 - [ ] Fase 6 — Advice + `suggested_action` + docs
