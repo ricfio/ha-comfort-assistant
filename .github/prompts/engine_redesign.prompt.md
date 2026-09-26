@@ -87,6 +87,7 @@ Il lato HA si riduce a: leggere stati → adapter → `evaluate()` → pubblicar
 | D21 | Details del pilastro umidità: chiavi **sempre presenti** `dew_point`, `rh_score`, `dp_score` + `model` (`"rh_dp"` con T+RH / `"rh_only"` solo RH), specchio del pattern `"pmv"`/`"band"` di thermal. |
 | D22 | `condensation_margin` **arrotondato a 2 decimali** (il dew point è già arrotondato da `psychrometrics`). |
 | D23 | Prima valutazione **senza RH** → `MoldRisk.LOW` (lettura letterale di 7.2); diverge dal legacy (UNKNOWN): parte della lista divergenze D4, da documentare in Fase 6/8. |
+| D24 | Lettura test "spike 2000/2 min → rientro a 400" (Fase 4): la curva è piatta a 100 sotto 800, quindi dopo il rientro lo **score** torna subito 100; il "recupero graduale" è nel **valore EMA** (466.6 → ~425 dopo 45 min → 400 in ~1,5 h). Il recupero graduale dello **score** si manifesta solo con esposizione sostenuta sopra 800 (test aggiuntivo: 3τ a 1600 → EMA ≈ 1540, poi rientro a 400 → pilastro = curve(EMA), penalità che decade in ~45-90 min). (2026-09-26) |
 
 ## 4. Layout del package
 
@@ -424,7 +425,7 @@ Test deterministici (tempo iniettato, nessun `sleep`, nessun `now()`); ogni fase
 - [x] Fase 1 — Package, contratti, adapter
 - [x] Fase 2 — Termico
 - [x] Fase 3 — Umidità + safety
-- [ ] Fase 4 — Aria
+- [x] Fase 4 — Aria
 - [ ] Fase 5 — Aggregazione
 - [ ] Fase 6 — Advice + `suggested_action` + docs
 - [ ] Fase 7 — `evaluate()` + coordinator
