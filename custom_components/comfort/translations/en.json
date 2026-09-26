@@ -5,7 +5,6 @@
         "title": "Configure Comfort Assistant",
         "description": "Set up your weather entity, outdoor sensors, and target areas.",
         "data": {
-          "name": "Grouping",
           "weather": "Weather",
           "temperature": "Outdoor Temperature",
           "humidity": "Outdoor Humidity",

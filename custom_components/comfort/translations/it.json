@@ -5,7 +5,6 @@
         "title": "Configura Comfort Assistant",
         "description": "Configura l'entità meteo, i sensori esterni e le aree target.",
         "data": {
-          "name": "Raggruppamento",
           "weather": "Meteo",
           "temperature": "Temperatura esterna",
           "humidity": "Umidità esterna",

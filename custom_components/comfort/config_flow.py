@@ -1,6 +1,6 @@
 """Config flow for the Comfort Assistant integration.
 
-Handles the structural configuration: title, outdoor sensors, areas and
+Handles the structural configuration: outdoor sensors, areas and
 the sensors associated with each area. Editable settings (thresholds and
 per-area overrides) are managed by the options flow. After the initial
 setup the structure can be changed through the reconfigure step.
@@ -25,7 +25,6 @@ from .const import (
     CONF_HUMIDITY_SENSOR,
     CONF_INTERNAL,
     CONF_INTERNAL_AREAS,
-    CONF_NAME,
     CONF_OUTDOOR,
     CONF_OUTDOOR_HUMIDITY_SENSOR,
     CONF_OUTDOOR_TEMPERATURE_SENSOR,
@@ -181,7 +180,6 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
             if not weather_entity:
                 errors["base"] = "invalid_weather"
             else:
-                self._title = user_input.get(CONF_NAME, self._title)
                 self._structural[CONF_OUTDOOR] = {
                     CONF_OUTDOOR_WEATHER_ENTITY: weather_entity,
                     CONF_OUTDOOR_TEMPERATURE_SENSOR: user_input.get(
@@ -202,7 +200,6 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
         outdoor = self._structural.get(CONF_OUTDOOR, {})
         schema = vol.Schema(
             {
-                vol.Required(CONF_NAME, default=self._title): str,
                 vol.Required(
                     CONF_OUTDOOR_WEATHER_ENTITY,
                     default=outdoor.get(
