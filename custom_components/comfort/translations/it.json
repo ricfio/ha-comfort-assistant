@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Configura Comfort Assistant",
-        "description": "Configura l'entità meteo, i sensori esterni e le aree target.",
+        "description": "Configura l'entità meteo e i sensori esterni.",
         "data": {
           "weather": "Meteo",
           "temperature": "Temperatura esterna",

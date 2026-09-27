@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Configure Comfort Assistant",
-        "description": "Set up your weather entity, outdoor sensors, and target areas.",
+        "description": "Set up your weather entity and outdoor sensors.",
         "data": {
           "weather": "Weather",
           "temperature": "Outdoor Temperature",

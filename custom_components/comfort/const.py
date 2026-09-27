@@ -1,3 +1,4 @@
+NAME = "Comfort Assistant"
 DOMAIN = "comfort"
 
 # Entry id under which the YAML platforms share their coordinator in
@@ -5,6 +6,8 @@ DOMAIN = "comfort"
 YAML_ENTRY_ID = "comfort_yaml"
 
 SERVICE_FORCE_REFRESH = "force_refresh"
+
+CONF_ROOT = "Home"
 
 # Structural configuration (stored in config entry data).
 CONF_OUTDOOR = "outdoor"
@@ -68,7 +71,6 @@ CONF_MAX_OPEN_DURATION = "max_open_duration"
 CONF_OVERRIDES = "overrides"
 
 # Defaults.
-DEFAULT_TITLE = "Home"
 DEFAULT_WEATHER_ENTITY = "weather.forecast_home"
 DEFAULT_MAX_OPEN_DURATION = 1800.0
 
