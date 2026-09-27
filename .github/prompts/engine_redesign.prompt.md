@@ -426,7 +426,7 @@ Test deterministici (tempo iniettato, nessun `sleep`, nessun `now()`); ogni fase
 - [x] Fase 2 — Termico
 - [x] Fase 3 — Umidità + safety
 - [x] Fase 4 — Aria
-- [ ] Fase 5 — Aggregazione
+- [x] Fase 5 — Aggregazione
 - [ ] Fase 6 — Advice + `suggested_action` + docs
 - [ ] Fase 7 — `evaluate()` + coordinator
 - [ ] Fase 8 — Sensore score + traduzioni + docs
@@ -435,3 +435,16 @@ Test deterministici (tempo iniettato, nessun `sleep`, nessun `now()`); ogni fase
 **Limitazioni note accettate per la v1** (da riportare nelle docs): stato non persistito ai reload (la memoria muffa riparte da zero); `tr = ta` e aria ferma; score con termico assente calcolato su umidità/aria con confidenza ridotta; recupero lento della CO₂ nello score.
 
 **Registro verifiche target** (2026-09-25): `requirements_test.txt` è il riferimento per la versione HA (`homeassistant==2025.3.4`, `pytest-homeassistant-custom-component==0.13.225`). `manifest.json` non dichiara la chiave `homeassistant` e `hacs.json` non esiste: accettato dall'utente, nessuna correzione richiesta.
+
+---
+
+## 12. Questioni da illustrare a fine lavoro
+
+Registro delle decisioni prese in autonomia dall'agente (protocollo di sessione 2026-09-27: esecuzione autonoma, un commit per fase), da illustrare all'utente a fine sessione.
+
+**Fase 5 — Aggregazione (2026-09-27)**
+- `collect_issues(thermal, humidity, air_quality, safety, config)`: il prompt lasciava `(...)` non vincolato; scelti i tre pilastri + `SafetyResult` + `EngineConfig` (la soglia di condensazione arriva da `condensation_warning`, non da una costante).
+- Confidenza standard-set (7.6, "nessun atteso"): letta **per-input** (tutti e quattro gli input attesi con pesi 0.35/0.35/0.20/0.10, totale 1.0), coerente con l'esempio 0.78 del documento; lettura a coppie (T+RH come unità unica 0.70) scartata.
+- `calculate_raw_score(thermal, humidity, air_quality, config)`: parametri scelti (i tre `PillarResult` + `EngineConfig`, disponibilità dal flag `available`).
+- `LEVEL_THRESHOLDS`: dict `ScoreLevel → float` con le sole 4 soglie reali (85/70/50/35); CRITICAL non ha soglia (fondo dell'ordine di severità `_LEVEL_ORDER`).
+- Cambio protocollo: esecuzione autonoma fino alla Fase 9 con commit per fase (autorizzazione esplicita 2026-09-27, che vale anche per la Fase 9 "richiede approvazione esplicita").
