@@ -1,13 +1,13 @@
 # Area Sensors Specification & Reference
 
-This document details the standardized 5-entity per area architecture implemented in the `comfort` custom integration.
+This document details the standardized multi-entity per area architecture implemented in the `comfort` custom integration under the engine redesign.
 
 ## Overview
-To prevent entity proliferation, each area registered in Home Assistant generates a standardized set of **5 core entities**, leveraging Home Assistant's Area Registry and a centralized `DataUpdateCoordinator`.
+To provide comprehensive comfort evaluation without entity proliferation, each area registered in Home Assistant generates a standardized set of core entities (including temperature, relative humidity, absolute humidity, dew point, alerts, advice, and the new area comfort score sensor), leveraging Home Assistant's Area Registry and the agnostic evaluation engine.
 
 ---
 
-## Entity Schema (5 Entities per Area)
+## Entity Schema & Attributes
 
 ### 1. Temperature (`sensor.comfort_<area>_temperature`)
 - **Device Class:** `temperature`
@@ -38,20 +38,20 @@ To prevent entity proliferation, each area registered in Home Assistant generate
 - **Icon:** `mdi:thermometer-water`
 
 ### 5. Alerts (`sensor.comfort_<area>_alerts`)
-- **State:** Composed descriptive summary text concatenating active alerts or `"Nessun allarme"`
+- **State:** Composed descriptive summary text concatenating active alerts or `"Nessun alarme"`
 - **Icon:** `mdi:alert-circle`
-- **Attributes (Boolean flags & Count):**
+- **Attributes:**
   - `count`: Total count of active alerts (`int`)
-  - `mold_risk`: Boolean indicating active mold risk condition
+  - `mold_risk`: Active mold risk condition (`MoldRisk`)
   - `temperature_high`: Boolean flag for critical high temperature
   - `temperature_low`: Boolean flag for critical low temperature
   - `humidity_high`: Boolean flag for excessive humidity
   - `humidity_low`: Boolean flag for excessive dryness
 
 ### 6. Advice (`sensor.comfort_<area>_advice`)
-- **Entity Category:** Diagnostic
+- **Entity Category:** `Diagnostic`
 - **State:** Concise imperative advice action (`none`, `open_window`, `close_window`, `heat`, `cool`, `dehumidify`, `ventilate`, `unknown`)
-- **Icon:** Dynamic icon based on active advice (`mdi:fire`, `mdi:snowflake`, `mdi:water-percent`, `mdi:window-open-variant`, `mdi:window-closed-variant`, `mdi:check-circle-outline`)
+- **Icon:** Dynamic icon based on active advice
 - **Attributes:**
   - `count`: Total count of active advice recommendations (`int`)
   - `window_advice`: Window recommendation (`ok`, `open`, `close`, `unknown`)
@@ -59,3 +59,8 @@ To prevent entity proliferation, each area registered in Home Assistant generate
   - `cooling`: Cooling recommendation (`ok`, `cooling`, `unknown`)
   - `dehumidification`: Dehumidification recommendation (`ok`, `dehumidification`, `unknown`)
   - `ventilation`: Ventilation recommendation (`ok`, `ventilate`, `unknown`)
+  - `suggested_action`: Pure prioritized environmental action (`none`, `monitor`, `ventilate`, `heating`, `cooling`, `dehumidify_or_heat`, `unknown`) as defined in D11.
+
+### 7. Comfort Score (`sensor.comfort_<area>_score` — Fase 8)
+- **State:** `0..100` (`int` / `None`)
+- **Attributes:** `level`, `score_raw`, `confidence`, pillars (`thermal`, `humidity`, `air_quality`), `safety`, `issues`, `suggested_action`.

@@ -427,7 +427,7 @@ Test deterministici (tempo iniettato, nessun `sleep`, nessun `now()`); ogni fase
 - [x] Fase 3 — Umidità + safety
 - [x] Fase 4 — Aria
 - [x] Fase 5 — Aggregazione
-- [ ] Fase 6 — Advice + `suggested_action` + docs
+- [x] Fase 6 — Advice + `suggested_action` + docs
 - [ ] Fase 7 — `evaluate()` + coordinator
 - [ ] Fase 8 — Sensore score + traduzioni + docs
 - [ ] Fase 9 — Consolidamento legacy (approvazione esplicita)
