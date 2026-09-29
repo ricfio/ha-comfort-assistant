@@ -1,7 +1,11 @@
 from __future__ import annotations
 
-from homeassistant.core import HomeAssistant
+from datetime import timedelta
+
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.comfort.const import (
     CONF_AREA_ID,
@@ -188,9 +192,14 @@ async def test_coordinator_effective_threshold_resolution(
 
 
 async def test_coordinator_per_area_override_affects_only_its_area(
-    hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
+    hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states, freezer
 ):
-    """The engine evaluates each area with its own effective thresholds."""
+    """The engine evaluates each area with its own effective thresholds.
+
+    Mold risk comes from the exposure integral (D4): the mold_medium
+    override shows through accumulation over time, not instantly like the
+    legacy threshold evaluation.
+    """
     mock_states("sensor.living_room_temperature", "19.0")
     mock_states("sensor.living_room_humidity", "50.0")
     mock_states("sensor.bedroom_temperature", "19.0")
@@ -209,6 +218,15 @@ async def test_coordinator_per_area_override_affects_only_its_area(
     coordinator = ComfortDataUpdateCoordinator(hass, config)
     await coordinator.async_setup()
 
+    # Without a listener the coordinator never reschedules its periodic
+    # refresh (HA 2025.3: _async_refresh skips _schedule_refresh when
+    # _listeners is empty), so ticks would not drive the pipeline.
+    @callback
+    def _refreshed() -> None:
+        pass
+
+    coordinator.async_add_listener(_refreshed)
+
     living = coordinator.data["living_room"]
     bedroom = coordinator.data["bedroom"]
 
@@ -216,9 +234,24 @@ async def test_coordinator_per_area_override_affects_only_its_area(
     assert living.temperature_status == "cold"
     assert bedroom.temperature_status == "comfortable"
 
-    # 50.0 is above the area mold override (45.0) but below the global 70.0.
-    assert living.mold_risk == "medium"
+    # First evaluation: the integral starts at zero, so RH 50 above the
+    # area override (45.0) has accumulated no exposure yet (divergence D4
+    # against the legacy instant-threshold mold evaluation).
+    assert living.mold_risk == "low"
     assert bedroom.mold_risk == "low"
+
+    # Each tick accumulates 2.5 %*h (excess of 5 RH over 30 min, capped by
+    # max_accumulation_dt); after 9 ticks E ≈ 21.3 ≥ 20 → MEDIUM, only in
+    # the area with the override: the bedroom (RH 50 < 70 global) stays LOW.
+    for _ in range(9):
+        freezer.move_to(dt_util.utcnow() + timedelta(minutes=30))
+        async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=60))
+        await hass.async_block_till_done()
+
+    assert coordinator.data["living_room"].mold_risk == "medium"
+    assert coordinator.data["bedroom"].mold_risk == "low"
+
+    await coordinator.async_shutdown()
 
 
 async def test_coordinator_window_sensor(

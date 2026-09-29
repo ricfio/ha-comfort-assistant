@@ -40,6 +40,9 @@ from .types import (
     Weights,
 )
 
+# Re-export evaluation pipeline
+from .evaluate import evaluate
+
 __all__ = [
     # Legacy enums
     "Level",
@@ -77,4 +80,6 @@ __all__ = [
     "PillarResult",
     "SafetyResult",
     "AreaEvaluation",
+    # Evaluation pipeline
+    "evaluate",
 ]

@@ -391,6 +391,11 @@ Precedenza: **default motore < `DEFAULT_THRESHOLDS`/options < override per-area*
 ### Fase 7 — `evaluate()` e migrazione del coordinator
 *Commit*: `feat(engine): compose evaluate() pipeline and migrate coordinator to it`
 
+**Suddivisione in sub-fasi (2026-09-29)**: la fase è stata spezzata per chiudere a piccoli passi:
+- **7a — Pipeline e migrazione** (commit: `feat(engine): compose evaluate() pipeline and migrate coordinator to it`): `evaluate.py` (ordine fisso 1-13), re-export da `engine/__init__.py`, migrazione del coordinator (`build_snapshot`/`build_config`/`evaluate`, campi additivi in `AreaComfortData`, `update_interval` 60 s, `EngineState` in memoria), fix compatibilità (`presence_detected` legacy, `co2_status` "not_configured"), test mold migrato per D4.
+- **7b — Test engine `evaluate()`** (commit: `test(engine): add evaluate() end-to-end, determinism and legacy parity tests`): `tests/test_engine_evaluate.py` — scenari (stanza ideale, freddo, umida con muffa nel tempo, CO₂ alta, sensori mancanti, tutto assente), determinismo (incluso dt ≤ 0), parità legacy su batteria di input (status/advice/alerts/metriche derivate) con elenco esplicito delle divergenze D4/D23/D12.
+- **7c — Test tick e chiusura** (commit: `test(coordinator): add controlled-time tick test and close Fase 7`): tick test a tempo controllato (rivalutazione periodica 60 s: EMA, timestamp, lettura ripresa; listener richiesto, `async_shutdown`), `make test` + `make lint`, spunta sezione 11.
+
 1. **Pre-analisi (obbligatoria, da presentare prima di scrivere)**: leggi `coordinator.py`, come/quando avvengono i refresh (update_interval? listener sui cambi di stato?), `AreaComfortData` e chi lo consuma, `diagnostics`. Produci la lista dei punti di modifica.
 2. `evaluate.py`: `evaluate(snapshot, config, state=None) -> AreaEvaluation` con ordine fisso:
    1. `dt` (7.1) → 2. pilastri termico, umidità, aria (EMA) → 3. `evaluate_safety` → 4. `raw` (7.3) → 5. cap → 6. smoothing → 7. livello → 8. confidenza → 9. metriche derivate (status, dew point, umidità assoluta, delta esterni: riuso `psychrometrics` e funzioni legacy equivalenti già portate) → 10. ventilation advice, alerts, advice → 11. `suggested_action` → 12. issues → 13. nuovo `EngineState` (`last_evaluated_at = measured_at`).
@@ -428,7 +433,9 @@ Test deterministici (tempo iniettato, nessun `sleep`, nessun `now()`); ogni fase
 - [x] Fase 4 — Aria
 - [x] Fase 5 — Aggregazione
 - [x] Fase 6 — Advice + `suggested_action` + docs
-- [ ] Fase 7 — `evaluate()` + coordinator
+- [x] Fase 7a — `evaluate()` + migrazione coordinator
+- [ ] Fase 7b — Test engine `evaluate()` (scenari, determinismo, parità)
+- [ ] Fase 7c — Test tick coordinator + chiusura (`make test`/`make lint`)
 - [ ] Fase 8 — Sensore score + traduzioni + docs
 - [ ] Fase 9 — Consolidamento legacy (approvazione esplicita)
 
@@ -448,3 +455,12 @@ Registro delle decisioni prese in autonomia dall'agente (protocollo di sessione 
 - `calculate_raw_score(thermal, humidity, air_quality, config)`: parametri scelti (i tre `PillarResult` + `EngineConfig`, disponibilità dal flag `available`).
 - `LEVEL_THRESHOLDS`: dict `ScoreLevel → float` con le sole 4 soglie reali (85/70/50/35); CRITICAL non ha soglia (fondo dell'ordine di severità `_LEVEL_ORDER`).
 - Cambio protocollo: esecuzione autonoma fino alla Fase 9 con commit per fase (autorizzazione esplicita 2026-09-27, che vale anche per la Fase 9 "richiede approvazione esplicita").
+
+**Fase 7a — Pipeline e migrazione (2026-09-29)**
+- `update_interval`: da `None` (solo rivalutazioni sui cambi di stato) a `timedelta(seconds=60)` — il prompt proponeva 60 s "senza raddoppiare polling già esistente"; prima della migrazione non esisteva alcun polling periodico, quindi la cadenza aggiunge una rivalutazione al minuto.
+- Tick periodico e listener: in HA 2025.3 `_async_refresh` rischedula il timer periodico solo se `_listeners` non è vuoto — senza listener il tick non parte mai (nel runtime le entity si iscrivono; nei test del coordinator nudo il listener va aggiunto esplicitamente). Scoperto per bisezione; il test migrato ora registra `async_add_listener` e chiude con `async_shutdown` (teardown senza "Lingering timer").
+- `presence_detected`: semantica legacy preservata (qualsiasi stato leggibile non-"on" = non rilevato, mai `None`; sensore illeggibile = `None`) per la regola di compatibilità 5; lo snapshot del motore usa `parse_bool` (`None` per "home"), equivalente per l'unico uso nel motore (D12).
+- `co2_status`: vocabolario legacy preservato — area senza sensore CO₂ = "not_configured" (concetto derivato dalla configurazione; il motore per lettura mancante produce "unknown").
+- Test `test_coordinator_per_area_override_affects_only_its_area`: migrato al modello temporale (aspettativa "medium" via integrale con override RH 45, 9 tick da 30 min) — divergenza approvata D4 documentata, non violazione della regola 10.
+- Import inutilizzato `NAME` in `config_flow.py` (residuo del refactor commit 27bebc4/6271913) e formattazione di `config_flow.py`/`tests/test_engine_advice.py`: sistemati per rendere verde `make lint` (residui preesistenti a HEAD). Gli **8 failure preesistenti** di `tests/test_config_flow.py` a HEAD (commit 2d55478: i test passano `areas` come lista vs nuovo schema dialog) restano — fuori scope Fase 7, fix separato `fix(config)` da pianificare.
+- Suddivisione Fase 7 → 7a/7b/7c (2026-09-29): pipeline+migrazione / test engine / test tick+chiusura.
