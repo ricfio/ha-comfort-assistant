@@ -435,7 +435,7 @@ Test deterministici (tempo iniettato, nessun `sleep`, nessun `now()`); ogni fase
 - [x] Fase 6 — Advice + `suggested_action` + docs
 - [x] Fase 7a — `evaluate()` + migrazione coordinator
 - [x] Fase 7b — Test engine `evaluate()` (scenari, determinismo, parità)
-- [ ] Fase 7c — Test tick coordinator + chiusura (`make test`/`make lint`)
+- [x] Fase 7c — Test tick coordinator + chiusura (`make test`/`make lint`)
 - [ ] Fase 8 — Sensore score + traduzioni + docs
 - [ ] Fase 9 — Consolidamento legacy (approvazione esplicita)
 
@@ -464,3 +464,7 @@ Registro delle decisioni prese in autonomia dall'agente (protocollo di sessione 
 - Test `test_coordinator_per_area_override_affects_only_its_area`: migrato al modello temporale (aspettativa "medium" via integrale con override RH 45, 9 tick da 30 min) — divergenza approvata D4 documentata, non violazione della regola 10.
 - Import inutilizzato `NAME` in `config_flow.py` (residuo del refactor commit 27bebc4/6271913) e formattazione di `config_flow.py`/`tests/test_engine_advice.py`: sistemati per rendere verde `make lint` (residui preesistenti a HEAD). Gli **8 failure preesistenti** di `tests/test_config_flow.py` a HEAD (commit 2d55478: i test passano `areas` come lista vs nuovo schema dialog) restano — fuori scope Fase 7, fix separato `fix(config)` da pianificare.
 - Suddivisione Fase 7 → 7a/7b/7c (2026-09-29): pipeline+migrazione / test engine / test tick+chiusura.
+
+**Fase 7c — Test tick e chiusura (2026-09-29)**
+- I test del coordinator a tempo controllato erano già presenti (migrati in Fase 7a: `test_coordinator_per_area_override_affects_only_its_area` con `freezer.move_to` + `async_fire_time_changed` da 60 s, listener esplicito `async_add_listener` e `async_shutdown`); la Fase 7c si è risolta in verifica: suite coordinator 15/15 verde, `test_engine_evaluate.py` 9/9, `make test` + `make lint` verdi, spunta sezione 11 aggiornata. Nessuna modifica al codice necessaria.
+- Gli 8 failure di `tests/test_config_flow.py` restano preesistenti a HEAD e fuori scope (fix `fix(config)` separato).
