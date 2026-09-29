@@ -601,3 +601,41 @@ async def test_area_presence_sensor_entity(
     )
     assert sensor_bedroom.native_value == "not_configured"
     assert sensor_bedroom.extra_state_attributes["source_entity"] is None
+
+
+async def test_area_score_sensor_entity(
+    hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
+):
+    """Test ComfortAreaScoreSensor entity state, attributes and unavailable handling."""
+    mock_states("sensor.living_room_temperature", "21.0")
+    mock_states("sensor.living_room_humidity", "50.0")
+    mock_states("sensor.outdoor_temperature", "15.0")
+    mock_states("sensor.outdoor_humidity", "60.0")
+
+    config = {**mock_config_entry.data, **mock_config_entry.options}
+    coordinator = ComfortDataUpdateCoordinator(hass, config)
+    await coordinator.async_setup()
+
+    from custom_components.comfort.entities import ComfortAreaScoreSensor
+
+    sensor = ComfortAreaScoreSensor(
+        coordinator, "living_room", "Living Room", "living_room", "comfort"
+    )
+    assert sensor.native_value is not None
+    assert 0 <= sensor.native_value <= 100
+    attrs = sensor.extra_state_attributes
+    assert "level" in attrs
+    assert "score_raw" in attrs
+    assert "confidence" in attrs
+    assert "thermal" in attrs
+    assert "humidity" in attrs
+    assert "air_quality" in attrs
+    assert "safety" in attrs
+    assert "issues" in attrs
+    assert "suggested_action" in attrs
+
+    # Test unavailable when coordinator data is None
+    coordinator.data = None
+    assert sensor.native_value is None
+    assert sensor.extra_state_attributes == {}
+

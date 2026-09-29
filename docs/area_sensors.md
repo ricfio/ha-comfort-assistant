@@ -1,9 +1,9 @@
 # Area Sensors Specification & Reference
 
-This document details the standardized multi-entity per area architecture implemented in the `comfort` custom integration under the engine redesign.
+This document details the standardized multi-entity per area architecture implemented in the `comfort` custom integration under the engine redesign, including scoring mechanics, pillar evaluations, assumptions, and known limitations.
 
 ## Overview
-To provide comprehensive comfort evaluation without entity proliferation, each area registered in Home Assistant generates a standardized set of core entities (including temperature, relative humidity, absolute humidity, dew point, alerts, advice, and the new area comfort score sensor), leveraging Home Assistant's Area Registry and the agnostic evaluation engine.
+To provide comprehensive comfort evaluation without entity proliferation, each area registered in Home Assistant generates a standardized set of core entities (including temperature, relative humidity, absolute humidity, dew point, alerts, advice, and the area comfort score sensor), leveraging Home Assistant's Area Registry and the agnostic evaluation engine.
 
 ---
 
@@ -59,8 +59,51 @@ To provide comprehensive comfort evaluation without entity proliferation, each a
   - `cooling`: Cooling recommendation (`ok`, `cooling`, `unknown`)
   - `dehumidification`: Dehumidification recommendation (`ok`, `dehumidification`, `unknown`)
   - `ventilation`: Ventilation recommendation (`ok`, `ventilate`, `unknown`)
-  - `suggested_action`: Pure prioritized environmental action (`none`, `monitor`, `ventilate`, `heating`, `cooling`, `dehumidify_or_heat`, `unknown`) as defined in D11.
+  - `suggested_action`: Pure prioritized environmental action (`none`, `monitor`, `ventilate`, `heating`, `cooling`, `dehumidify_or_heat`, `unknown`) as defined in D11 (not suppressed by active HVAC states — Rule D16).
 
-### 7. Comfort Score (`sensor.comfort_<area>_score` — Fase 8)
-- **State:** `0..100` (`int` / `None`)
-- **Attributes:** `level`, `score_raw`, `confidence`, pillars (`thermal`, `humidity`, `air_quality`), `safety`, `issues`, `suggested_action`.
+### 7. Comfort Score (`sensor.comfort_<area>_score`)
+- **State:** `0..100` (`int` / `None` if unavailable)
+- **State Class:** `MEASUREMENT`
+- **Device Class:** None
+- **Icon:** `mdi:gauge`
+- **Attributes:**
+  - `level`: Categorical score level (`excellent`, `good`, `moderate`, `poor`, `critical`, `unknown`) with hysteresis and safety cap protection.
+  - `score_raw`: Pre-smoothing, post-safety-cap score (`int`).
+  - `confidence`: Confidence score in `[0, 1]` based on expected vs present inputs.
+  - `thermal`: Pillar result (`score`, `available`, `status`, `details`: `pmv`, `ppd`, `model`).
+  - `humidity`: Pillar result (`score`, `available`, `status`, `details`: `dew_point`, `rh_score`, `dp_score`, `model`).
+  - `air_quality`: Pillar result (`score`, `available`, `status`, `details`: `co2_instant`, `co2_ema`, `score_instant`, `score_ema`).
+  - `safety`: Safety assessment (`mold_risk`, `mold_exposure`, `condensation_margin`, `applied_cap`).
+  - `issues`: List of active machine-readable issue codes.
+  - `suggested_action`: Current prioritized action.
+
+---
+
+## Engine Mechanics, Assumptions & Limitations
+
+### 1. Thermal Pillar & PMV/PPD Model
+- **Model:** Fanger / ISO 7730 PMV/PPD model.
+- **Assumptions:** Mean radiant temperature equals air temperature ($t_r = t_a$), relative air velocity is zero ($v_{ar} = 0$), and metabolic rate ($met$) and clothing insulation ($clo$) use fixed population defaults ($met = 1.0$, $clo = 0.75$) unless configured otherwise.
+- **Limitations:**
+  - Valid primarily for $|PMV| \le 2$.
+  - Humidity is accounted for **both** within the thermal PMV calculation (via water vapor pressure) **and** independently in the humidity pillar.
+  - Temperature status (`temperature_status`) is based on the comfort band (18–26 °C) for backwards compatibility, whereas the score uses PMV; thus, `temperature_status` and score can diverge (Rule D17).
+- **Fallback (Temperature-only):** If humidity is missing, falls back to a linear comfort band model.
+
+### 2. Humidity Pillar & Safety (Mold Index)
+- **Model:** Blend of Relative Humidity (RH) and Dew Point (DP) curves when T+RH are available; RH-only curve when only RH is available.
+- **Mold Index:** Modeled as an engineering exposure integral with decay (half-life 24h) over excessive humidity ($\text{RH} > \text{mold\_medium}$). It is an **engineering heuristic**, not a biological measurement.
+- **Missing RH Sensor:** If RH is absent, mold risk defaults to `LOW` on first evaluation (Rule D23), and safety pillars operate without moisture data.
+
+### 3. Air Quality Pillar (CO₂)
+- **Model:** Continuous piece-wise linear curve combined with an Exponential Moving Average ($\tau = 45\text{ min}$).
+- **Score:** Pillar score = $\min(\text{score\_instantaneous}, \text{score\_EMA})$. This ensures high sensitivity to sudden pollution spikes while providing a **slow recovery** after ventilation (score remains penalized until EMA decays).
+
+### 4. Presence Modulation (Rule D12)
+- When `presence` is `True`, the CO₂ threshold for ventilation advice is multiplied by $0.8$ ($1000\text{ ppm} \times 0.8 = 800\text{ ppm}$). Presence does not alter scores, pillars, or alert priorities.
+
+### 5. State Persistence & Reloads (Rule D10)
+- `EngineState` (including mold exposure integral, CO₂ EMA, and smoothed score) **is not persisted** across Home Assistant reloads in v1. Upon reload, state resets (mold exposure restarts from zero).
+
+### 6. Suggested Action (Rule D16)
+- `suggested_action` reflects environmental need and is not suppressed by active HVAC devices.

@@ -134,6 +134,9 @@
           "unknown": "Unknown"
         }
       },
+      "score": {
+        "name": "Comfort Score"
+      },
       "outdoor_temperature": {
         "name": "Outdoor Temperature"
       },

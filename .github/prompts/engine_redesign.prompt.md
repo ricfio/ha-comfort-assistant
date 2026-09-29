@@ -436,7 +436,7 @@ Test deterministici (tempo iniettato, nessun `sleep`, nessun `now()`); ogni fase
 - [x] Fase 7a — `evaluate()` + migrazione coordinator
 - [x] Fase 7b — Test engine `evaluate()` (scenari, determinismo, parità)
 - [x] Fase 7c — Test tick coordinator + chiusura (`make test`/`make lint`)
-- [ ] Fase 8 — Sensore score + traduzioni + docs
+- [x] Fase 8 — Sensore score + traduzioni + docs
 - [ ] Fase 9 — Consolidamento legacy (approvazione esplicita)
 
 **Limitazioni note accettate per la v1** (da riportare nelle docs): stato non persistito ai reload (la memoria muffa riparte da zero); `tr = ta` e aria ferma; score con termico assente calcolato su umidità/aria con confidenza ridotta; recupero lento della CO₂ nello score.
@@ -468,3 +468,11 @@ Registro delle decisioni prese in autonomia dall'agente (protocollo di sessione 
 **Fase 7c — Test tick e chiusura (2026-09-29)**
 - I test del coordinator a tempo controllato erano già presenti (migrati in Fase 7a: `test_coordinator_per_area_override_affects_only_its_area` con `freezer.move_to` + `async_fire_time_changed` da 60 s, listener esplicito `async_add_listener` e `async_shutdown`); la Fase 7c si è risolta in verifica: suite coordinator 15/15 verde, `test_engine_evaluate.py` 9/9, `make test` + `make lint` verdi, spunta sezione 11 aggiornata. Nessuna modifica al codice necessaria.
 - Gli 8 failure di `tests/test_config_flow.py` restano preesistenti a HEAD e fuori scope (fix `fix(config)` separato).
+
+**Fase 8 — Sensore score + traduzioni + diagnostics + docs (2026-09-29)**
+- `ComfortAreaScoreSensor` (`sensor.comfort_<area>_score`): implementato seguendo le convenzioni delle entità area, con stato `0..100` (`MEASUREMENT`), nessun `device_class`, e attributi completi (`level`, `score_raw`, `confidence`, `thermal`, `humidity`, `air_quality`, `safety`, `issues`, `suggested_action`).
+- Sensore advice esistente: aggiunto l'attributo `suggested_action` (D11).
+- Traduzioni (`en` / `it`): aggiunta la chiave `"score"` in sincronia per entrambi i file di localizzazione.
+- Diagnostica: estesa con i dati strutturati di valutazione e punteggio per area.
+- Documentazione: aggiornato `docs/area_sensors.md` con dettagli su scoring, pilastri, formula PMV (assunzioni e limitazioni), euristica muffa, CO₂, divergenze `temperature_status` vs score (D17), persistenza (D10) e presenza (D12).
+- Test e qualità: aggiunti test per il sensore score e diagnostica; test, linter e type checker verdi.
