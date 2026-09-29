@@ -23,11 +23,16 @@ from custom_components.comfort.engine.advice import (
 def test_evaluate_ventilation_advice_pure():
     """Test absolute humidity comparison for ventilation advice."""
     # int absolute humidity higher than ext + tolerance -> ventilate
-    assert evaluate_ventilation_advice(22.0, 70.0, 10.0, 50.0, tolerance=1.5) == "ventilate"
+    assert (
+        evaluate_ventilation_advice(22.0, 70.0, 10.0, 50.0, tolerance=1.5)
+        == "ventilate"
+    )
     # ext higher -> avoid
     assert evaluate_ventilation_advice(20.0, 50.0, 25.0, 80.0, tolerance=1.5) == "avoid"
     # equal -> neutral
-    assert evaluate_ventilation_advice(20.0, 50.0, 20.0, 50.0, tolerance=1.5) == "neutral"
+    assert (
+        evaluate_ventilation_advice(20.0, 50.0, 20.0, 50.0, tolerance=1.5) == "neutral"
+    )
     # missing external data -> unknown
     assert evaluate_ventilation_advice(20.0, 50.0, None, None) == "unknown"
 
@@ -75,9 +80,14 @@ def test_evaluate_advice_and_presence_modulation():
         presence=False,
     )
     safety = SafetyResult(
-        mold_risk=MoldRisk.LOW, mold_exposure=0.0, condensation_margin=5.0, applied_cap=None
+        mold_risk=MoldRisk.LOW,
+        mold_exposure=0.0,
+        condensation_margin=5.0,
+        applied_cap=None,
     )
-    advice_no_p = evaluate_advice(snapshot_no_presence, config, safety.mold_risk, Ventilation.OK)
+    advice_no_p = evaluate_advice(
+        snapshot_no_presence, config, safety.mold_risk, Ventilation.OK
+    )
     assert advice_no_p.ventilation == VentilationAdvice.OK
 
     # With presence=True, threshold becomes 1000 * 0.8 = 800.0. 850 ppm > 800 -> VENTILATE
@@ -88,7 +98,9 @@ def test_evaluate_advice_and_presence_modulation():
         co2_ppm=850.0,
         presence=True,
     )
-    advice_p = evaluate_advice(snapshot_presence, config, safety.mold_risk, Ventilation.OK)
+    advice_p = evaluate_advice(
+        snapshot_presence, config, safety.mold_risk, Ventilation.OK
+    )
     assert advice_p.ventilation == VentilationAdvice.VENTILATE
 
 
@@ -98,34 +110,81 @@ def test_evaluate_suggested_action_hierarchy_and_d16():
 
     # Guard: T and RH both None -> unknown
     snap_none = AreaSnapshot(measured_at=datetime(2026, 9, 28, 12, 0, 0))
-    safety_low = SafetyResult(mold_risk=MoldRisk.LOW, mold_exposure=0.0, condensation_margin=5.0, applied_cap=None)
+    safety_low = SafetyResult(
+        mold_risk=MoldRisk.LOW,
+        mold_exposure=0.0,
+        condensation_margin=5.0,
+        applied_cap=None,
+    )
     advice_dummy = evaluate_advice(snap_none, config, MoldRisk.LOW, Ventilation.OK)
-    assert evaluate_suggested_action(snap_none, config, safety_low, advice_dummy) == "unknown"
+    assert (
+        evaluate_suggested_action(snap_none, config, safety_low, advice_dummy)
+        == "unknown"
+    )
 
     # P1: Mold HIGH -> dehumidify_or_heat
-    safety_high = SafetyResult(mold_risk=MoldRisk.HIGH, mold_exposure=70.0, condensation_margin=0.5, applied_cap=34.0)
-    snap_mold = AreaSnapshot(measured_at=datetime(2026, 9, 28, 12, 0, 0), temperature=22.0, humidity=80.0)
-    assert evaluate_suggested_action(snap_mold, config, safety_high, advice_dummy) == "dehumidify_or_heat"
+    safety_high = SafetyResult(
+        mold_risk=MoldRisk.HIGH,
+        mold_exposure=70.0,
+        condensation_margin=0.5,
+        applied_cap=34.0,
+    )
+    snap_mold = AreaSnapshot(
+        measured_at=datetime(2026, 9, 28, 12, 0, 0), temperature=22.0, humidity=80.0
+    )
+    assert (
+        evaluate_suggested_action(snap_mold, config, safety_high, advice_dummy)
+        == "dehumidify_or_heat"
+    )
 
     # P2: Critical Temp (< 16 -> heating, > 28 -> cooling)
-    snap_cold = AreaSnapshot(measured_at=datetime(2026, 9, 28, 12, 0, 0), temperature=14.0, humidity=50.0)
-    assert evaluate_suggested_action(snap_cold, config, safety_low, advice_dummy) == "heating"
+    snap_cold = AreaSnapshot(
+        measured_at=datetime(2026, 9, 28, 12, 0, 0), temperature=14.0, humidity=50.0
+    )
+    assert (
+        evaluate_suggested_action(snap_cold, config, safety_low, advice_dummy)
+        == "heating"
+    )
 
-    snap_hot = AreaSnapshot(measured_at=datetime(2026, 9, 28, 12, 0, 0), temperature=30.0, humidity=50.0)
-    assert evaluate_suggested_action(snap_hot, config, safety_low, advice_dummy) == "cooling"
+    snap_hot = AreaSnapshot(
+        measured_at=datetime(2026, 9, 28, 12, 0, 0), temperature=30.0, humidity=50.0
+    )
+    assert (
+        evaluate_suggested_action(snap_hot, config, safety_low, advice_dummy)
+        == "cooling"
+    )
 
     # P3: Ventilation advice -> ventilate
-    snap_norm = AreaSnapshot(measured_at=datetime(2026, 9, 28, 12, 0, 0), temperature=22.0, humidity=55.0, co2_ppm=1200.0)
-    advice_vent = evaluate_advice(snap_norm, config, MoldRisk.LOW, Ventilation.RECOMMENDED)
-    assert evaluate_suggested_action(snap_norm, config, safety_low, advice_vent) == "ventilate"
+    snap_norm = AreaSnapshot(
+        measured_at=datetime(2026, 9, 28, 12, 0, 0),
+        temperature=22.0,
+        humidity=55.0,
+        co2_ppm=1200.0,
+    )
+    advice_vent = evaluate_advice(
+        snap_norm, config, MoldRisk.LOW, Ventilation.RECOMMENDED
+    )
+    assert (
+        evaluate_suggested_action(snap_norm, config, safety_low, advice_vent)
+        == "ventilate"
+    )
 
     # P4: Optimal comfort -> none
-    snap_opt = AreaSnapshot(measured_at=datetime(2026, 9, 28, 12, 0, 0), temperature=21.0, humidity=50.0)
-    assert evaluate_suggested_action(snap_opt, config, safety_low, advice_dummy) == "none"
+    snap_opt = AreaSnapshot(
+        measured_at=datetime(2026, 9, 28, 12, 0, 0), temperature=21.0, humidity=50.0
+    )
+    assert (
+        evaluate_suggested_action(snap_opt, config, safety_low, advice_dummy) == "none"
+    )
 
     # P5: Monitor (e.g. slightly dry or transitional) -> monitor
-    snap_mon = AreaSnapshot(measured_at=datetime(2026, 9, 28, 12, 0, 0), temperature=21.0, humidity=30.0)
-    assert evaluate_suggested_action(snap_mon, config, safety_low, advice_dummy) == "monitor"
+    snap_mon = AreaSnapshot(
+        measured_at=datetime(2026, 9, 28, 12, 0, 0), temperature=21.0, humidity=30.0
+    )
+    assert (
+        evaluate_suggested_action(snap_mon, config, safety_low, advice_dummy)
+        == "monitor"
+    )
 
     # D16 check: HVAC being ON does not suppress suggested_action in engine
     snap_hvac_on = AreaSnapshot(
@@ -134,4 +193,7 @@ def test_evaluate_suggested_action_hierarchy_and_d16():
         humidity=50.0,
         heating=HeatingState.ON,
     )
-    assert evaluate_suggested_action(snap_hvac_on, config, safety_low, advice_dummy) == "heating"
+    assert (
+        evaluate_suggested_action(snap_hvac_on, config, safety_low, advice_dummy)
+        == "heating"
+    )

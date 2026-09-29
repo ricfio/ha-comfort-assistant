@@ -35,7 +35,6 @@ from .const import (
     CONF_WINDOW_SENSOR,
     DEFAULT_WEATHER_ENTITY,
     DOMAIN,
-    NAME,
 )
 from .flow_mixin import AreaStepMixin, optional_suggested_field
 from .helpers import async_detect_area_entities, parse_area_config
@@ -251,9 +250,7 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
                 vol.Required(
                     CONF_INTERNAL_AREAS,
                     default=self._selected_areas,
-                ): selector.AreaSelector(
-                    selector.AreaSelectorConfig(multiple=True)
-                ),
+                ): selector.AreaSelector(selector.AreaSelectorConfig(multiple=True)),
             }
         )
 
