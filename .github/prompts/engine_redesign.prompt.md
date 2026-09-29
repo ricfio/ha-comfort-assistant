@@ -434,7 +434,7 @@ Test deterministici (tempo iniettato, nessun `sleep`, nessun `now()`); ogni fase
 - [x] Fase 5 — Aggregazione
 - [x] Fase 6 — Advice + `suggested_action` + docs
 - [x] Fase 7a — `evaluate()` + migrazione coordinator
-- [ ] Fase 7b — Test engine `evaluate()` (scenari, determinismo, parità)
+- [x] Fase 7b — Test engine `evaluate()` (scenari, determinismo, parità)
 - [ ] Fase 7c — Test tick coordinator + chiusura (`make test`/`make lint`)
 - [ ] Fase 8 — Sensore score + traduzioni + docs
 - [ ] Fase 9 — Consolidamento legacy (approvazione esplicita)
