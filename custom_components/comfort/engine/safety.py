@@ -108,3 +108,17 @@ def evaluate_safety(
         condensation_margin=condensation_margin,
         applied_cap=applied_cap,
     )
+
+
+def evaluate_mold_risk(
+    humidity: float,
+    mold_medium: float = 70.0,
+    mold_high: float = 75.0,
+) -> str:
+    """Evaluate mold risk based on relative humidity."""
+    if humidity > mold_high:
+        return "high"
+    elif humidity > mold_medium:
+        return "medium"
+    else:
+        return "low"

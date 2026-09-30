@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-# Re-export legacy API (enums, dataclasses, evaluation functions)
-from .legacy import (
+# Re-export contracts (types)
+from .types import (
     AreaAdvice,
     AreaAlerts,
     CoolingAdvice,
@@ -16,35 +16,35 @@ from .legacy import (
     VentilationAdvice,
     WindowAdvice,
     WindowState,
-    evaluate_area_advice,
-    evaluate_area_alerts,
-    evaluate_co2_status,
-    evaluate_humidity_status,
-    evaluate_mold_risk,
-    evaluate_suggested_action,
-    evaluate_temperature_status,
-    evaluate_ventilation_advice,
-)
-
-# Re-export contracts (types)
-from .types import (
-    AreaEvaluation,
+    ScoreLevel,
+    OutdoorConditions,
     AreaSnapshot,
+    Weights,
+    ExpectedInputs,
     EngineConfig,
     EngineState,
-    ExpectedInputs,
-    OutdoorConditions,
     PillarResult,
     SafetyResult,
-    ScoreLevel,
-    Weights,
+    AreaEvaluation,
+)
+
+# Re-export evaluation functions and helpers
+from .thermal import evaluate_temperature_status
+from .humidity import evaluate_humidity_status
+from .air_quality import evaluate_co2_status
+from .safety import evaluate_mold_risk
+from .advice import (
+    evaluate_ventilation_advice,
+    evaluate_alerts,
+    evaluate_advice,
+    evaluate_suggested_action,
 )
 
 # Re-export evaluation pipeline
 from .evaluate import evaluate
 
 __all__ = [
-    # Legacy enums
+    # Enums
     "Level",
     "MoldRisk",
     "Ventilation",
@@ -57,20 +57,10 @@ __all__ = [
     "CoolingAdvice",
     "DehumidificationAdvice",
     "VentilationAdvice",
-    # Legacy dataclasses
+    "ScoreLevel",
+    # Dataclasses / Contracts
     "AreaAdvice",
     "AreaAlerts",
-    # Legacy evaluation functions
-    "evaluate_temperature_status",
-    "evaluate_humidity_status",
-    "evaluate_mold_risk",
-    "evaluate_ventilation_advice",
-    "evaluate_area_alerts",
-    "evaluate_area_advice",
-    "evaluate_co2_status",
-    "evaluate_suggested_action",
-    # New contracts
-    "ScoreLevel",
     "OutdoorConditions",
     "AreaSnapshot",
     "Weights",
@@ -80,6 +70,14 @@ __all__ = [
     "PillarResult",
     "SafetyResult",
     "AreaEvaluation",
-    # Evaluation pipeline
+    # Evaluation functions & pipeline
+    "evaluate_temperature_status",
+    "evaluate_humidity_status",
+    "evaluate_co2_status",
+    "evaluate_mold_risk",
+    "evaluate_ventilation_advice",
+    "evaluate_alerts",
+    "evaluate_advice",
+    "evaluate_suggested_action",
     "evaluate",
 ]

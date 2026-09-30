@@ -5,18 +5,16 @@ import pytest
 
 from custom_components.comfort.engine import (
     evaluate,
+    evaluate_co2_status,
+    evaluate_humidity_status,
+    evaluate_temperature_status,
+    evaluate_ventilation_advice,
     AreaSnapshot,
     EngineConfig,
     EngineState,
     ScoreLevel,
     MoldRisk,
     OutdoorConditions,
-)
-from custom_components.comfort.engine.legacy import (
-    evaluate_temperature_status,
-    evaluate_humidity_status,
-    evaluate_co2_status,
-    evaluate_ventilation_advice,
 )
 
 

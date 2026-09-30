@@ -3,8 +3,24 @@ from __future__ import annotations
 import math
 from datetime import timedelta
 
-from .legacy import evaluate_co2_status
 from .types import EngineConfig, PillarResult
+
+
+def evaluate_co2_status(
+    co2_ppm: float,
+    optimal_max: float = 800.0,
+    acceptable_max: float = 1000.0,
+    high_max: float = 1500.0,
+) -> str:
+    """Evaluate CO2 air quality status."""
+    if co2_ppm < optimal_max:
+        return "optimal"
+    elif co2_ppm <= acceptable_max:
+        return "acceptable"
+    elif co2_ppm <= high_max:
+        return "high"
+    else:
+        return "critical"
 
 
 def evaluate_co2_curve(ppm: float, config: EngineConfig) -> float:

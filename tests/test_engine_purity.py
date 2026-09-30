@@ -75,7 +75,6 @@ def test_engine_modules_importable():
     # but we verify the modules don't *require* HA at import time
     # by checking they don't raise ImportError for missing HA.
     engine_modules = [
-        "custom_components.comfort.engine.legacy",
         "custom_components.comfort.engine.types",
         "custom_components.comfort.engine.adapter",
         "custom_components.comfort.engine.thermal",

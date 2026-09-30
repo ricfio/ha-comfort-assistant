@@ -12,7 +12,6 @@ Home Assistant Custom Integration:
 
 - `coordinator.py`: state listeners and orchestration.
 - `engine/`: pure comfort evaluation engine (HA-agnostic).
-  - `legacy.py`: legacy evaluation functions (preserved for compatibility).
   - `types.py`: data contracts (enums, dataclasses) for the new engine.
   - `adapter.py`: pure parsing and snapshot/config building from HA states.
   - `psychrometrics.py`: pure psychrometric calculations (moved to parent).
@@ -23,7 +22,7 @@ Home Assistant Custom Integration:
   - `aggregation.py`: score aggregation, cap, smoothing, levels.
   - `advice.py`: unified advice, alerts, suggested_action.
   - `evaluate.py`: pipeline composition.
-  - `__init__.py`: public API re-export (legacy + new contracts).
+  - `__init__.py`: public API re-export (contracts + evaluation functions).
 - `psychrometrics.py`: pure psychrometric calculations.
 - `helpers.py`: setup, validation, formatting, Area Registry utilities.
 - `entities/`: sensor entity implementations, grouped by area/group/outdoor.

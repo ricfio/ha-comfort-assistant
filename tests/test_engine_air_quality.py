@@ -7,9 +7,9 @@ import pytest
 from custom_components.comfort.engine.air_quality import (
     evaluate_air_quality,
     evaluate_co2_curve,
+    evaluate_co2_status,
     update_co2_ema,
 )
-from custom_components.comfort.engine.legacy import evaluate_co2_status
 from custom_components.comfort.engine.types import EngineConfig
 
 CONFIG = EngineConfig()

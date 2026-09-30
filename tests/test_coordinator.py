@@ -638,4 +638,3 @@ async def test_area_score_sensor_entity(
     coordinator.data = None
     assert sensor.native_value is None
     assert sensor.extra_state_attributes == {}
-

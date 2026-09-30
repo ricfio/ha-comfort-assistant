@@ -437,7 +437,7 @@ Test deterministici (tempo iniettato, nessun `sleep`, nessun `now()`); ogni fase
 - [x] Fase 7b — Test engine `evaluate()` (scenari, determinismo, parità)
 - [x] Fase 7c — Test tick coordinator + chiusura (`make test`/`make lint`)
 - [x] Fase 8 — Sensore score + traduzioni + docs
-- [ ] Fase 9 — Consolidamento legacy (approvazione esplicita)
+- [x] Fase 9 — Consolidamento legacy (approvazione esplicita)
 
 **Limitazioni note accettate per la v1** (da riportare nelle docs): stato non persistito ai reload (la memoria muffa riparte da zero); `tr = ta` e aria ferma; score con termico assente calcolato su umidità/aria con confidenza ridotta; recupero lento della CO₂ nello score.
 
@@ -476,3 +476,11 @@ Registro delle decisioni prese in autonomia dall'agente (protocollo di sessione 
 - Diagnostica: estesa con i dati strutturati di valutazione e punteggio per area.
 - Documentazione: aggiornato `docs/area_sensors.md` con dettagli su scoring, pilastri, formula PMV (assunzioni e limitazioni), euristica muffa, CO₂, divergenze `temperature_status` vs score (D17), persistenza (D10) e presenza (D12).
 - Test e qualità: aggiunti test per il sensore score e diagnostica; test, linter e type checker verdi.
+
+**Fase 9 — Consolidamento legacy (2026-09-30)**
+- `legacy.py` rimosso. Le funzioni legacy **ancora usate a runtime** non sono state eliminate ma spostate nei moduli tematici (gli import esterni continuano a funzionare senza modifiche): `evaluate_temperature_status`/`evaluate_humidity_status` → `thermal.py`/`humidity.py` (usate dai sensori group per gli attributi status), `evaluate_co2_status` → `air_quality.py` (usata dal pilastro aria).
+- `evaluate_mold_risk` (basata su soglie RH) mantenuta in `safety.py` come helper pubblico: parte della superficie re-exportata, testata, nessun uso runtime.
+- `evaluate_ventilation_advice` in `advice.py` era già il port fedele (stessa firma/semantica): il duplicato legacy è stato eliminato senza wrapper.
+- Test `tests/test_engine.py` portati all'API nuova **mantenendo tutti i casi** (fase 9: "non riducendoli"): i test 1-4 (status/mold/ventilation) restano invariati (stessa firma); `test_evaluate_suggested_action_hierarchy` portato alla catena `evaluate_alerts` → `evaluate_advice` → `evaluate_suggested_action` (muffa da `SafetyResult`, non da soglia RH — D4); `test_evaluate_area_alerts` portato a `evaluate_alerts(snapshot, config, safety)` con i casi di isteresi mappati sul mold_risk passato dall'integrale (l'isteresi RH-based legacy è sostituita dall'integrale, testata in `test_engine_safety.py`); `test_evaluate_area_advice` portato a `evaluate_advice(snapshot, config, mold_risk, ventilation_alert)` mantenendo tutti i 16 casi + immutabilità. Nei casi "area pulita" l'assert su mold passa da `OK` a `LOW` (membro prodotto dal nuovo safety — D23/D4).
+- `evaluate_area_alerts`/`evaluate_area_advice` con firma legacy: **rimosse** dopo il port (nessun import esterno: verificato con grep su `custom_components/` e `tests/`); il re-export in `__init__.py` espone `evaluate_alerts`/`evaluate_advice` al loro posto.
+- Gli 8 failure di `tests/test_config_flow.py` restano preesistenti a HEAD e fuori scope (fix `fix(config)` separato).

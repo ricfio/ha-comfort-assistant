@@ -120,3 +120,12 @@ def evaluate_thermal(
         status=status,
         details={"pmv": pmv, "ppd": ppd, "model": "pmv"},
     )
+
+
+def evaluate_temperature_status(
+    temp: float,
+    min_comfortable: float = 18.0,
+    max_comfortable: float = 26.0,
+) -> str:
+    """Evaluate temperature comfort status."""
+    return _temperature_status(temp, min_comfortable, max_comfortable)
