@@ -43,20 +43,6 @@ AREA_SENSOR_KEYS = (
     CONF_DEHUMIDIFICATION_SENSOR,
 )
 
-# Legacy aliases used by old YAML / config entry area configurations.
-AREA_SENSOR_LEGACY_ALIASES = {
-    CONF_OUTDOOR_TEMPERATURE_SENSOR: "outdoor_temperature",
-    CONF_OUTDOOR_HUMIDITY_SENSOR: "outdoor_humidity",
-    CONF_TEMPERATURE_SENSOR: "temperature",
-    CONF_HUMIDITY_SENSOR: "humidity",
-    CONF_CO2_SENSOR: "co2",
-    CONF_PRESENCE_SENSOR: "presence",
-    CONF_WINDOW_SENSOR: "window",
-    CONF_HEATING_SENSOR: "heating",
-    CONF_COOLING_SENSOR: "cooling",
-    CONF_DEHUMIDIFICATION_SENSOR: "dehumidification",
-}
-
 # Editable settings (stored in config entry options).
 CONF_THRESHOLDS = "thresholds"
 CONF_TEMP = "temperature"

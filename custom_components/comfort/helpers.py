@@ -12,7 +12,6 @@ from homeassistant.helpers import (
 
 from .const import (
     AREA_SENSOR_KEYS,
-    AREA_SENSOR_LEGACY_ALIASES,
     CONF_AREA_ID,
     CONF_AREA_NAME,
     CONF_OUTDOOR_HUMIDITY_SENSOR,
@@ -105,9 +104,7 @@ def parse_area_config(area_item: str | dict) -> tuple[str | None, dict[str, str]
     area_id = area_item.get(CONF_AREA_ID) or area_item.get("area")
     sensors: dict[str, str] = {}
     for key in AREA_SENSOR_KEYS:
-        value = area_item.get(key) or area_item.get(
-            AREA_SENSOR_LEGACY_ALIASES.get(key, "")
-        )
+        value = area_item.get(key)
         if value:
             sensors[key] = value
     return area_id, sensors
