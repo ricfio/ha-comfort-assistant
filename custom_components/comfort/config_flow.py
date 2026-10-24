@@ -14,6 +14,7 @@ import voluptuous as vol
 
 from homeassistant import config_entries
 from homeassistant.config_entries import SOURCE_RECONFIGURE
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar, selector
 
 from .const import (
@@ -39,63 +40,115 @@ from .const import (
     DOMAIN,
 )
 from .flow_mixin import AreaStepMixin, optional_suggested_field
-from .helpers import async_detect_area_entities, parse_area_config
+from .helpers import (
+    async_detect_area_entities,
+    async_get_comfort_entity_ids,
+    parse_area_config,
+)
 from .options_flow import ComfortOptionsFlow
 
-_AREA_SENSOR_SELECTORS: tuple[tuple[str, selector.EntitySelector], ...] = (
-    (
-        CONF_OUTDOOR_TEMPERATURE_SENSOR,
-        selector.EntitySelector(
-            selector.EntitySelectorConfig(domain="sensor", device_class="temperature")
+
+def _get_area_sensor_selectors(
+    hass: HomeAssistant,
+) -> tuple[tuple[str, selector.EntitySelector], ...]:
+    excluded = async_get_comfort_entity_ids(hass)
+    return (
+        (
+            CONF_OUTDOOR_TEMPERATURE_SENSOR,
+            selector.EntitySelector(
+                selector.EntitySelectorConfig(
+                    domain="sensor",
+                    device_class="temperature",
+                    exclude_entities=excluded,
+                )
+            ),
         ),
-    ),
-    (
-        CONF_OUTDOOR_HUMIDITY_SENSOR,
-        selector.EntitySelector(
-            selector.EntitySelectorConfig(domain="sensor", device_class="humidity")
+        (
+            CONF_OUTDOOR_HUMIDITY_SENSOR,
+            selector.EntitySelector(
+                selector.EntitySelectorConfig(
+                    domain="sensor",
+                    device_class="humidity",
+                    exclude_entities=excluded,
+                )
+            ),
         ),
-    ),
-    (
-        CONF_TEMPERATURE_SENSOR,
-        selector.EntitySelector(
-            selector.EntitySelectorConfig(domain="sensor", device_class="temperature")
+        (
+            CONF_TEMPERATURE_SENSOR,
+            selector.EntitySelector(
+                selector.EntitySelectorConfig(
+                    domain="sensor",
+                    device_class="temperature",
+                    exclude_entities=excluded,
+                )
+            ),
         ),
-    ),
-    (
-        CONF_HUMIDITY_SENSOR,
-        selector.EntitySelector(
-            selector.EntitySelectorConfig(domain="sensor", device_class="humidity")
+        (
+            CONF_HUMIDITY_SENSOR,
+            selector.EntitySelector(
+                selector.EntitySelectorConfig(
+                    domain="sensor",
+                    device_class="humidity",
+                    exclude_entities=excluded,
+                )
+            ),
         ),
-    ),
-    (
-        CONF_CO2_SENSOR,
-        selector.EntitySelector(
-            selector.EntitySelectorConfig(
-                domain="sensor", device_class="carbon_dioxide"
-            )
+        (
+            CONF_CO2_SENSOR,
+            selector.EntitySelector(
+                selector.EntitySelectorConfig(
+                    domain="sensor",
+                    device_class="carbon_dioxide",
+                    exclude_entities=excluded,
+                )
+            ),
         ),
-    ),
-    (
-        CONF_PRESENCE_SENSOR,
-        selector.EntitySelector(selector.EntitySelectorConfig(domain="binary_sensor")),
-    ),
-    (
-        CONF_WINDOW_SENSOR,
-        selector.EntitySelector(selector.EntitySelectorConfig(domain="binary_sensor")),
-    ),
-    (
-        CONF_HEATING_SENSOR,
-        selector.EntitySelector(selector.EntitySelectorConfig(domain="binary_sensor")),
-    ),
-    (
-        CONF_COOLING_SENSOR,
-        selector.EntitySelector(selector.EntitySelectorConfig(domain="binary_sensor")),
-    ),
-    (
-        CONF_DEHUMIDIFICATION_SENSOR,
-        selector.EntitySelector(selector.EntitySelectorConfig(domain="binary_sensor")),
-    ),
-)
+        (
+            CONF_PRESENCE_SENSOR,
+            selector.EntitySelector(
+                selector.EntitySelectorConfig(
+                    domain="binary_sensor",
+                    exclude_entities=excluded,
+                )
+            ),
+        ),
+        (
+            CONF_WINDOW_SENSOR,
+            selector.EntitySelector(
+                selector.EntitySelectorConfig(
+                    domain="binary_sensor",
+                    exclude_entities=excluded,
+                )
+            ),
+        ),
+        (
+            CONF_HEATING_SENSOR,
+            selector.EntitySelector(
+                selector.EntitySelectorConfig(
+                    domain="binary_sensor",
+                    exclude_entities=excluded,
+                )
+            ),
+        ),
+        (
+            CONF_COOLING_SENSOR,
+            selector.EntitySelector(
+                selector.EntitySelectorConfig(
+                    domain="binary_sensor",
+                    exclude_entities=excluded,
+                )
+            ),
+        ),
+        (
+            CONF_DEHUMIDIFICATION_SENSOR,
+            selector.EntitySelector(
+                selector.EntitySelectorConfig(
+                    domain="binary_sensor",
+                    exclude_entities=excluded,
+                )
+            ),
+        ),
+    )
 
 
 # Area fields auto-detected from the area, with the detection result key.
@@ -143,7 +196,7 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
 
     @property
     def _area_fields(self) -> tuple[tuple[str, selector.Selector], ...]:
-        return _AREA_SENSOR_SELECTORS
+        return _get_area_sensor_selectors(self.hass)
 
     def _set_area_data(self, area_id: str, data: dict[str, Any]) -> None:
         self._area_sensors[area_id] = data
@@ -156,7 +209,7 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
         detected = await async_detect_area_entities(self.hass, area_id)
         return {
             key: _area_field_default(key, current, detected)
-            for key, _ in _AREA_SENSOR_SELECTORS
+            for key, _ in _get_area_sensor_selectors(self.hass)
         }
 
     def _get_area_name(self, area_id: str) -> str:
@@ -210,6 +263,7 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
                     return self._async_finish()
                 return await self.async_step_areas()
 
+        excluded = async_get_comfort_entity_ids(self.hass)
         outdoor = self._structural.get(CONF_OUTDOOR, {})
         schema = vol.Schema(
             {
@@ -229,7 +283,9 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
                     outdoor.get(CONF_OUTDOOR_TEMPERATURE_SENSOR) or vol.UNDEFINED,
                 ): selector.EntitySelector(
                     selector.EntitySelectorConfig(
-                        domain="sensor", device_class="temperature"
+                        domain="sensor",
+                        device_class="temperature",
+                        exclude_entities=excluded,
                     )
                 ),
                 optional_suggested_field(
@@ -237,7 +293,9 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
                     outdoor.get(CONF_OUTDOOR_HUMIDITY_SENSOR) or vol.UNDEFINED,
                 ): selector.EntitySelector(
                     selector.EntitySelectorConfig(
-                        domain="sensor", device_class="humidity"
+                        domain="sensor",
+                        device_class="humidity",
+                        exclude_entities=excluded,
                     )
                 ),
                 vol.Optional(

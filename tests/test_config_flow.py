@@ -314,6 +314,49 @@ async def test_config_flow_single_instance_allowed(
     assert result["reason"] == "single_instance_allowed"
 
 
+async def test_area_selectors_exclude_comfort_entities(
+    hass: HomeAssistant, enable_custom_integrations, mock_area_registry
+):
+    """The entity selectors exclude the sensors of this integration."""
+    entity_reg = er.async_get(hass)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Home",
+        data={
+            CONF_OUTDOOR: {CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
+            CONF_INTERNAL: {CONF_INTERNAL_AREAS: []},
+        },
+        unique_id="comfort_exclude_test",
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    comfort_sensor = entity_reg.async_get("sensor.comfort_living_room_relative_humidity")
+    assert comfort_sensor is not None
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={
+            "source": config_entries.SOURCE_RECONFIGURE,
+            "entry_id": entry.entry_id,
+        },
+    )
+    schema = result["data_schema"].schema
+    for marker in schema:
+        if marker.schema == CONF_OUTDOOR_TEMPERATURE_SENSOR:
+            excluded = marker.description and None
+    # The outdoor temperature selector must not propose the comfort sensors.
+    temp_selector = None
+    for marker in schema:
+        if marker.schema == CONF_OUTDOOR_TEMPERATURE_SENSOR:
+            temp_selector = schema[marker]
+    assert temp_selector is not None
+    assert "sensor.comfort_living_room_relative_humidity" in (
+        temp_selector.config["exclude_entities"]
+    )
+
+
 async def test_reconfigure_flow(
     hass: HomeAssistant, enable_custom_integrations, mock_area_registry
 ):

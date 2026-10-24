@@ -16,6 +16,7 @@ from .const import (
     CONF_AREA_NAME,
     CONF_OUTDOOR_HUMIDITY_SENSOR,
     CONF_OUTDOOR_TEMPERATURE_SENSOR,
+    DOMAIN,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -200,3 +201,18 @@ def validate_outdoor_sensors(outdoor_conf: dict) -> tuple[str | None, str | None
         temperature if temperature else None,
         humidity if humidity else None,
     )
+
+
+def async_get_comfort_entity_ids(hass: HomeAssistant) -> list[str]:
+    """Return the entity ids of the sensors of this integration.
+
+    These are excluded from the entity selectors of the area step: a
+    sensor produced by Comfort Assistant can never be a source of data
+    for the integration itself.
+    """
+    entity_reg = er.async_get(hass)
+    return [
+        entry.entity_id
+        for entry in entity_reg.entities.values()
+        if entry.platform == DOMAIN
+    ]
