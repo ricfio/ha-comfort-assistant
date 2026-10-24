@@ -13,59 +13,43 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import (
     CONF_AREA_ID,
+    CONF_OUTDOOR_HUMIDITY_SENSOR,
+    CONF_OUTDOOR_TEMPERATURE_SENSOR,
     CONF_CO2_SENSOR,
     CONF_COOLING_SENSOR,
     CONF_DEHUMIDIFICATION_SENSOR,
     CONF_HEATING_SENSOR,
-    CONF_HUMIDITY,
     CONF_HUMIDITY_SENSOR,
     CONF_INTERNAL,
     CONF_INTERNAL_AREAS,
-    CONF_MAX_COMFORTABLE,
-    CONF_MAX_OPEN_DURATION,
-    CONF_MIN_COMFORTABLE,
-    CONF_MIN_HUMIDITY,
-    CONF_MOLD_HIGH,
-    CONF_MOLD_MEDIUM,
     CONF_OVERRIDES,
     CONF_OUTDOOR,
     CONF_OUTDOOR_WEATHER_ENTITY,
     CONF_PRESENCE_SENSOR,
-    CONF_TEMP,
     CONF_TEMPERATURE_SENSOR,
     CONF_THRESHOLDS,
-    CONF_TOLERANCE,
-    CONF_VENTILATION,
-    CONF_WINDOW,
     CONF_WINDOW_SENSOR,
     DEFAULT_THRESHOLDS,
     DEFAULT_WEATHER_ENTITY,
     DOMAIN,
 )
 from .helpers import async_get_target_areas, validate_outdoor_sensors
-from .psychrometrics import (
-    calculate_absolute_humidity,
-    calculate_dew_point,
-)
 from .engine import (
-    evaluate_temperature_status,
-    evaluate_humidity_status,
-    evaluate_mold_risk,
-    evaluate_ventilation_advice,
-    evaluate_area_alerts,
-    evaluate_area_advice,
-    evaluate_co2_status,
     AreaAlerts,
     AreaAdvice,
     Level,
     MoldRisk,
     Ventilation,
-    WindowState,
     WindowAdvice,
-    HeatingState,
-    CoolingState,
-    DehumidificationState,
+    evaluate,
+    EngineState,
+    ExpectedInputs,
+    OutdoorConditions,
+    AreaEvaluation,
+    PillarResult,
+    SafetyResult,
 )
+from .engine.adapter import build_snapshot, build_config, parse_float
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -75,29 +59,31 @@ class AreaComfortData:
     area_id: str
     area_name: str
     area_slug: str
+    outdoor_temperature_entity_id: str | None = None
+    outdoor_humidity_entity_id: str | None = None
     temperature_entity_id: str | None = None
     humidity_entity_id: str | None = None
+    co2_sensor_entity_id: str | None = None
+    presence_sensor_entity_id: str | None = None
     window_sensor_entity_id: str | None = None
     heating_sensor_entity_id: str | None = None
     cooling_sensor_entity_id: str | None = None
     dehumidification_sensor_entity_id: str | None = None
-    co2_sensor_entity_id: str | None = None
-    presence_sensor_entity_id: str | None = None
     temperature: float | None = None
-    humidity: float | None = None
     temperature_delta: float | None = None
     temperature_status: str = "unknown"
-    humidity_status: str = "unknown"
+    humidity: float | None = None
     humidity_absolute: float | None = None
     humidity_absolute_delta: float | None = None
+    humidity_status: str = "unknown"
     dew_point: float | None = None
+    co2_ppm: float | None = None
+    co2_status: str = "unknown"
+    presence_detected: bool | None = None
     window_open: bool | None = None
     heating_on: bool | None = None
     cooling_on: bool | None = None
     dehumidification_on: bool | None = None
-    co2_ppm: float | None = None
-    co2_status: str = "unknown"
-    presence_detected: bool | None = None
     ventilation_advice: str = "unknown"
     mold_risk: str = "low"
     alerts: AreaAlerts = field(
@@ -111,6 +97,16 @@ class AreaComfortData:
     advice: AreaAdvice = field(
         default_factory=lambda: AreaAdvice(window_advice=WindowAdvice.OK)
     )
+    evaluation: AreaEvaluation | None = None
+    score: int | None = None
+    level: str | None = None
+    confidence: float | None = None
+    suggested_action: str | None = None
+    issues: list[str] = field(default_factory=list)
+    thermal: PillarResult | None = None
+    humidity_pillar: PillarResult | None = None
+    air_quality: PillarResult | None = None
+    safety: SafetyResult | None = None
 
 
 class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortData]]):
@@ -125,7 +121,7 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
             hass,
             _LOGGER,
             name=DOMAIN,
-            update_interval=None,
+            update_interval=timedelta(seconds=60),
         )
         self.config = dict(config)
         outdoor_conf = self.config.get(CONF_OUTDOOR, {})
@@ -137,6 +133,7 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
         )
         self._unsub_trackers: list = []
         self._areas_data: dict[str, AreaComfortData] = {}
+        self._engine_states: dict[str, EngineState] = {}
 
     async def async_setup(self) -> None:
         """Initialize areas and set up state change listeners."""
@@ -176,6 +173,12 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                     area_slug=area_slug,
                     # Configured sensor, else the sensor assigned to the
                     # area in the area registry; no implicit fallback.
+                    outdoor_temperature_entity_id=sensors.get(
+                        CONF_OUTDOOR_TEMPERATURE_SENSOR
+                    ),
+                    outdoor_humidity_entity_id=sensors.get(
+                        CONF_OUTDOOR_HUMIDITY_SENSOR
+                    ),
                     temperature_entity_id=sensors.get(CONF_TEMPERATURE_SENSOR)
                     or getattr(area, "temperature_entity_id", None),
                     humidity_entity_id=sensors.get(CONF_HUMIDITY_SENSOR)
@@ -206,10 +209,18 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
             entities_to_track.append(self._weather_entity)
 
         for area_data in self._areas_data.values():
+            if area_data.outdoor_temperature_entity_id:
+                entities_to_track.append(area_data.outdoor_temperature_entity_id)
+            if area_data.outdoor_humidity_entity_id:
+                entities_to_track.append(area_data.outdoor_humidity_entity_id)
             if area_data.temperature_entity_id:
                 entities_to_track.append(area_data.temperature_entity_id)
             if area_data.humidity_entity_id:
                 entities_to_track.append(area_data.humidity_entity_id)
+            if area_data.co2_sensor_entity_id:
+                entities_to_track.append(area_data.co2_sensor_entity_id)
+            if area_data.presence_sensor_entity_id:
+                entities_to_track.append(area_data.presence_sensor_entity_id)
             if area_data.window_sensor_entity_id:
                 entities_to_track.append(area_data.window_sensor_entity_id)
             if area_data.heating_sensor_entity_id:
@@ -218,10 +229,6 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                 entities_to_track.append(area_data.cooling_sensor_entity_id)
             if area_data.dehumidification_sensor_entity_id:
                 entities_to_track.append(area_data.dehumidification_sensor_entity_id)
-            if area_data.co2_sensor_entity_id:
-                entities_to_track.append(area_data.co2_sensor_entity_id)
-            if area_data.presence_sensor_entity_id:
-                entities_to_track.append(area_data.presence_sensor_entity_id)
 
         if entities_to_track:
             self._unsub_trackers.append(
@@ -295,6 +302,31 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
 
         return outdoor_temperature, outdoor_humidity
 
+    def _read_area_outdoor_values(
+        self, area_data: AreaComfortData
+    ) -> tuple[float | None, float | None]:
+        """Read specific outdoor temperature and humidity sensors for an area."""
+        outdoor_temperature = None
+        outdoor_humidity = None
+
+        if area_data.outdoor_temperature_entity_id:
+            state = self.hass.states.get(area_data.outdoor_temperature_entity_id)
+            if state and state.state not in ("unknown", "unavailable"):
+                try:
+                    outdoor_temperature = float(state.state)
+                except (ValueError, TypeError):
+                    pass
+
+        if area_data.outdoor_humidity_entity_id:
+            state = self.hass.states.get(area_data.outdoor_humidity_entity_id)
+            if state and state.state not in ("unknown", "unavailable"):
+                try:
+                    outdoor_humidity = float(state.state)
+                except (ValueError, TypeError):
+                    pass
+
+        return outdoor_temperature, outdoor_humidity
+
     def get_effective_threshold(self, area_id: str, category: str, key: str) -> float:
         """Return the effective threshold for an area.
 
@@ -315,51 +347,37 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
         return float(thresholds.get(category, {}).get(key, default))
 
     async def _async_update_data(self) -> dict[str, AreaComfortData]:
-        """Calculate comfort data for all areas."""
+        """Calculate comfort data for all areas using the deterministic engine evaluation pipeline."""
         outdoor_temperature, outdoor_humidity = self.get_outdoor_values()
-        outdoor_absolute_humidity = (
-            calculate_absolute_humidity(outdoor_temperature, outdoor_humidity)
-            if (outdoor_temperature is not None and outdoor_humidity is not None)
-            else None
+        outdoor = OutdoorConditions(
+            temperature=outdoor_temperature, humidity=outdoor_humidity
         )
 
-        # Global thresholds (config entry options) with built-in defaults.
         thresholds = self.config.get(CONF_THRESHOLDS, {})
-        vent_conf = {
-            **DEFAULT_THRESHOLDS[CONF_VENTILATION],
-            **thresholds.get(CONF_VENTILATION, {}),
-        }
-        window_conf = {
-            **DEFAULT_THRESHOLDS[CONF_WINDOW],
-            **thresholds.get(CONF_WINDOW, {}),
-        }
-        max_open_duration = timedelta(seconds=window_conf[CONF_MAX_OPEN_DURATION])
-        vent_tol = vent_conf[CONF_TOLERANCE]
-        vent_min_hum = vent_conf[CONF_MIN_HUMIDITY]
+        measured_at = dt_util.utcnow()
 
         for area_data in self._areas_data.values():
             area_id = area_data.area_id
-            # Per-area overrides take precedence over the global
-            # thresholds, which fall back to the defaults: one
-            # resolution, shared with the per-area number entities.
-            min_comp_temp = self.get_effective_threshold(
-                area_id, CONF_TEMP, CONF_MIN_COMFORTABLE
-            )
-            max_comp_temp = self.get_effective_threshold(
-                area_id, CONF_TEMP, CONF_MAX_COMFORTABLE
-            )
-            min_comp_hum = self.get_effective_threshold(
-                area_id, CONF_HUMIDITY, CONF_MIN_COMFORTABLE
-            )
-            max_comp_hum = self.get_effective_threshold(
-                area_id, CONF_HUMIDITY, CONF_MAX_COMFORTABLE
-            )
-            mold_med = self.get_effective_threshold(
-                area_id, CONF_HUMIDITY, CONF_MOLD_MEDIUM
-            )
-            mold_hi = self.get_effective_threshold(
-                area_id, CONF_HUMIDITY, CONF_MOLD_HIGH
-            )
+
+            # Per-area outdoor override: configured sensors take precedence
+            # over the global outdoor values (a sensor physically closer to
+            # the area instead of a distant or averaged reference).
+            area_outdoor = outdoor
+            if (
+                area_data.outdoor_temperature_entity_id
+                or area_data.outdoor_humidity_entity_id
+            ):
+                area_outdoor_temperature, area_outdoor_humidity = (
+                    self._read_area_outdoor_values(area_data)
+                )
+                area_outdoor = OutdoorConditions(
+                    temperature=area_outdoor_temperature
+                    if area_data.outdoor_temperature_entity_id
+                    else outdoor.temperature,
+                    humidity=area_outdoor_humidity
+                    if area_data.outdoor_humidity_entity_id
+                    else outdoor.humidity,
+                )
 
             temp = None
             if area_data.temperature_entity_id:
@@ -379,185 +397,135 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                     except (ValueError, TypeError):
                         pass
 
+            window_raw = None
+            window_last_changed = None
             window_open = None
-            window_state = WindowState.UNKNOWN
-            window_open_duration = None
             if area_data.window_sensor_entity_id:
                 state = self.hass.states.get(area_data.window_sensor_entity_id)
                 if state and state.state not in ("unknown", "unavailable"):
-                    is_open = state.state in ("on", "open", "true", "1")
-                    window_open = is_open
-                    window_state = WindowState.OPEN if is_open else WindowState.CLOSED
-                    if is_open and state.last_changed:
-                        window_open_duration = dt_util.utcnow() - state.last_changed
+                    window_raw = state.state
+                    window_open = state.state in ("on", "open", "true", "1")
+                    if window_open and state.last_changed:
+                        window_last_changed = state.last_changed
             area_data.window_open = window_open
 
-            heating_state = HeatingState.UNKNOWN
+            heating_raw = None
             heating_on = None
             if area_data.heating_sensor_entity_id:
                 state = self.hass.states.get(area_data.heating_sensor_entity_id)
                 if state and state.state not in ("unknown", "unavailable"):
-                    is_on = state.state in ("on", "true", "1")
-                    heating_on = is_on
-                    heating_state = HeatingState.ON if is_on else HeatingState.OFF
+                    heating_raw = state.state
+                    heating_on = state.state in ("on", "true", "1")
             area_data.heating_on = heating_on
 
-            cooling_state = CoolingState.UNKNOWN
+            cooling_raw = None
             cooling_on = None
             if area_data.cooling_sensor_entity_id:
                 state = self.hass.states.get(area_data.cooling_sensor_entity_id)
                 if state and state.state not in ("unknown", "unavailable"):
-                    is_on = state.state in ("on", "true", "1")
-                    cooling_on = is_on
-                    cooling_state = CoolingState.ON if is_on else CoolingState.OFF
+                    cooling_raw = state.state
+                    cooling_on = state.state in ("on", "true", "1")
             area_data.cooling_on = cooling_on
 
-            dehumidification_state = DehumidificationState.UNKNOWN
+            dehumidification_raw = None
             dehumidification_on = None
             if area_data.dehumidification_sensor_entity_id:
                 state = self.hass.states.get(
                     area_data.dehumidification_sensor_entity_id
                 )
                 if state and state.state not in ("unknown", "unavailable"):
-                    is_on = state.state in ("on", "true", "1")
-                    dehumidification_on = is_on
-                    dehumidification_state = (
-                        DehumidificationState.ON if is_on else DehumidificationState.OFF
-                    )
+                    dehumidification_raw = state.state
+                    dehumidification_on = state.state in ("on", "true", "1")
             area_data.dehumidification_on = dehumidification_on
 
-            co2_ppm = None
-            co2_status = "not_configured"
+            co2_raw = None
             if area_data.co2_sensor_entity_id:
                 state = self.hass.states.get(area_data.co2_sensor_entity_id)
                 if state and state.state not in ("unknown", "unavailable"):
-                    try:
-                        co2_ppm = float(state.state)
-                        co2_status = evaluate_co2_status(co2_ppm)
-                    except (ValueError, TypeError):
-                        co2_status = "unknown"
-                else:
-                    co2_status = "unknown"
-            area_data.co2_ppm = co2_ppm
-            area_data.co2_status = co2_status
+                    co2_raw = state.state
+            area_data.co2_ppm = parse_float(co2_raw)
 
-            presence_detected = None
+            presence_raw = None
             if area_data.presence_sensor_entity_id:
                 state = self.hass.states.get(area_data.presence_sensor_entity_id)
                 if state and state.state not in ("unknown", "unavailable"):
-                    presence_detected = state.state in ("on", "true", "1")
-            area_data.presence_detected = presence_detected
-
-            area_data.temperature = temp
-            area_data.humidity = humidity
-
-            # Temperature delta vs outdoor
-            if temp is not None and outdoor_temperature is not None:
-                area_data.temperature_delta = round(temp - outdoor_temperature, 2)
-            else:
-                area_data.temperature_delta = None
-
-            # Temperature status
-            if temp is not None:
-                area_data.temperature_status = evaluate_temperature_status(
-                    temp, min_comp_temp, max_comp_temp
-                )
-            else:
-                area_data.temperature_status = "unknown"
-
-            # Humidity status
-            if humidity is not None:
-                area_data.humidity_status = evaluate_humidity_status(
-                    humidity, min_comp_hum, max_comp_hum
-                )
-            else:
-                area_data.humidity_status = "unknown"
-
-            # Absolute humidity & dew point
-            abs_hum = None
-            if temp is not None and humidity is not None:
-                abs_hum = calculate_absolute_humidity(temp, humidity)
-                area_data.humidity_absolute = abs_hum
-                area_data.dew_point = calculate_dew_point(temp, humidity)
-            else:
-                area_data.humidity_absolute = None
-                area_data.dew_point = None
-
-            # Absolute humidity delta vs outdoor
-            if abs_hum is not None and outdoor_absolute_humidity is not None:
-                area_data.humidity_absolute_delta = round(
-                    abs_hum - outdoor_absolute_humidity, 2
-                )
-            else:
-                area_data.humidity_absolute_delta = None
-
-            # Ventilation advice evaluation
-            vent_advice = (
-                evaluate_ventilation_advice(
-                    temp, humidity, outdoor_temperature, outdoor_humidity, vent_tol
-                )
-                if (temp is not None and humidity is not None)
-                else "unknown"
-            )
-            area_data.ventilation_advice = vent_advice
-
-            # Risk & threshold evaluations
-            mold_risk_val = (
-                evaluate_mold_risk(humidity, mold_med, mold_hi)
-                if humidity is not None
-                else "low"
-            )
-            area_data.mold_risk = mold_risk_val
-
-            # Alerts evaluation
-            prev_mold = (
-                area_data.alerts.mold_risk
-                if isinstance(area_data.alerts, AreaAlerts)
+                    presence_raw = state.state
+            # Legacy semantics for the exposed flag: any readable state that
+            # is not an "on" token counts as not detected (never None), while
+            # an unread sensor stays None. The engine snapshot still parses
+            # via parse_bool (unknown for "home"), which is equivalent for
+            # its only presence use (D12: presence is True or not).
+            area_data.presence_detected = (
+                presence_raw in ("on", "true", "1")
+                if presence_raw is not None
                 else None
             )
-            area_data.alerts = evaluate_area_alerts(
-                temp=temp,
-                humidity=humidity,
-                ext_temp=outdoor_temperature,
-                ext_hum=outdoor_humidity,
-                min_comfortable_temp=min_comp_temp,
-                max_comfortable_temp=max_comp_temp,
-                min_comfortable_hum=min_comp_hum,
-                max_comfortable_hum=max_comp_hum,
-                mold_medium=mold_med,
-                mold_high=mold_hi,
-                vent_tolerance=vent_tol,
-                vent_min_hum=vent_min_hum,
-                previous_mold_risk=prev_mold,
-                co2_ppm=co2_ppm,
+
+            expected = ExpectedInputs(
+                temperature=bool(area_data.temperature_entity_id),
+                humidity=bool(area_data.humidity_entity_id),
+                co2=bool(area_data.co2_sensor_entity_id),
+                outdoor=bool(
+                    self._outdoor_temperature_sensor and self._outdoor_humidity_sensor
+                ),
             )
 
-            # Advice evaluation
-            vent_val = (
-                area_data.alerts.ventilation
-                if isinstance(area_data.alerts, AreaAlerts)
-                else Ventilation.UNKNOWN
-            )
-            area_data.advice = evaluate_area_advice(
-                ventilation=vent_val,
-                window_state=window_state,
-                window_open_duration=window_open_duration,
-                max_open_duration=max_open_duration,
-                temp=temp,
-                humidity=humidity,
-                min_comfortable_temp=min_comp_temp,
-                max_comfortable_temp=max_comp_temp,
-                max_comfortable_hum=max_comp_hum,
-                mold_risk=area_data.alerts.mold_risk,
-                heating_state=heating_state,
-                cooling_state=cooling_state,
-                dehumidification_state=dehumidification_state,
-                co2_ppm=co2_ppm,
+            config = build_config(
+                thresholds,
+                self.config.get(CONF_OVERRIDES),
+                area_id,
+                expected,
             )
 
-        # The base class assigns the returned data and notifies the
-        # listeners once; calling async_set_updated_data here as well
-        # would notify them twice per refresh.
+            snapshot = build_snapshot(
+                measured_at=measured_at,
+                outdoor=area_outdoor,
+                temperature_raw=temp,
+                humidity_raw=humidity,
+                co2_raw=co2_raw,
+                presence_raw=presence_raw,
+                window_raw=window_raw,
+                window_last_changed=window_last_changed,
+                heating_raw=heating_raw,
+                cooling_raw=cooling_raw,
+                dehumidification_raw=dehumidification_raw,
+            )
+
+            prior_state = self._engine_states.get(area_id)
+            evaluation = evaluate(snapshot, config, prior_state)
+            self._engine_states[area_id] = evaluation.state
+
+            # Populate AreaComfortData from evaluation
+            area_data.temperature = snapshot.temperature
+            area_data.humidity = snapshot.humidity
+            area_data.temperature_delta = evaluation.temperature_delta
+            area_data.temperature_status = evaluation.temperature_status
+            area_data.humidity_status = evaluation.humidity_status
+            area_data.humidity_absolute = evaluation.absolute_humidity
+            area_data.humidity_absolute_delta = evaluation.humidity_absolute_delta
+            area_data.dew_point = evaluation.dew_point
+            # Legacy vocabulary: an area without a CO2 source sensor is
+            # "not_configured" (a configuration-derived concept the engine
+            # cannot produce: for a missing reading it reports "unknown").
+            if area_data.co2_sensor_entity_id:
+                area_data.co2_status = evaluation.co2_status
+            else:
+                area_data.co2_status = "not_configured"
+            area_data.ventilation_advice = evaluation.ventilation_advice
+            area_data.mold_risk = evaluation.safety.mold_risk.value
+            area_data.alerts = evaluation.alerts
+            area_data.advice = evaluation.advice
+            area_data.evaluation = evaluation
+            area_data.score = evaluation.score
+            area_data.level = evaluation.level
+            area_data.confidence = evaluation.confidence
+            area_data.suggested_action = evaluation.suggested_action
+            area_data.issues = evaluation.issues
+            area_data.thermal = evaluation.thermal
+            area_data.humidity_pillar = evaluation.humidity
+            area_data.air_quality = evaluation.air_quality
+            area_data.safety = evaluation.safety
+
         return self._areas_data
 
 

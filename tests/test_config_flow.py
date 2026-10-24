@@ -76,7 +76,6 @@ async def test_config_flow_user_with_areas(
     result2 = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         {
-            "name": "Home",
             CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home",
             CONF_INTERNAL_AREAS: areas,
         },
@@ -126,7 +125,7 @@ async def test_config_flow_without_areas(
     )
     result2 = await hass.config_entries.flow.async_configure(
         result["flow_id"],
-        {"name": "Home", CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
+        {CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
     )
     assert result2["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
     assert result2["data"][CONF_INTERNAL][CONF_INTERNAL_AREAS] == []
@@ -142,7 +141,6 @@ async def test_config_flow_area_temperature_humidity_sensors(
     result2 = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         {
-            "name": "Home",
             CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home",
             CONF_INTERNAL_AREAS: ["living_room"],
         },
@@ -196,7 +194,6 @@ async def test_config_flow_area_prefills_detected_sensors(
     result2 = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         {
-            "name": "Home",
             CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home",
             CONF_INTERNAL_AREAS: ["living_room", "bedroom"],
         },
@@ -282,7 +279,6 @@ async def test_reconfigure_configured_sensor_wins_over_detected(
     result2 = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         {
-            "name": "Home",
             CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home",
             CONF_INTERNAL_AREAS: ["living_room"],
         },
@@ -352,12 +348,10 @@ async def test_reconfigure_flow(
     )
     assert result["type"] == data_entry_flow.FlowResultType.FORM
     assert result["step_id"] == "user"
-    assert _schema_default(result, "name") == "Home"
 
     result2 = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         {
-            "name": "Casa",
             CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home",
             CONF_INTERNAL_AREAS: ["living_room", "bedroom"],
         },
@@ -384,7 +378,7 @@ async def test_reconfigure_flow(
     # Let the entry reload triggered by the reconfiguration finish.
     await hass.async_block_till_done()
 
-    assert entry.title == "Casa"
+    assert entry.title == "Home"
     areas = entry.data[CONF_INTERNAL][CONF_INTERNAL_AREAS]
     assert [area[CONF_AREA_ID] for area in areas] == ["living_room", "bedroom"]
     assert areas[0] == {
@@ -795,7 +789,6 @@ async def test_reconfigure_proposes_detected_sensors_for_area_without_keys(
     result2 = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         {
-            "name": "Home",
             CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home",
             CONF_INTERNAL_AREAS: ["living_room"],
         },
@@ -966,7 +959,6 @@ async def test_reconfigure_cleared_sensor_is_dropped(
     result2 = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         {
-            "name": "Home",
             CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home",
             CONF_INTERNAL_AREAS: ["living_room"],
         },

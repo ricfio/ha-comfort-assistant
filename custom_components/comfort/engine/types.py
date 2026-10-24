@@ -260,14 +260,17 @@ class AreaAlerts:
 
     @property
     def count(self) -> int:
+        # "low" escluso solo per mold_risk: con la muffa da integrale LOW è lo
+        # stato di base di un'area pulita, non un alert (il legacy usava OK e
+        # non lo contava). Per temperatura/umidità LOW resta un alert (freddo/
+        # secco): il legacy lo contava e la parità lo richiede.
         return sum(
-            v not in ("ok", "unknown")
-            for v in (
-                self.temperature,
-                self.humidity,
-                self.mold_risk,
-                self.ventilation,
-                self.co2,
+            (
+                self.temperature not in ("ok", "unknown"),
+                self.humidity not in ("ok", "unknown"),
+                self.mold_risk not in ("ok", "low", "unknown"),
+                self.ventilation not in ("ok", "unknown"),
+                self.co2 not in ("ok", "unknown"),
             )
         )
 

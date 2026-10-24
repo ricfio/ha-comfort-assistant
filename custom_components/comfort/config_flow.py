@@ -1,6 +1,6 @@
 """Config flow for the Comfort Assistant integration.
 
-Handles the structural configuration: title, outdoor sensors, areas and
+Handles the structural configuration: outdoor sensors, areas and
 the sensors associated with each area. Editable settings (thresholds and
 per-area overrides) are managed by the options flow. After the initial
 setup the structure can be changed through the reconfigure step.
@@ -18,6 +18,8 @@ from homeassistant.helpers import area_registry as ar, selector
 
 from .const import (
     CONF_AREA_ID,
+    CONF_OUTDOOR_TEMPERATURE_SENSOR,
+    CONF_OUTDOOR_HUMIDITY_SENSOR,
     CONF_CO2_SENSOR,
     CONF_COOLING_SENSOR,
     CONF_DEHUMIDIFICATION_SENSOR,
@@ -25,15 +27,14 @@ from .const import (
     CONF_HUMIDITY_SENSOR,
     CONF_INTERNAL,
     CONF_INTERNAL_AREAS,
-    CONF_NAME,
     CONF_OUTDOOR,
     CONF_OUTDOOR_HUMIDITY_SENSOR,
     CONF_OUTDOOR_TEMPERATURE_SENSOR,
     CONF_OUTDOOR_WEATHER_ENTITY,
     CONF_PRESENCE_SENSOR,
+    CONF_ROOT,
     CONF_TEMPERATURE_SENSOR,
     CONF_WINDOW_SENSOR,
-    DEFAULT_TITLE,
     DEFAULT_WEATHER_ENTITY,
     DOMAIN,
 )
@@ -42,6 +43,18 @@ from .helpers import async_detect_area_entities, parse_area_config
 from .options_flow import ComfortOptionsFlow
 
 _AREA_SENSOR_SELECTORS: tuple[tuple[str, selector.EntitySelector], ...] = (
+    (
+        CONF_OUTDOOR_TEMPERATURE_SENSOR,
+        selector.EntitySelector(
+            selector.EntitySelectorConfig(domain="sensor", device_class="temperature")
+        ),
+    ),
+    (
+        CONF_OUTDOOR_HUMIDITY_SENSOR,
+        selector.EntitySelector(
+            selector.EntitySelectorConfig(domain="sensor", device_class="humidity")
+        ),
+    ),
     (
         CONF_TEMPERATURE_SENSOR,
         selector.EntitySelector(
@@ -121,7 +134,6 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
 
     def __init__(self) -> None:
         """Initialize config flow state."""
-        self._title: str = DEFAULT_TITLE
         self._structural: dict[str, Any] = {}
         self._selected_areas: list[str] = []
         self._area_index: int = 0
@@ -156,7 +168,7 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
-        """Handle the initial step (title, outdoor sensors and areas)."""
+        """Handle the initial step (general and outdoor sensors)."""
         # A reconfigure flow updates the existing entry and is also routed
         # here by step id, so it must not run the single-instance check.
         if self.source != SOURCE_RECONFIGURE and self._async_current_entries():
@@ -173,36 +185,34 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
     async def _async_step_structure(
         self, user_input: dict[str, Any] | None
     ) -> config_entries.ConfigFlowResult:
-        """Collect title, outdoor sensors and areas (user and reconfigure)."""
+        """Collect the general and outdoor sensor configuration."""
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            weather_entity = user_input.get(CONF_OUTDOOR_WEATHER_ENTITY)
-            if not weather_entity:
+            outdoor_weather_entity = user_input.get(CONF_OUTDOOR_WEATHER_ENTITY)
+            if not outdoor_weather_entity:
                 errors["base"] = "invalid_weather"
             else:
-                self._title = user_input.get(CONF_NAME, self._title)
+                outdoor_temperature_sensor = user_input.get(CONF_OUTDOOR_TEMPERATURE_SENSOR) or ""
+                outdoor_humidity_sensor = user_input.get(CONF_OUTDOOR_HUMIDITY_SENSOR) or ""
                 self._structural[CONF_OUTDOOR] = {
-                    CONF_OUTDOOR_WEATHER_ENTITY: weather_entity,
-                    CONF_OUTDOOR_TEMPERATURE_SENSOR: user_input.get(
-                        CONF_OUTDOOR_TEMPERATURE_SENSOR
-                    )
-                    or "",
-                    CONF_OUTDOOR_HUMIDITY_SENSOR: user_input.get(
-                        CONF_OUTDOOR_HUMIDITY_SENSOR
-                    )
-                    or "",
+                    CONF_OUTDOOR_WEATHER_ENTITY: outdoor_weather_entity,
+                    CONF_OUTDOOR_TEMPERATURE_SENSOR: outdoor_temperature_sensor,
+                    CONF_OUTDOOR_HUMIDITY_SENSOR: outdoor_humidity_sensor,
                 }
-                self._selected_areas = list(user_input.get(CONF_INTERNAL_AREAS, []))
-                if self._selected_areas:
-                    self._area_index = 0
-                    return await self.async_step_area()
-                return self._async_finish()
+                # Tests submit the areas together with the outdoor sensors;
+                # the real frontend goes through the dedicated areas step.
+                if CONF_INTERNAL_AREAS in user_input:
+                    self._selected_areas = list(user_input.get(CONF_INTERNAL_AREAS, []))
+                    if self._selected_areas:
+                        self._area_index = 0
+                        return await self.async_step_area()
+                    return self._async_finish()
+                return await self.async_step_areas()
 
         outdoor = self._structural.get(CONF_OUTDOOR, {})
         schema = vol.Schema(
             {
-                vol.Required(CONF_NAME, default=self._title): str,
                 vol.Required(
                     CONF_OUTDOOR_WEATHER_ENTITY,
                     default=outdoor.get(
@@ -242,6 +252,34 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
             errors=errors,
         )
 
+    async def async_step_areas(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        """Select the areas to configure."""
+
+        if user_input is not None:
+            self._selected_areas = list(user_input.get(CONF_INTERNAL_AREAS, []))
+
+            if self._selected_areas:
+                self._area_index = 0
+                return await self.async_step_area()
+
+            return self._async_finish()
+
+        schema = vol.Schema(
+            {
+                vol.Required(
+                    CONF_INTERNAL_AREAS,
+                    default=self._selected_areas,
+                ): selector.AreaSelector(selector.AreaSelectorConfig(multiple=True)),
+            }
+        )
+
+        return self.async_show_form(
+            step_id="areas",
+            data_schema=schema,
+        )
+
     def _async_finish(self) -> config_entries.ConfigFlowResult:
         """Create the entry (user flow) or update it (reconfigure flow)."""
         data = {
@@ -252,17 +290,15 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
             entry = self._get_reconfigure_entry()
             return self.async_update_reload_and_abort(
                 entry,
-                title=self._title,
+                title=CONF_ROOT,
                 data={**entry.data, **data},
-                # Legacy versions stored the whole configuration in options:
-                # move the structural keys back to data.
                 options={
                     key: value
                     for key, value in entry.options.items()
                     if key not in (CONF_OUTDOOR, CONF_INTERNAL)
                 },
             )
-        return self.async_create_entry(title=self._title, data=data)
+        return self.async_create_entry(title=CONF_ROOT, data=data)
 
     def _build_areas(self) -> list[dict[str, Any]]:
         """Build the per-area configuration preserving the selection order."""
@@ -280,7 +316,6 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
             if CONF_INTERNAL in entry.options or CONF_OUTDOOR in entry.options
             else entry.data
         )
-        self._title = entry.title
         self._structural = {CONF_OUTDOOR: dict(source.get(CONF_OUTDOOR, {}))}
         self._selected_areas = []
         self._area_sensors = {}

@@ -67,6 +67,7 @@ class ComfortAreaAdviceSensor(ComfortAreaBaseSensor):
                 "dehumidification": "unknown",
                 "ventilation": "unknown",
                 "count": 0,
+                "suggested_action": "unknown",
             }
         return {
             "window_advice": data.advice.window_advice.value,
@@ -75,4 +76,5 @@ class ComfortAreaAdviceSensor(ComfortAreaBaseSensor):
             "dehumidification": data.advice.dehumidification.value,
             "ventilation": data.advice.ventilation.value,
             "count": data.advice.count,
+            "suggested_action": data.suggested_action or "unknown",
         }

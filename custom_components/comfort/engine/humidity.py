@@ -95,3 +95,12 @@ def evaluate_humidity(
             "model": "rh_dp",
         },
     )
+
+
+def evaluate_humidity_status(
+    humidity: float,
+    min_comfortable: float = 40.0,
+    max_comfortable: float = 60.0,
+) -> str:
+    """Evaluate humidity comfort status."""
+    return _humidity_status(humidity, min_comfortable, max_comfortable)

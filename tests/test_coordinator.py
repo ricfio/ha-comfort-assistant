@@ -1,7 +1,11 @@
 from __future__ import annotations
 
-from homeassistant.core import HomeAssistant
+from datetime import timedelta
+
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.comfort.const import (
     CONF_AREA_ID,
@@ -188,9 +192,14 @@ async def test_coordinator_effective_threshold_resolution(
 
 
 async def test_coordinator_per_area_override_affects_only_its_area(
-    hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
+    hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states, freezer
 ):
-    """The engine evaluates each area with its own effective thresholds."""
+    """The engine evaluates each area with its own effective thresholds.
+
+    Mold risk comes from the exposure integral (D4): the mold_medium
+    override shows through accumulation over time, not instantly like the
+    legacy threshold evaluation.
+    """
     mock_states("sensor.living_room_temperature", "19.0")
     mock_states("sensor.living_room_humidity", "50.0")
     mock_states("sensor.bedroom_temperature", "19.0")
@@ -209,6 +218,15 @@ async def test_coordinator_per_area_override_affects_only_its_area(
     coordinator = ComfortDataUpdateCoordinator(hass, config)
     await coordinator.async_setup()
 
+    # Without a listener the coordinator never reschedules its periodic
+    # refresh (HA 2025.3: _async_refresh skips _schedule_refresh when
+    # _listeners is empty), so ticks would not drive the pipeline.
+    @callback
+    def _refreshed() -> None:
+        pass
+
+    coordinator.async_add_listener(_refreshed)
+
     living = coordinator.data["living_room"]
     bedroom = coordinator.data["bedroom"]
 
@@ -216,9 +234,24 @@ async def test_coordinator_per_area_override_affects_only_its_area(
     assert living.temperature_status == "cold"
     assert bedroom.temperature_status == "comfortable"
 
-    # 50.0 is above the area mold override (45.0) but below the global 70.0.
-    assert living.mold_risk == "medium"
+    # First evaluation: the integral starts at zero, so RH 50 above the
+    # area override (45.0) has accumulated no exposure yet (divergence D4
+    # against the legacy instant-threshold mold evaluation).
+    assert living.mold_risk == "low"
     assert bedroom.mold_risk == "low"
+
+    # Each tick accumulates 2.5 %*h (excess of 5 RH over 30 min, capped by
+    # max_accumulation_dt); after 9 ticks E ≈ 21.3 ≥ 20 → MEDIUM, only in
+    # the area with the override: the bedroom (RH 50 < 70 global) stays LOW.
+    for _ in range(9):
+        freezer.move_to(dt_util.utcnow() + timedelta(minutes=30))
+        async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=60))
+        await hass.async_block_till_done()
+
+    assert coordinator.data["living_room"].mold_risk == "medium"
+    assert coordinator.data["bedroom"].mold_risk == "low"
+
+    await coordinator.async_shutdown()
 
 
 async def test_coordinator_window_sensor(
@@ -568,3 +601,74 @@ async def test_area_presence_sensor_entity(
     )
     assert sensor_bedroom.native_value == "not_configured"
     assert sensor_bedroom.extra_state_attributes["source_entity"] is None
+
+
+async def test_area_score_sensor_entity(
+    hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
+):
+    """Test ComfortAreaScoreSensor entity state, attributes and unavailable handling."""
+    mock_states("sensor.living_room_temperature", "21.0")
+    mock_states("sensor.living_room_humidity", "50.0")
+    mock_states("sensor.outdoor_temperature", "15.0")
+    mock_states("sensor.outdoor_humidity", "60.0")
+
+    config = {**mock_config_entry.data, **mock_config_entry.options}
+    coordinator = ComfortDataUpdateCoordinator(hass, config)
+    await coordinator.async_setup()
+
+    from custom_components.comfort.entities import ComfortAreaScoreSensor
+
+    sensor = ComfortAreaScoreSensor(
+        coordinator, "living_room", "Living Room", "living_room", "comfort"
+    )
+    assert sensor.native_value is not None
+    assert 0 <= sensor.native_value <= 100
+    attrs = sensor.extra_state_attributes
+    assert "level" in attrs
+    assert "score_raw" in attrs
+    assert "confidence" in attrs
+    assert "thermal" in attrs
+    assert "humidity" in attrs
+    assert "air_quality" in attrs
+    assert "safety" in attrs
+    assert "issues" in attrs
+    assert "suggested_action" in attrs
+
+    # Test unavailable when coordinator data is None
+    coordinator.data = None
+    assert sensor.native_value is None
+    assert sensor.extra_state_attributes == {}
+
+
+async def test_coordinator_per_area_outdoor_override(
+    hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
+):
+    """Per-area outdoor temperature and humidity sensors override global values for that area."""
+    mock_states("sensor.living_room_temperature", "22.0")
+    mock_states("sensor.living_room_humidity", "50.0")
+    # Global outdoor
+    mock_states("sensor.outdoor_temperature", "30.0")
+    mock_states("sensor.outdoor_humidity", "80.0")
+    # Area-specific override outdoor
+    mock_states("sensor.balcony_temperature", "18.0")
+    mock_states("sensor.balcony_humidity", "45.0")
+
+    config = {**mock_config_entry.data, **mock_config_entry.options}
+    config["internal"] = {
+        "areas": [
+            {
+                "area_id": "living_room",
+                "temperature_sensor": "sensor.living_room_temperature",
+                "humidity_sensor": "sensor.living_room_humidity",
+                "outdoor_temperature_sensor": "sensor.balcony_temperature",
+                "outdoor_humidity_sensor": "sensor.balcony_humidity",
+            }
+        ]
+    }
+
+    coordinator = ComfortDataUpdateCoordinator(hass, config)
+    await coordinator.async_setup()
+
+    living = coordinator.data["living_room"]
+    # Temperature delta = indoor (22.0) - outdoor (18.0 override) = 4.0
+    assert living.temperature_delta == 4.0

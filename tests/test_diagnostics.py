@@ -48,6 +48,7 @@ async def test_get_config_entry_diagnostics(
 
     assert "config_entry" in diagnostics
     assert "entity_states" in diagnostics
+    assert "evaluation" in diagnostics
 
     cfg = diagnostics["config_entry"]
     assert cfg["title"] == "Home Diagnostics"
@@ -56,3 +57,4 @@ async def test_get_config_entry_diagnostics(
     assert "options" in cfg
 
     assert len(diagnostics["entity_states"]) > 0
+    assert len(diagnostics["evaluation"]) > 0
