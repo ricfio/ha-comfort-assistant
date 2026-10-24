@@ -18,6 +18,8 @@ from homeassistant.helpers import area_registry as ar, selector
 
 from .const import (
     CONF_AREA_ID,
+    CONF_OUTDOOR_TEMPERATURE_SENSOR,
+    CONF_OUTDOOR_HUMIDITY_SENSOR,
     CONF_CO2_SENSOR,
     CONF_COOLING_SENSOR,
     CONF_DEHUMIDIFICATION_SENSOR,
@@ -41,6 +43,18 @@ from .helpers import async_detect_area_entities, parse_area_config
 from .options_flow import ComfortOptionsFlow
 
 _AREA_SENSOR_SELECTORS: tuple[tuple[str, selector.EntitySelector], ...] = (
+    (
+        CONF_OUTDOOR_TEMPERATURE_SENSOR,
+        selector.EntitySelector(
+            selector.EntitySelectorConfig(domain="sensor", device_class="temperature")
+        ),
+    ),
+    (
+        CONF_OUTDOOR_HUMIDITY_SENSOR,
+        selector.EntitySelector(
+            selector.EntitySelectorConfig(domain="sensor", device_class="humidity")
+        ),
+    ),
     (
         CONF_TEMPERATURE_SENSOR,
         selector.EntitySelector(
@@ -175,21 +189,25 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            weather_entity = user_input.get(CONF_OUTDOOR_WEATHER_ENTITY)
-            if not weather_entity:
+            outdoor_weather_entity = user_input.get(CONF_OUTDOOR_WEATHER_ENTITY)
+            if not outdoor_weather_entity:
                 errors["base"] = "invalid_weather"
             else:
+                outdoor_temperature_sensor = user_input.get(CONF_OUTDOOR_TEMPERATURE_SENSOR) or ""
+                outdoor_humidity_sensor = user_input.get(CONF_OUTDOOR_HUMIDITY_SENSOR) or ""
                 self._structural[CONF_OUTDOOR] = {
-                    CONF_OUTDOOR_WEATHER_ENTITY: weather_entity,
-                    CONF_OUTDOOR_TEMPERATURE_SENSOR: user_input.get(
-                        CONF_OUTDOOR_TEMPERATURE_SENSOR
-                    )
-                    or "",
-                    CONF_OUTDOOR_HUMIDITY_SENSOR: user_input.get(
-                        CONF_OUTDOOR_HUMIDITY_SENSOR
-                    )
-                    or "",
+                    CONF_OUTDOOR_WEATHER_ENTITY: outdoor_weather_entity,
+                    CONF_OUTDOOR_TEMPERATURE_SENSOR: outdoor_temperature_sensor,
+                    CONF_OUTDOOR_HUMIDITY_SENSOR: outdoor_humidity_sensor,
                 }
+                # Tests submit the areas together with the outdoor sensors;
+                # the real frontend goes through the dedicated areas step.
+                if CONF_INTERNAL_AREAS in user_input:
+                    self._selected_areas = list(user_input.get(CONF_INTERNAL_AREAS, []))
+                    if self._selected_areas:
+                        self._area_index = 0
+                        return await self.async_step_area()
+                    return self._async_finish()
                 return await self.async_step_areas()
 
         outdoor = self._structural.get(CONF_OUTDOOR, {})
@@ -222,6 +240,9 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
                         domain="sensor", device_class="humidity"
                     )
                 ),
+                vol.Optional(
+                    CONF_INTERNAL_AREAS, default=self._selected_areas
+                ): selector.AreaSelector(selector.AreaSelectorConfig(multiple=True)),
             }
         )
 

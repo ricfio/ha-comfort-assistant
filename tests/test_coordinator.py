@@ -638,3 +638,37 @@ async def test_area_score_sensor_entity(
     coordinator.data = None
     assert sensor.native_value is None
     assert sensor.extra_state_attributes == {}
+
+
+async def test_coordinator_per_area_outdoor_override(
+    hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
+):
+    """Per-area outdoor temperature and humidity sensors override global values for that area."""
+    mock_states("sensor.living_room_temperature", "22.0")
+    mock_states("sensor.living_room_humidity", "50.0")
+    # Global outdoor
+    mock_states("sensor.outdoor_temperature", "30.0")
+    mock_states("sensor.outdoor_humidity", "80.0")
+    # Area-specific override outdoor
+    mock_states("sensor.balcony_temperature", "18.0")
+    mock_states("sensor.balcony_humidity", "45.0")
+
+    config = {**mock_config_entry.data, **mock_config_entry.options}
+    config["internal"] = {
+        "areas": [
+            {
+                "area_id": "living_room",
+                "temperature_sensor": "sensor.living_room_temperature",
+                "humidity_sensor": "sensor.living_room_humidity",
+                "outdoor_temperature_sensor": "sensor.balcony_temperature",
+                "outdoor_humidity_sensor": "sensor.balcony_humidity",
+            }
+        ]
+    }
+
+    coordinator = ComfortDataUpdateCoordinator(hass, config)
+    await coordinator.async_setup()
+
+    living = coordinator.data["living_room"]
+    # Temperature delta = indoor (22.0) - outdoor (18.0 override) = 4.0
+    assert living.temperature_delta == 4.0
