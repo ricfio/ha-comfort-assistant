@@ -27,7 +27,7 @@ from custom_components.comfort.entities import (
     ComfortGroupRelativeHumiditySensor,
     ComfortGroupAbsoluteHumiditySensor,
     ComfortGroupDewPointSensor,
-    ComfortAreaAdvancedHumiditySensor,
+    ComfortIndoorHumiditySensor,
 )
 
 
@@ -268,8 +268,8 @@ async def test_group_temperature_attributes_read_coordinator_outdoor(
     assert attributes["status"] == "comfortable"
 
 
-async def test_area_advanced_humidity_sensor(hass: HomeAssistant):
-    """Test area advanced humidity sensor state and attributes."""
+async def test_indoor_humidity_sensor(hass: HomeAssistant):
+    """Test indoor humidity sensor state and attributes."""
     coordinator = ComfortDataUpdateCoordinator(hass, {})
     coordinator.data = {
         "living_room": _area_data(
@@ -287,7 +287,7 @@ async def test_area_advanced_humidity_sensor(hass: HomeAssistant):
             humidity_entity_id="sensor.living_room_humidity",
         )
     }
-    sensor = ComfortAreaAdvancedHumiditySensor(
+    sensor = ComfortIndoorHumiditySensor(
         coordinator,
         "living_room",
         "Living Room",

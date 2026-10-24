@@ -2,8 +2,7 @@ from __future__ import annotations
 
 from .base import ComfortAreaBaseSensor
 from .temperature import ComfortAreaTemperatureSensor
-from .humidity import ComfortAreaHumiditySensor
-from .advanced_humidity import ComfortAreaAdvancedHumiditySensor
+from .humidity import ComfortIndoorHumiditySensor
 from .absolute_humidity import ComfortAreaAbsoluteHumiditySensor
 from .dew_point import ComfortAreaDewPointSensor
 from .alerts import ComfortAreaAlertsSensor
@@ -19,8 +18,7 @@ from .score import ComfortAreaScoreSensor
 __all__ = [
     "ComfortAreaBaseSensor",
     "ComfortAreaTemperatureSensor",
-    "ComfortAreaHumiditySensor",
-    "ComfortAreaAdvancedHumiditySensor",
+    "ComfortIndoorHumiditySensor",
     "ComfortAreaAbsoluteHumiditySensor",
     "ComfortAreaDewPointSensor",
     "ComfortAreaAlertsSensor",
