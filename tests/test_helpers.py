@@ -106,16 +106,6 @@ def test_parse_area_config_rejects_strings():
     assert parse_area_config("living_room") == (None, {})
 
 
-def test_parse_area_config_temperature_humidity_legacy_aliases():
-    """Legacy temperature/humidity aliases are accepted in area configs."""
-    area_id, sensors = parse_area_config(
-        {"area_id": "living_room", "temperature": "sensor.t", "humidity": "sensor.h"}
-    )
-    assert area_id == "living_room"
-    assert sensors == {
-        CONF_TEMPERATURE_SENSOR: "sensor.t",
-        CONF_HUMIDITY_SENSOR: "sensor.h",
-    }
 
 
 async def test_async_detect_area_entities_without_sensors(

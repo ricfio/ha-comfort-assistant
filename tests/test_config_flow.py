@@ -16,6 +16,8 @@ from custom_components.comfort.const import (
     CONF_MOLD_MEDIUM,
     CONF_OVERRIDES,
     CONF_OUTDOOR,
+    CONF_OUTDOOR_HUMIDITY_SENSOR,
+    CONF_OUTDOOR_TEMPERATURE_SENSOR,
     CONF_OUTDOOR_WEATHER_ENTITY,
     CONF_TEMP,
     CONF_TEMPERATURE_SENSOR,
@@ -101,8 +103,8 @@ async def test_config_flow_user_with_areas(
     assert result4["data"] == {
         CONF_OUTDOOR: {
             CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home",
-            "temperature": "",
-            "humidity": "",
+            CONF_OUTDOOR_TEMPERATURE_SENSOR: "",
+            CONF_OUTDOOR_HUMIDITY_SENSOR: "",
         },
         CONF_INTERNAL: {
             CONF_INTERNAL_AREAS: [

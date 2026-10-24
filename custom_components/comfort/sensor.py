@@ -29,6 +29,7 @@ from .entities import (
     ComfortGroupAlertsSensor,
     ComfortAreaTemperatureSensor,
     ComfortAreaHumiditySensor,
+    ComfortAreaAdvancedHumiditySensor,
     ComfortAreaAbsoluteHumiditySensor,
     ComfortAreaDewPointSensor,
     ComfortAreaAlertsSensor,
@@ -199,6 +200,13 @@ async def _async_setup_sensors(
                     entry_id=entry_id,
                 ),
                 ComfortAreaHumiditySensor(
+                    coordinator,
+                    area_id,
+                    area_data.area_name,
+                    area_data.area_slug,
+                    entry_id=entry_id,
+                ),
+                ComfortAreaAdvancedHumiditySensor(
                     coordinator,
                     area_id,
                     area_data.area_name,

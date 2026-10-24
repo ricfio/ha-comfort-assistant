@@ -27,6 +27,7 @@ from custom_components.comfort.entities import (
     ComfortGroupRelativeHumiditySensor,
     ComfortGroupAbsoluteHumiditySensor,
     ComfortGroupDewPointSensor,
+    ComfortAreaAdvancedHumiditySensor,
 )
 
 
@@ -265,3 +266,44 @@ async def test_group_temperature_attributes_read_coordinator_outdoor(
     assert attributes["outdoor_temperature"] == 15.0
     assert attributes["temperature_delta_outdoor"] == 6.5
     assert attributes["status"] == "comfortable"
+
+
+async def test_area_advanced_humidity_sensor(hass: HomeAssistant):
+    """Test area advanced humidity sensor state and attributes."""
+    coordinator = ComfortDataUpdateCoordinator(hass, {})
+    coordinator.data = {
+        "living_room": _area_data(
+            "living_room",
+            "Living Room",
+            temperature=21.0,
+            humidity=50.0,
+            outdoor_temperature=15.0,
+            outdoor_humidity=60.0,
+            humidity_absolute=9.2,
+            humidity_absolute_delta=1.5,
+            humidity_status="comfortable",
+            dew_point=10.1,
+            ventilation_advice="ventilate",
+            humidity_entity_id="sensor.living_room_humidity",
+        )
+    }
+    sensor = ComfortAreaAdvancedHumiditySensor(
+        coordinator,
+        "living_room",
+        "Living Room",
+        "living_room",
+        entry_id="comfort",
+    )
+    assert sensor.native_value == 50.0
+    attrs = sensor.extra_state_attributes
+    assert attrs["humidity_indoor"] == 50.0
+    assert attrs["humidity_outdoor"] == 60.0
+    assert attrs["absolute_humidity_indoor"] == 9.2
+    assert attrs["absolute_humidity_outdoor"] is not None
+    assert attrs["absolute_humidity_delta_raw"] == 1.5
+    assert attrs["temperature_indoor"] == 21.0
+    assert attrs["temperature_outdoor"] == 15.0
+    assert attrs["dew_point_indoor"] == 10.1
+    assert attrs["ventilation_effective"] is True
+    assert attrs["status"] == "comfortable"
+

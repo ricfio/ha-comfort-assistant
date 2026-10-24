@@ -73,6 +73,8 @@ class AreaComfortData:
     temperature_delta: float | None = None
     temperature_status: str = "unknown"
     humidity: float | None = None
+    outdoor_temperature: float | None = None
+    outdoor_humidity: float | None = None
     humidity_absolute: float | None = None
     humidity_absolute_delta: float | None = None
     humidity_status: str = "unknown"
@@ -378,6 +380,9 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                     if area_data.outdoor_humidity_entity_id
                     else outdoor.humidity,
                 )
+
+            area_data.outdoor_temperature = area_outdoor.temperature
+            area_data.outdoor_humidity = area_outdoor.humidity
 
             temp = None
             if area_data.temperature_entity_id:

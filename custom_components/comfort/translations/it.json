@@ -116,6 +116,9 @@
       "relative_humidity": {
         "name": "Umidità"
       },
+      "advanced_humidity": {
+        "name": "Umidità avanzata"
+      },
       "absolute_humidity": {
         "name": "Umidità assoluta"
       },
@@ -142,7 +145,7 @@
         "name": "Punteggio di comfort"
       },
       "outdoor_temperature": {
-        "name": "Temperatura esterna"
+        "name": "Temperatura"
       },
       "outdoor_relative_humidity": {
         "name": "Umidità esterna"

@@ -6,14 +6,14 @@
         "description": "Set up your weather entity and outdoor sensors.",
         "data": {
           "weather": "Weather",
-          "temperature": "Outdoor Temperature",
-          "humidity": "Outdoor Humidity",
+          "outdoor_temperature_sensor": "Outdoor Temperature",
+          "outdoor_humidity_sensor": "Outdoor Humidity",
           "areas": "Areas of the grouping"
         },
         "data_description": {
           "weather": "Main weather entity (e.g. weather.forecast_home), used as fallback for the outdoor temperature and humidity",
-          "temperature": "Outdoor temperature (optional) for comparison with indoor temperatures; if empty, the configured weather entity is used",
-          "humidity": "Outdoor humidity (optional) for comparison with indoor humidities; if empty, the configured weather entity is used",
+          "outdoor_temperature_sensor": "Outdoor temperature (optional) for comparison with indoor temperatures; if empty, the configured weather entity is used",
+          "outdoor_humidity_sensor": "Outdoor humidity (optional) for comparison with indoor humidities; if empty, the configured weather entity is used",
           "areas": "Areas of the grouping (optional; leave empty to monitor all areas)"
         }
       },
@@ -116,6 +116,9 @@
       "relative_humidity": {
         "name": "Humidity"
       },
+      "advanced_humidity": {
+        "name": "Advanced Humidity"
+      },
       "absolute_humidity": {
         "name": "Absolute Humidity"
       },
@@ -142,7 +145,7 @@
         "name": "Comfort Score"
       },
       "outdoor_temperature": {
-        "name": "Outdoor Temperature"
+        "name": "Temperature"
       },
       "outdoor_relative_humidity": {
         "name": "Outdoor Humidity"
