@@ -1,7 +1,7 @@
 {
   "domain": "comfort",
   "name": "Comfort Assistant",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "documentation": "https://github.com/ricfio/ha-comfort-assistant",
   "issue_tracker": "https://github.com/ricfio/ha-comfort-assistant/issues",  
   "codeowners": ["@ricfio"],
