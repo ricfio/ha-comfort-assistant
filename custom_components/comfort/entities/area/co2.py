@@ -59,8 +59,28 @@ class ComfortAreaCo2Sensor(ComfortAreaBaseSensor):
         data = self.area_data
         if not data:
             return {}
+        status = data.co2_status
+        color_map = {
+            "optimal": "green",
+            "acceptable": "amber",
+            "high": "orange",
+            "critical": "red",
+            "not_configured": "grey",
+            "unknown": "grey",
+        }
+        hex_color_map = {
+            "optimal": "#2ecc71",
+            "acceptable": "#f39c12",
+            "high": "#e67e22",
+            "critical": "#e74c3c",
+            "not_configured": "#95a5a6",
+            "unknown": "#95a5a6",
+        }
         return {
             "co2_ppm": data.co2_ppm,
             "source_entity": data.co2_sensor_entity_id,
-            "co2_status": data.co2_status,
+            "co2_status": status,
+            "status": status,
+            "color": color_map.get(status, "grey"),
+            "hex_color": hex_color_map.get(status, "#95a5a6"),
         }
