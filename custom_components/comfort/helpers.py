@@ -216,3 +216,25 @@ def async_get_comfort_entity_ids(hass: HomeAssistant) -> list[str]:
         for entry in entity_reg.entities.values()
         if entry.platform == DOMAIN
     ]
+
+
+def async_get_excluded_entity_ids(
+    hass: HomeAssistant, area_id: str | None = None
+) -> list[str]:
+    """Return comfort entities plus entities belonging to other areas if area_id is given."""
+    entity_reg = er.async_get(hass)
+    device_reg = dr.async_get(hass)
+
+    excluded = set(async_get_comfort_entity_ids(hass))
+
+    if area_id:
+        for entry in entity_reg.entities.values():
+            effective_area_id = entry.area_id
+            if not effective_area_id and entry.device_id:
+                device = device_reg.async_get(entry.device_id)
+                if device:
+                    effective_area_id = device.area_id
+            if effective_area_id and effective_area_id != area_id:
+                excluded.add(entry.entity_id)
+
+    return list(excluded)

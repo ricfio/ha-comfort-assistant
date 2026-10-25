@@ -357,6 +357,51 @@ async def test_area_selectors_exclude_comfort_entities(
     )
 
 
+async def test_area_selectors_exclude_other_areas(
+    hass: HomeAssistant, enable_custom_integrations, mock_area_registry
+):
+    """The area entity selectors exclude sensors belonging to other areas."""
+    entity_reg = er.async_get(hass)
+    bedroom_sensor = entity_reg.async_get_or_create(
+        "sensor",
+        "test",
+        "bedroom_temp",
+        original_device_class="temperature",
+        suggested_object_id="bedroom_temperature",
+    )
+    entity_reg.async_update_entity(bedroom_sensor.entity_id, area_id="bedroom")
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}
+    )
+    result2 = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home",
+            CONF_INTERNAL_AREAS: ["living_room"],
+        },
+    )
+    assert result2["step_id"] == "area"
+    assert result2["description_placeholders"]["area_name"] == "Living Room"
+
+    temp_selector = None
+    for marker in result2["data_schema"].schema:
+        if marker.schema == CONF_TEMPERATURE_SENSOR:
+            temp_selector = result2["data_schema"].schema[marker]
+            break
+    assert temp_selector is not None
+    assert bedroom_sensor.entity_id in temp_selector.config["exclude_entities"]
+
+    outdoor_temp_selector = None
+    for marker in result2["data_schema"].schema:
+        if marker.schema == CONF_OUTDOOR_TEMPERATURE_SENSOR:
+            outdoor_temp_selector = result2["data_schema"].schema[marker]
+            break
+    assert outdoor_temp_selector is not None
+    assert bedroom_sensor.entity_id not in outdoor_temp_selector.config["exclude_entities"]
+
+
+
 async def test_reconfigure_flow(
     hass: HomeAssistant, enable_custom_integrations, mock_area_registry
 ):

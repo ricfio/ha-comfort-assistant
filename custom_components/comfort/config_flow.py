@@ -43,6 +43,7 @@ from .flow_mixin import AreaStepMixin, optional_suggested_field
 from .helpers import (
     async_detect_area_entities,
     async_get_comfort_entity_ids,
+    async_get_excluded_entity_ids,
     parse_area_config,
 )
 from .options_flow import ComfortOptionsFlow
@@ -50,8 +51,10 @@ from .options_flow import ComfortOptionsFlow
 
 def _get_area_sensor_selectors(
     hass: HomeAssistant,
+    area_id: str | None = None,
 ) -> tuple[tuple[str, selector.EntitySelector], ...]:
-    excluded = async_get_comfort_entity_ids(hass)
+    outdoor_excluded = async_get_comfort_entity_ids(hass)
+    indoor_excluded = async_get_excluded_entity_ids(hass, area_id)
     return (
         (
             CONF_OUTDOOR_TEMPERATURE_SENSOR,
@@ -59,7 +62,7 @@ def _get_area_sensor_selectors(
                 selector.EntitySelectorConfig(
                     domain="sensor",
                     device_class="temperature",
-                    exclude_entities=excluded,
+                    exclude_entities=outdoor_excluded,
                 )
             ),
         ),
@@ -69,7 +72,7 @@ def _get_area_sensor_selectors(
                 selector.EntitySelectorConfig(
                     domain="sensor",
                     device_class="humidity",
-                    exclude_entities=excluded,
+                    exclude_entities=outdoor_excluded,
                 )
             ),
         ),
@@ -79,7 +82,7 @@ def _get_area_sensor_selectors(
                 selector.EntitySelectorConfig(
                     domain="sensor",
                     device_class="temperature",
-                    exclude_entities=excluded,
+                    exclude_entities=indoor_excluded,
                 )
             ),
         ),
@@ -89,7 +92,7 @@ def _get_area_sensor_selectors(
                 selector.EntitySelectorConfig(
                     domain="sensor",
                     device_class="humidity",
-                    exclude_entities=excluded,
+                    exclude_entities=indoor_excluded,
                 )
             ),
         ),
@@ -99,7 +102,7 @@ def _get_area_sensor_selectors(
                 selector.EntitySelectorConfig(
                     domain="sensor",
                     device_class="carbon_dioxide",
-                    exclude_entities=excluded,
+                    exclude_entities=indoor_excluded,
                 )
             ),
         ),
@@ -108,7 +111,7 @@ def _get_area_sensor_selectors(
             selector.EntitySelector(
                 selector.EntitySelectorConfig(
                     domain="binary_sensor",
-                    exclude_entities=excluded,
+                    exclude_entities=indoor_excluded,
                 )
             ),
         ),
@@ -117,7 +120,7 @@ def _get_area_sensor_selectors(
             selector.EntitySelector(
                 selector.EntitySelectorConfig(
                     domain="binary_sensor",
-                    exclude_entities=excluded,
+                    exclude_entities=indoor_excluded,
                 )
             ),
         ),
@@ -126,7 +129,7 @@ def _get_area_sensor_selectors(
             selector.EntitySelector(
                 selector.EntitySelectorConfig(
                     domain="binary_sensor",
-                    exclude_entities=excluded,
+                    exclude_entities=indoor_excluded,
                 )
             ),
         ),
@@ -135,7 +138,7 @@ def _get_area_sensor_selectors(
             selector.EntitySelector(
                 selector.EntitySelectorConfig(
                     domain="binary_sensor",
-                    exclude_entities=excluded,
+                    exclude_entities=indoor_excluded,
                 )
             ),
         ),
@@ -144,7 +147,7 @@ def _get_area_sensor_selectors(
             selector.EntitySelector(
                 selector.EntitySelectorConfig(
                     domain="binary_sensor",
-                    exclude_entities=excluded,
+                    exclude_entities=indoor_excluded,
                 )
             ),
         ),
@@ -196,7 +199,12 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
 
     @property
     def _area_fields(self) -> tuple[tuple[str, selector.Selector], ...]:
-        return _get_area_sensor_selectors(self.hass)
+        current_area_id = (
+            self._selected_areas[self._area_index]
+            if self._selected_areas and 0 <= self._area_index < len(self._selected_areas)
+            else None
+        )
+        return _get_area_sensor_selectors(self.hass, current_area_id)
 
     def _set_area_data(self, area_id: str, data: dict[str, Any]) -> None:
         self._area_sensors[area_id] = data
@@ -209,9 +217,8 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
         detected = await async_detect_area_entities(self.hass, area_id)
         return {
             key: _area_field_default(key, current, detected)
-            for key, _ in _get_area_sensor_selectors(self.hass)
+            for key, _ in _get_area_sensor_selectors(self.hass, area_id)
         }
-
     def _get_area_name(self, area_id: str) -> str:
         area = ar.async_get(self.hass).async_get_area(area_id)
         return area.name if area else area_id
