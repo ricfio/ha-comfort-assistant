@@ -1,10 +1,10 @@
 # Keep transitive dependencies aligned with the tested Home Assistant release.
--c https://raw.githubusercontent.com/home-assistant/core/2025.3.4/homeassistant/package_constraints.txt
+-c https://raw.githubusercontent.com/home-assistant/core/2026.8.0/homeassistant/package_constraints.txt
 
-homeassistant==2025.3.4
-pytest-homeassistant-custom-component==0.13.225
-pytest==8.3.4
-pytest-asyncio==0.25.3
-pytest-cov==6.0.0
+homeassistant==2026.8.0
+pytest-homeassistant-custom-component==0.13.354
+pytest==9.0.3
+pytest-asyncio==1.4.0
+pytest-cov==7.1.0
 mypy==1.15.0
 ruff==0.9.7
