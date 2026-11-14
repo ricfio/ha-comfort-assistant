@@ -23,6 +23,8 @@ To provide comprehensive comfort evaluation without entity proliferation, each a
 - **Attributes:**
   - `status`: Moisture classification (`dry`, `comfortable`, `humid`)
   - `source_entity`: Underlying physical humidity sensor entity ID
+  - `score`: Humidity pillar score (`float` / `None` when unavailable)
+  - `details`: Humidity pillar details (`dew_point`, `rh_score`, `dp_score`, `model`)
 
 ### 3. Absolute Humidity (`sensor.comfort_<area>_absolute_humidity`)
 - **Entity Category:** `Diagnostic`
@@ -71,7 +73,6 @@ To provide comprehensive comfort evaluation without entity proliferation, each a
   - `score_raw`: Pre-smoothing, post-safety-cap score (`int`).
   - `confidence`: Confidence score in `[0, 1]` based on expected vs present inputs.
   - `thermal`: Pillar result (`score`, `available`, `status`, `details`: `pmv`, `ppd`, `model`).
-  - `humidity`: Pillar result (`score`, `available`, `status`, `details`: `dew_point`, `rh_score`, `dp_score`, `model`).
   - `air_quality`: Pillar result (`score`, `available`, `status`, `details`: `co2_instant`, `co2_ema`, `score_instant`, `score_ema`).
   - `safety`: Safety assessment (`mold_risk`, `mold_exposure`, `condensation_margin`, `applied_cap`).
   - `issues`: List of active machine-readable issue codes.
