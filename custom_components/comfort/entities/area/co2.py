@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
-from homeassistant.const import CONCENTRATION_PARTS_PER_MILLION
+from homeassistant.const import UnitOfRatio
 
 from ...coordinator import ComfortDataUpdateCoordinator
 from .base import ComfortAreaBaseSensor
@@ -43,7 +43,7 @@ class ComfortAreaCo2Sensor(ComfortAreaBaseSensor):
     @property
     def native_unit_of_measurement(self) -> str | None:
         """Return ppm only when a source sensor is configured."""
-        return CONCENTRATION_PARTS_PER_MILLION if self._co2_configured else None
+        return UnitOfRatio.PARTS_PER_MILLION if self._co2_configured else None
 
     @property
     def native_value(self):
