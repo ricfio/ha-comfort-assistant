@@ -47,12 +47,6 @@ class ComfortAreaScoreSensor(ComfortAreaBaseSensor):
                 "status": ev.thermal.status,
                 "details": ev.thermal.details,
             },
-            "humidity": {
-                "score": ev.humidity.score,
-                "available": ev.humidity.available,
-                "status": ev.humidity.status,
-                "details": ev.humidity.details,
-            },
             "air_quality": {
                 "score": ev.air_quality.score,
                 "available": ev.air_quality.available,

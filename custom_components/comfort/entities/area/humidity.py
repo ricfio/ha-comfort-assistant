@@ -61,6 +61,10 @@ class ComfortIndoorHumiditySensor(
         elif data.humidity_absolute is not None and data.humidity_absolute_delta is not None:
             ext_abs = round(data.humidity_absolute - data.humidity_absolute_delta, 2)
 
+        humidity_pillar = getattr(data, "humidity_pillar", None)
+        if not humidity_pillar and data.evaluation:
+            humidity_pillar = data.evaluation.humidity
+
         return {
             "humidity_indoor": data.humidity,
             "humidity_outdoor": data.outdoor_humidity,
@@ -80,4 +84,7 @@ class ComfortIndoorHumiditySensor(
             "color": color_map.get(status, "grey"),
             "hex_color": hex_color_map.get(status, "#95a5a6"),
             "source_entity": data.humidity_entity_id,
+            "score": humidity_pillar.score if humidity_pillar else None,
+            "available": humidity_pillar.available if humidity_pillar else False,
+            "details": humidity_pillar.details if humidity_pillar else None,
         }

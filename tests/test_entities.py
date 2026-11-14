@@ -14,6 +14,7 @@ from custom_components.comfort.coordinator import (
     AreaComfortData,
     ComfortDataUpdateCoordinator,
 )
+from custom_components.comfort.engine.types import PillarResult
 from custom_components.comfort.entities import (
     TemperatureMetricMixin,
     RelativeHumidityMetricMixin,
@@ -285,6 +286,12 @@ async def test_indoor_humidity_sensor(hass: HomeAssistant):
             dew_point=10.1,
             ventilation_advice="ventilate",
             humidity_entity_id="sensor.living_room_humidity",
+            humidity_pillar=PillarResult(
+                score=100.0,
+                available=True,
+                status="comfortable",
+                details={"dew_point": 10.1, "rh_score": 100, "dp_score": 100, "model": "rh_dp"},
+            ),
         )
     }
     sensor = ComfortIndoorHumiditySensor(
@@ -306,4 +313,12 @@ async def test_indoor_humidity_sensor(hass: HomeAssistant):
     assert attrs["dew_point_indoor"] == 10.1
     assert attrs["ventilation_effective"] is True
     assert attrs["status"] == "comfortable"
+    assert attrs["score"] == 100.0
+    assert attrs["available"] is True
+    assert attrs["details"] == {
+        "dew_point": 10.1,
+        "rh_score": 100,
+        "dp_score": 100,
+        "model": "rh_dp",
+    }
 

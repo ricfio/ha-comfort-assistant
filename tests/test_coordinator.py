@@ -630,7 +630,6 @@ async def test_area_score_sensor_entity(
     assert "score_raw" in attrs
     assert "confidence" in attrs
     assert "thermal" in attrs
-    assert "humidity" in attrs
     assert "air_quality" in attrs
     assert "safety" in attrs
     assert "issues" in attrs
