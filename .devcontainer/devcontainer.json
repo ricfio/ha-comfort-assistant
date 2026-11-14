@@ -50,7 +50,7 @@
   // Use 'postCreateCommand' to run commands after the container is created.
   // "postCreateCommand": "pip3 install --user -r requirements.txt",
   // "postCreateCommand": "poetry update && poetry run pre-commit install",
-  "postCreateCommand": "npm install -g @anthropic-ai/claude-code",
+  "postCreateCommand": "python -m pip install -r requirements_test.txt && npm install -g @anthropic-ai/claude-code",
   // Comment out to connect as root instead. More info: https://aka.ms/vscode-remote/containers/non-root.
   // "runArgs": ["--user", "1000:1000"],
   "runArgs": [
