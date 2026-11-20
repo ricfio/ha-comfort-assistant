@@ -1,3 +1,8 @@
+---
+name: engine-redesign
+description: engine_redesign
+disable-model-invocation: true
+---
 # Comfort Assistant — Redesign dell'Engine (prompt unificato v1.0)
 
 > Questo file è **autosufficiente**: contiene regole operative, decisioni chiuse, contratti, numeri, algoritmi normativi e specifica di tutte le 9 fasi.
