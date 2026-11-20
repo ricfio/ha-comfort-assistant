@@ -49,7 +49,12 @@ from .engine import (
     PillarResult,
     SafetyResult,
 )
-from .engine.adapter import build_snapshot, build_config, parse_float
+from .engine.adapter import (
+    build_snapshot,
+    build_config,
+    parse_float,
+    parse_hvac_sensor_state,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -420,7 +425,9 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                 state = self.hass.states.get(area_data.heating_sensor_entity_id)
                 if state and state.state not in ("unknown", "unavailable"):
                     heating_raw = state.state
-                    heating_on = state.state in ("on", "true", "1")
+                    heating_on = parse_hvac_sensor_state(
+                        area_data.heating_sensor_entity_id, state.state, "heat"
+                    )
             area_data.heating_on = heating_on
 
             cooling_raw = None
@@ -429,7 +436,9 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                 state = self.hass.states.get(area_data.cooling_sensor_entity_id)
                 if state and state.state not in ("unknown", "unavailable"):
                     cooling_raw = state.state
-                    cooling_on = state.state in ("on", "true", "1")
+                    cooling_on = parse_hvac_sensor_state(
+                        area_data.cooling_sensor_entity_id, state.state, "cool"
+                    )
             area_data.cooling_on = cooling_on
 
             dehumidification_raw = None
@@ -440,7 +449,11 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                 )
                 if state and state.state not in ("unknown", "unavailable"):
                     dehumidification_raw = state.state
-                    dehumidification_on = state.state in ("on", "true", "1")
+                    dehumidification_on = parse_hvac_sensor_state(
+                        area_data.dehumidification_sensor_entity_id,
+                        state.state,
+                        "dry",
+                    )
             area_data.dehumidification_on = dehumidification_on
 
             co2_raw = None

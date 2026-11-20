@@ -57,6 +57,33 @@ def parse_bool(value: Any) -> bool | None:
     return None
 
 
+def parse_hvac_mode(value: Any, expected_mode: str) -> bool | None:
+    """Match a climate entity state to a supported HVAC mode.
+
+    Known climate modes that do not match the requested mode are inactive;
+    unknown and unavailable states remain unknown.
+    """
+    if not isinstance(value, str):
+        return None
+    mode = value.strip().lower()
+    if mode in ("unknown", "unavailable", ""):
+        return None
+    if mode not in {"off", "heat", "cool", "auto", "dry", "fan_only"}:
+        return None
+    return mode == expected_mode
+
+
+def parse_hvac_sensor_state(
+    entity_id: str, value: Any, expected_mode: str
+) -> bool | None:
+    """Read either an on/off sensor or a climate entity's selected mode."""
+    if entity_id.startswith("climate."):
+        return parse_hvac_mode(value, expected_mode)
+    if isinstance(value, str):
+        return value in ("on", "true", "1")
+    return False
+
+
 def parse_window_state(value: Any) -> WindowState:
     """Parse a WindowState from various HA state representations.
 

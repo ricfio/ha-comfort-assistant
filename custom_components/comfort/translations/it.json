@@ -40,9 +40,9 @@
             "co2_sensor": "Rileva il livello di CO₂ nell'area",
             "presence_sensor": "Rileva la presenza nell'area",
             "window_sensor": "Indica se una finestra dell'area è aperta",
-            "heating_sensor": "Indica se il riscaldamento è acceso",
-            "cooling_sensor": "Indica se il raffrescamento è acceso",
-            "dehumidification_sensor": "Indica se la deumidificazione è accesa"
+            "heating_sensor": "Sensore binario oppure climate con modalità corrente heat",
+            "cooling_sensor": "Sensore binario oppure climate con modalità corrente cool",
+            "dehumidification_sensor": "Sensore binario oppure climate con modalità corrente dry"
           }
       }
     },

@@ -128,7 +128,7 @@ def _get_area_sensor_selectors(
             CONF_HEATING_SENSOR,
             selector.EntitySelector(
                 selector.EntitySelectorConfig(
-                    domain="binary_sensor",
+                    domain=["binary_sensor", "climate"],
                     exclude_entities=indoor_excluded,
                 )
             ),
@@ -137,7 +137,7 @@ def _get_area_sensor_selectors(
             CONF_COOLING_SENSOR,
             selector.EntitySelector(
                 selector.EntitySelectorConfig(
-                    domain="binary_sensor",
+                    domain=["binary_sensor", "climate"],
                     exclude_entities=indoor_excluded,
                 )
             ),
@@ -146,7 +146,7 @@ def _get_area_sensor_selectors(
             CONF_DEHUMIDIFICATION_SENSOR,
             selector.EntitySelector(
                 selector.EntitySelectorConfig(
-                    domain="binary_sensor",
+                    domain=["binary_sensor", "climate"],
                     exclude_entities=indoor_excluded,
                 )
             ),

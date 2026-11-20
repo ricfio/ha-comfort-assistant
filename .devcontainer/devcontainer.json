@@ -45,6 +45,8 @@
   "mounts": [
     // SSH keys
     "source=${localEnv:HOME}/.ssh,target=/home/vscode/.ssh,type=bind,consistency=cached",
+    // Home Assistant (production) - see scripts/deploy-ha.sh
+    "source=/homeassistant/config/custom_components/comfort,target=/homeassistant/config/custom_components/comfort,type=bind,consistency=cached",
     // Persists Claude Code login and config across container rebuilds
     "source=claude-code-config-${devcontainerId},target=/home/vscode/.claude,type=volume"
   ],

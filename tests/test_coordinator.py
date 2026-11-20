@@ -430,6 +430,32 @@ async def test_area_heating_cooling_dehumidification_sensor_entities(
     )
 
 
+async def test_climate_modes_are_used_for_area_hvac_states(
+    hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
+):
+    """Climate states map to the matching heating, cooling, and dry flags."""
+    mock_states("climate.living_room_ac", "dry")
+    config = {**mock_config_entry.data, **mock_config_entry.options}
+    config["internal"] = {
+        "areas": [
+            {
+                "area_id": "living_room",
+                "heating_sensor": "climate.living_room_ac",
+                "cooling_sensor": "climate.living_room_ac",
+                "dehumidification_sensor": "climate.living_room_ac",
+            }
+        ]
+    }
+
+    coordinator = ComfortDataUpdateCoordinator(hass, config)
+    await coordinator.async_setup()
+
+    living = coordinator.data["living_room"]
+    assert living.heating_on is False
+    assert living.cooling_on is False
+    assert living.dehumidification_on is True
+
+
 async def test_coordinator_co2_sensor(
     hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
 ):
