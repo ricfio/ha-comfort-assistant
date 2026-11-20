@@ -15,42 +15,44 @@
     }
   },
 
-  "mounts": [
-    // SSH keys
-    "source=${localEnv:HOME}/.ssh,target=/home/vscode/.ssh,type=bind,consistency=cached",
-    // Home Assistant (production)
-    "source=/homeassistant/config/custom_components/comfort,target=/homeassistant/config/custom_components/comfort,type=bind,consistency=cached"
-  ],
-
   // Set *default* container specific settings.json values on container create.
   "customizations": {
     "vscode": {
+      // Add the IDs of extensions you want installed when the container is created.
+      "extensions": [
+        "ms-python.python",
+        "ms-azuretools.vscode-docker",
+        "github.vscode-github-actions",
+        "mhutchie.git-graph",
+        "Anthropic.claude-code",
+        "openai.chatgpt"
+      ],
       "settings": {
         "claudeCode.environmentVariables": [
           { "name": "ANTHROPIC_BASE_URL", "value": "http://host.docker.internal:8082" },
           { "name": "ANTHROPIC_AUTH_TOKEN", "value": "freecc" },
           { "name": "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY", "value": "1" }
-        ]
-      },
-      // Add the IDs of extensions you want installed when the container is created.
-      "extensions": [
-        "ms-python.python",
-        "ms-python.vscode-pylance",
-        "ms-azuretools.vscode-docker",
-        "github.vscode-github-actions",
-        "mhutchie.git-graph",
-        "Anthropic.claude-code"
-      ]
+        ],
+        "python.defaultInterpreterPath": "/usr/local/bin/python"
+      }
     }
   },
 
   // Use 'forwardPorts' to make a list of ports inside the container available locally.
   // "forwardPorts": [],
 
+  // Mounts
+  "mounts": [
+    // SSH keys
+    "source=${localEnv:HOME}/.ssh,target=/home/vscode/.ssh,type=bind,consistency=cached",
+    // Persists Claude Code login and config across container rebuilds
+    "source=claude-code-config-${devcontainerId},target=/home/vscode/.claude,type=volume"
+  ],
+
   // Use 'postCreateCommand' to run commands after the container is created.
   // "postCreateCommand": "pip3 install --user -r requirements.txt",
   // "postCreateCommand": "poetry update && poetry run pre-commit install",
-  "postCreateCommand": "python -m venv --clear .venv && .venv/bin/python -m pip install -r requirements_test.txt && npm install -g @anthropic-ai/claude-code",
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
   // Comment out to connect as root instead. More info: https://aka.ms/vscode-remote/containers/non-root.
   // "runArgs": ["--user", "1000:1000"],
   "runArgs": [
