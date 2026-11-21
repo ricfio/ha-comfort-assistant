@@ -520,7 +520,7 @@ async def test_devices_registered_without_connectivity_links(
     # Root represents the Comfort Assistant service for this config entry.
     root = device_reg.async_get_device(identifiers={(DOMAIN, entry_id)})
     assert root is not None
-    assert root.name == "Home"
+    assert root.name == "Comfort Service"
     assert root.entry_type == DeviceEntryType.SERVICE
     assert entry_id in root.config_entries
 
@@ -599,7 +599,7 @@ async def test_device_root_renamed_on_migrated_entry(
     )
     assert root is not None
     assert root.id == old_device.id
-    assert root.name == "Home"
+    assert root.name == "Comfort Service"
 
     # Indoor Comfort remains a separate device without a connectivity link.
     indoor = device_reg.async_get_device(
