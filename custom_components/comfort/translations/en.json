@@ -168,6 +168,9 @@
       "home_dew_point": {
         "name": "Home Dew Point"
       },
+      "home_co2": {
+        "name": "Home CO₂"
+      },
       "home_alerts": {
         "name": "Home Alerts"
       },

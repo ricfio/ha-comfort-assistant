@@ -28,6 +28,7 @@ from custom_components.comfort.entities import (
     ComfortGroupRelativeHumiditySensor,
     ComfortGroupAbsoluteHumiditySensor,
     ComfortGroupDewPointSensor,
+    ComfortGroupCo2Sensor,
     ComfortIndoorHumiditySensor,
 )
 
@@ -183,17 +184,21 @@ async def test_group_sensors_average_coordinator_data(hass: HomeAssistant):
             dew_point=11.0,
         ),
     }
+    coordinator.data["living_room"].co2_ppm = 800.0
+    coordinator.data["bedroom"].co2_ppm = 1200.0
     area_ids = ["living_room", "bedroom"]
 
     temperature = ComfortGroupTemperatureSensor(coordinator, area_ids)
     humidity = ComfortGroupRelativeHumiditySensor(coordinator, area_ids)
     absolute_humidity = ComfortGroupAbsoluteHumiditySensor(coordinator, area_ids)
     dew_point = ComfortGroupDewPointSensor(coordinator, area_ids)
+    co2 = ComfortGroupCo2Sensor(coordinator, area_ids)
 
     assert temperature.native_value == 20.25
     assert humidity.native_value == 55.0
     assert absolute_humidity.native_value == 9.8
     assert dew_point.native_value == 10.8
+    assert co2.native_value == 1000.0
 
 
 async def test_group_sensors_skip_areas_without_data(hass: HomeAssistant):

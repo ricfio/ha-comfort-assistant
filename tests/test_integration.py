@@ -31,6 +31,7 @@ from custom_components.comfort.const import (
     CONF_INTERNAL_AREAS,
     CONF_TEMP,
     CONF_TEMPERATURE_SENSOR,
+    CONF_CO2_SENSOR,
     CONF_THRESHOLDS,
 )
 from custom_components.comfort.coordinator import ComfortDataUpdateCoordinator
@@ -185,11 +186,13 @@ def _two_areas_entry() -> MockConfigEntry:
                         CONF_AREA_ID: "living_room",
                         CONF_TEMPERATURE_SENSOR: "sensor.living_room_temperature",
                         CONF_HUMIDITY_SENSOR: "sensor.living_room_humidity",
+                        CONF_CO2_SENSOR: "sensor.living_room_co2",
                     },
                     {
                         CONF_AREA_ID: "bedroom",
                         CONF_TEMPERATURE_SENSOR: "sensor.bedroom_temperature",
                         CONF_HUMIDITY_SENSOR: "sensor.bedroom_humidity",
+                        CONF_CO2_SENSOR: "sensor.bedroom_co2",
                     },
                 ]
             },
@@ -443,17 +446,20 @@ async def test_group_sensors_aggregate_from_coordinator(
     mock_states("sensor.living_room_humidity", "50.0")
     mock_states("sensor.bedroom_temperature", "19.0")
     mock_states("sensor.bedroom_humidity", "55.0")
+    mock_states("sensor.living_room_co2", "800")
+    mock_states("sensor.bedroom_co2", "1200")
 
     mock_config_entry = _two_areas_entry()
     mock_config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
 
-    # All four aggregates average both areas' coordinator values.
+    # Home aggregates average the available values from both areas.
     assert float(hass.states.get("sensor.comfort_home_temperature").state) == 20.25
     assert float(hass.states.get("sensor.comfort_home_relative_humidity").state) == 52.5
     assert float(hass.states.get("sensor.comfort_home_absolute_humidity").state) > 0
     assert float(hass.states.get("sensor.comfort_home_dew_point").state) > 0
+    assert float(hass.states.get("sensor.comfort_home_co2").state) == 1000.0
 
     # Rename the living room comfort entity as a user would from the UI.
     # The old implementation scraped ids like this one: once renamed, the
@@ -497,6 +503,7 @@ async def test_group_sensors_unknown_without_area_data(
     assert hass.states.get("sensor.comfort_home_relative_humidity").state == "unknown"
     assert hass.states.get("sensor.comfort_home_absolute_humidity").state == "unknown"
     assert hass.states.get("sensor.comfort_home_dew_point").state == "unknown"
+    assert hass.states.get("sensor.comfort_home_co2").state == "unknown"
 
 
 async def test_devices_registered_without_connectivity_links(

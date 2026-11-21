@@ -168,6 +168,9 @@
       "home_dew_point": {
         "name": "Punto di rugiada casa"
       },
+      "home_co2": {
+        "name": "CO₂ media casa"
+      },
       "home_alerts": {
         "name": "Avvisi casa"
       },
