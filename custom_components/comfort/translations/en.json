@@ -267,6 +267,11 @@
       "ventilation_min_humidity": {
         "name": "Ventilation Min Indoor Humidity"
       }
+    },
+    "button": {
+      "reset_history": {
+        "name": "Reset historical data"
+      }
     }
   },
   "services": {

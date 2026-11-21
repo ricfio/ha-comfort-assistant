@@ -9,6 +9,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import (
@@ -45,6 +46,8 @@ from .engine import (
     WindowAdvice,
     evaluate,
     EngineState,
+    MoldRisk,
+    ScoreLevel,
     ExpectedInputs,
     OutdoorConditions,
     AreaEvaluation,
@@ -128,7 +131,9 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
     configuration) and ``config_entry.options`` (thresholds/overrides).
     """
 
-    def __init__(self, hass: HomeAssistant, config: dict) -> None:
+    def __init__(
+        self, hass: HomeAssistant, config: dict, storage_key: str = "comfort"
+    ) -> None:
         super().__init__(
             hass,
             _LOGGER,
@@ -149,6 +154,7 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
         self._measurement_history: dict[
             str, dict[str, list[tuple[datetime, float]]]
         ] = {}
+        self._history_store = Store(hass, 1, f"{DOMAIN}_{storage_key}_history")
         self.trend_windows: tuple[int, ...] = ()
         self.set_trend_windows(self.config)
 
@@ -211,10 +217,90 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
 
     async def async_setup(self) -> None:
         """Initialize areas and set up state change listeners."""
+        await self._async_restore_history()
         await self._async_update_areas()
         self._setup_listeners()
         # Route the initial computation through the standard refresh
         # path so the base class assigns data and notifies listeners.
+        await self.async_refresh()
+
+    async def _async_restore_history(self) -> None:
+        """Restore measurement samples and accumulated engine state."""
+        saved = await self._history_store.async_load()
+        if not isinstance(saved, dict):
+            return
+        now = dt_util.utcnow()
+        cutoff = now - timedelta(minutes=max(self.trend_windows) + 2)
+        for area_id, metrics in saved.get("measurements", {}).items():
+            if not isinstance(metrics, dict):
+                continue
+            restored = {}
+            for metric, samples in metrics.items():
+                valid = []
+                for sample in samples if isinstance(samples, list) else []:
+                    try:
+                        at = dt_util.parse_datetime(sample[0])
+                        value = float(sample[1])
+                    except (TypeError, ValueError, IndexError):
+                        continue
+                    if at is not None and cutoff <= at <= now:
+                        valid.append((at, value))
+                if valid:
+                    restored[metric] = sorted(valid, key=lambda item: item[0])
+            if restored:
+                self._measurement_history[area_id] = restored
+        for area_id, raw in saved.get("engine", {}).items():
+            if not isinstance(raw, dict):
+                continue
+            try:
+                self._engine_states[area_id] = EngineState(
+                    mold_exposure=float(raw.get("mold_exposure", 0)),
+                    mold_risk=(
+                        MoldRisk(raw["mold_risk"]) if raw.get("mold_risk") else None
+                    ),
+                    co2_ema=raw.get("co2_ema"),
+                    smoothed_score=raw.get("smoothed_score"),
+                    level=ScoreLevel(raw["level"]) if raw.get("level") else None,
+                    last_evaluated_at=(
+                        dt_util.parse_datetime(raw["last_evaluated_at"])
+                        if raw.get("last_evaluated_at")
+                        else None
+                    ),
+                )
+            except (TypeError, ValueError):
+                continue
+
+    def _async_save_history(self) -> None:
+        """Schedule persistence of the rolling measurement and engine state."""
+        measurements = {
+            area_id: {
+                metric: [[at.isoformat(), value] for at, value in samples]
+                for metric, samples in metrics.items()
+            }
+            for area_id, metrics in self._measurement_history.items()
+        }
+        engine = {
+            area_id: {
+                "mold_exposure": state.mold_exposure,
+                "mold_risk": state.mold_risk.value if state.mold_risk else None,
+                "co2_ema": state.co2_ema,
+                "smoothed_score": state.smoothed_score,
+                "level": state.level.value if state.level else None,
+                "last_evaluated_at": state.last_evaluated_at.isoformat()
+                if state.last_evaluated_at
+                else None,
+            }
+            for area_id, state in self._engine_states.items()
+        }
+        self._history_store.async_delay_save(
+            lambda: {"measurements": measurements, "engine": engine}, 2
+        )
+
+    async def async_reset_history(self) -> None:
+        """Clear all persisted and in-memory history, then refresh entities."""
+        self._measurement_history.clear()
+        self._engine_states.clear()
+        await self._history_store.async_remove()
         await self.async_refresh()
 
     async def _async_update_areas(self) -> None:
@@ -627,6 +713,7 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
             area_data.air_quality = evaluation.air_quality
             area_data.safety = evaluation.safety
 
+        self._async_save_history()
         return self._areas_data
 
 

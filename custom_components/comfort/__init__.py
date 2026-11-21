@@ -16,7 +16,7 @@ from .const import (
 from .coordinator import ComfortDataUpdateCoordinator
 from .helpers import normalize_area_configs
 
-PLATFORMS = ["sensor", "number"]
+PLATFORMS = ["sensor", "number", "button"]
 
 
 async def async_handle_force_refresh(call: ServiceCall) -> None:
@@ -76,6 +76,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         hass.async_create_task(
             discovery.async_load_platform(hass, "number", DOMAIN, {}, config)
         )
+        hass.async_create_task(
+            discovery.async_load_platform(hass, "button", DOMAIN, {}, config)
+        )
     return True
 
 
@@ -111,7 +114,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # One shared coordinator per entry: the platforms retrieve it
     # instead of creating one each (duplicate listeners, double
     # recalculation on every state change).
-    coordinator = ComfortDataUpdateCoordinator(hass, {**entry.data, **entry.options})
+    coordinator = ComfortDataUpdateCoordinator(
+        hass, {**entry.data, **entry.options}, storage_key=entry.entry_id
+    )
     hass.data[DOMAIN][entry.entry_id] = {"coordinator": coordinator}
     await coordinator.async_setup()
 
