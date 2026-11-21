@@ -19,7 +19,7 @@ To provide comprehensive comfort evaluation without entity proliferation, each a
   - `change_<window>m`: Difference from the reading at the configured window (`float`, °C; `null` until enough samples are available)
   - `trend_<window>m`: Average rate of change over that window (`float`, °C/min)
 
-### 2. Relative Humidity (`sensor.comfort_<area>_relative_humidity`)
+### 2. Humidity (`sensor.comfort_<area>_humidity`)
 - **Device Class:** `humidity`
 - **Unit of Measurement:** `%`
 - **Attributes:**

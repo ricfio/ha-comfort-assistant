@@ -17,15 +17,15 @@ from custom_components.comfort.coordinator import (
 from custom_components.comfort.engine.types import PillarResult
 from custom_components.comfort.entities import (
     TemperatureMetricMixin,
-    RelativeHumidityMetricMixin,
+    HumidityMetricMixin,
     AbsoluteHumidityMetricMixin,
     DewPointMetricMixin,
     ComfortOutdoorTemperatureSensor,
-    ComfortOutdoorRelativeHumiditySensor,
+    ComfortOutdoorHumiditySensor,
     ComfortOutdoorAbsoluteHumiditySensor,
     ComfortOutdoorDewPointSensor,
     ComfortGroupTemperatureSensor,
-    ComfortGroupRelativeHumiditySensor,
+    ComfortGroupHumiditySensor,
     ComfortGroupAbsoluteHumiditySensor,
     ComfortGroupDewPointSensor,
     ComfortGroupCo2Sensor,
@@ -37,7 +37,7 @@ class DummyTempEntity(TemperatureMetricMixin):
     pass
 
 
-class DummyHumEntity(RelativeHumidityMetricMixin):
+class DummyHumEntity(HumidityMetricMixin):
     pass
 
 
@@ -72,7 +72,7 @@ def test_metric_mixins(
     "sensor_cls",
     [
         ComfortOutdoorTemperatureSensor,
-        ComfortOutdoorRelativeHumiditySensor,
+        ComfortOutdoorHumiditySensor,
         ComfortOutdoorAbsoluteHumiditySensor,
         ComfortOutdoorDewPointSensor,
     ],
@@ -102,7 +102,7 @@ async def test_outdoor_sensors_fall_back_to_configured_weather(
     temperature = ComfortOutdoorTemperatureSensor(
         hass, weather_entity="weather.configured_home"
     )
-    humidity = ComfortOutdoorRelativeHumiditySensor(
+    humidity = ComfortOutdoorHumiditySensor(
         hass, weather_entity="weather.configured_home"
     )
     dew_point = ComfortOutdoorDewPointSensor(
@@ -147,7 +147,7 @@ async def test_outdoor_sensors_without_weather_have_no_fallback(
     )
 
     temperature = ComfortOutdoorTemperatureSensor(hass)
-    humidity = ComfortOutdoorRelativeHumiditySensor(hass)
+    humidity = ComfortOutdoorHumiditySensor(hass)
 
     assert temperature.native_value is None
     assert humidity.native_value is None
@@ -189,7 +189,7 @@ async def test_group_sensors_average_coordinator_data(hass: HomeAssistant):
     area_ids = ["living_room", "bedroom"]
 
     temperature = ComfortGroupTemperatureSensor(coordinator, area_ids)
-    humidity = ComfortGroupRelativeHumiditySensor(coordinator, area_ids)
+    humidity = ComfortGroupHumiditySensor(coordinator, area_ids)
     absolute_humidity = ComfortGroupAbsoluteHumiditySensor(coordinator, area_ids)
     dew_point = ComfortGroupDewPointSensor(coordinator, area_ids)
     co2 = ComfortGroupCo2Sensor(coordinator, area_ids)
@@ -210,7 +210,7 @@ async def test_group_sensors_skip_areas_without_data(hass: HomeAssistant):
     }
 
     temperature = ComfortGroupTemperatureSensor(coordinator, ["living_room", "bedroom"])
-    humidity = ComfortGroupRelativeHumiditySensor(
+    humidity = ComfortGroupHumiditySensor(
         coordinator, ["living_room", "bedroom"]
     )
     # Neither area has data: the aggregation stays unknown.

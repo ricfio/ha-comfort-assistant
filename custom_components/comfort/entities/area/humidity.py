@@ -3,12 +3,12 @@ from __future__ import annotations
 from ...coordinator import ComfortDataUpdateCoordinator
 from ...helpers import format_value
 from ...psychrometrics import calculate_absolute_humidity
-from ..metrics import RelativeHumidityMetricMixin
+from ..metrics import HumidityMetricMixin
 from .base import ComfortAreaBaseSensor
 
 
 class ComfortIndoorHumiditySensor(
-    RelativeHumidityMetricMixin, ComfortAreaBaseSensor
+    HumidityMetricMixin, ComfortAreaBaseSensor
 ):
     """Area indoor humidity sensor with indoor/outdoor RH and AH, delta, and dew point attributes."""
 
@@ -25,7 +25,7 @@ class ComfortIndoorHumiditySensor(
             area_id,
             area_name,
             area_slug,
-            "relative_humidity",
+            "humidity",
             entry_id=entry_id,
         )
 

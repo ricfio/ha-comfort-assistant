@@ -332,7 +332,7 @@ async def test_area_selectors_exclude_comfort_entities(
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    comfort_sensor = entity_reg.async_get("sensor.comfort_living_room_relative_humidity")
+    comfort_sensor = entity_reg.async_get("sensor.comfort_living_room_humidity")
     assert comfort_sensor is not None
 
     result = await hass.config_entries.flow.async_init(
@@ -352,7 +352,7 @@ async def test_area_selectors_exclude_comfort_entities(
         if marker.schema == CONF_OUTDOOR_TEMPERATURE_SENSOR:
             temp_selector = schema[marker]
     assert temp_selector is not None
-    assert "sensor.comfort_living_room_relative_humidity" in (
+    assert "sensor.comfort_living_room_humidity" in (
         temp_selector.config["exclude_entities"]
     )
 

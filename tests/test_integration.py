@@ -134,7 +134,7 @@ async def test_outdoor_fallback_uses_configured_weather(
     state = hass.states.get("sensor.comfort_outdoor_temperature")
     assert state is not None
     assert float(state.state) == 12.5
-    state = hass.states.get("sensor.comfort_outdoor_relative_humidity")
+    state = hass.states.get("sensor.comfort_outdoor_humidity")
     assert state is not None
     assert float(state.state) == 70.0
 
@@ -456,7 +456,7 @@ async def test_group_sensors_aggregate_from_coordinator(
 
     # Home aggregates average the available values from both areas.
     assert float(hass.states.get("sensor.comfort_home_temperature").state) == 20.25
-    assert float(hass.states.get("sensor.comfort_home_relative_humidity").state) == 52.5
+    assert float(hass.states.get("sensor.comfort_home_humidity").state) == 52.5
     assert float(hass.states.get("sensor.comfort_home_absolute_humidity").state) > 0
     assert float(hass.states.get("sensor.comfort_home_dew_point").state) > 0
     assert float(hass.states.get("sensor.comfort_home_co2").state) == 1000.0
@@ -500,7 +500,7 @@ async def test_group_sensors_unknown_without_area_data(
     # The areas are configured but their sensors have no states: the
     # aggregates exist and report unknown, without errors.
     assert hass.states.get("sensor.comfort_home_temperature").state == "unknown"
-    assert hass.states.get("sensor.comfort_home_relative_humidity").state == "unknown"
+    assert hass.states.get("sensor.comfort_home_humidity").state == "unknown"
     assert hass.states.get("sensor.comfort_home_absolute_humidity").state == "unknown"
     assert hass.states.get("sensor.comfort_home_dew_point").state == "unknown"
     assert hass.states.get("sensor.comfort_home_co2").state == "unknown"

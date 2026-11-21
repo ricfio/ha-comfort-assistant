@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from homeassistant.core import HomeAssistant
 
-from ..metrics import RelativeHumidityMetricMixin
+from ..metrics import HumidityMetricMixin
 from .base import ComfortOutdoorBaseSensor
 
 
-class ComfortOutdoorRelativeHumiditySensor(  # type: ignore[misc]
-    RelativeHumidityMetricMixin, ComfortOutdoorBaseSensor
+class ComfortOutdoorHumiditySensor(  # type: ignore[misc]
+    HumidityMetricMixin, ComfortOutdoorBaseSensor
 ):
     """Outdoor relative humidity sensor."""
 
@@ -21,7 +21,7 @@ class ComfortOutdoorRelativeHumiditySensor(  # type: ignore[misc]
     ) -> None:
         super().__init__(
             hass,
-            "relative_humidity",
+            "humidity",
             outdoor_temperature_sensor,
             outdoor_humidity_sensor,
             weather_entity,

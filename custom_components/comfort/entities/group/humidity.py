@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from ...coordinator import ComfortDataUpdateCoordinator
 from ...engine import evaluate_humidity_status
-from ..metrics import RelativeHumidityMetricMixin
+from ..metrics import HumidityMetricMixin
 from .base import ComfortGroupSensorBase
 
 
-class ComfortGroupRelativeHumiditySensor(  # type: ignore[misc]
-    RelativeHumidityMetricMixin, ComfortGroupSensorBase
+class ComfortGroupHumiditySensor(  # type: ignore[misc]
+    HumidityMetricMixin, ComfortGroupSensorBase
 ):
     """Group aggregated relative humidity sensor with comfort status."""
 
@@ -23,7 +23,7 @@ class ComfortGroupRelativeHumiditySensor(  # type: ignore[misc]
         super().__init__(
             coordinator,
             area_ids,
-            "relative_humidity",
+            "humidity",
             entry_id=entry_id,
             entry_title=entry_title,
         )

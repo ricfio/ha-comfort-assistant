@@ -1,13 +1,13 @@
 from .metrics import (
     TemperatureMetricMixin,
-    RelativeHumidityMetricMixin,
+    HumidityMetricMixin,
     AbsoluteHumidityMetricMixin,
     DewPointMetricMixin,
 )
 from .outdoor import (
     ComfortOutdoorBaseSensor,
     ComfortOutdoorTemperatureSensor,
-    ComfortOutdoorRelativeHumiditySensor,
+    ComfortOutdoorHumiditySensor,
     ComfortOutdoorAbsoluteHumiditySensor,
     ComfortOutdoorDewPointSensor,
 )
@@ -15,7 +15,7 @@ from .group import (
     ComfortBaseGroupSensor,
     ComfortGroupSensorBase,
     ComfortGroupTemperatureSensor,
-    ComfortGroupRelativeHumiditySensor,
+    ComfortGroupHumiditySensor,
     ComfortGroupAbsoluteHumiditySensor,
     ComfortGroupDewPointSensor,
     ComfortGroupAlertsSensor,
@@ -40,18 +40,18 @@ from .area import (
 
 __all__ = [
     "TemperatureMetricMixin",
-    "RelativeHumidityMetricMixin",
+    "HumidityMetricMixin",
     "AbsoluteHumidityMetricMixin",
     "DewPointMetricMixin",
     "ComfortOutdoorBaseSensor",
     "ComfortOutdoorTemperatureSensor",
-    "ComfortOutdoorRelativeHumiditySensor",
+    "ComfortOutdoorHumiditySensor",
     "ComfortOutdoorAbsoluteHumiditySensor",
     "ComfortOutdoorDewPointSensor",
     "ComfortBaseGroupSensor",
     "ComfortGroupSensorBase",
     "ComfortGroupTemperatureSensor",
-    "ComfortGroupRelativeHumiditySensor",
+    "ComfortGroupHumiditySensor",
     "ComfortGroupAbsoluteHumiditySensor",
     "ComfortGroupDewPointSensor",
     "ComfortGroupAlertsSensor",

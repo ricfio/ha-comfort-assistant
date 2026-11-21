@@ -19,11 +19,11 @@ from .coordinator import ComfortDataUpdateCoordinator, async_get_shared_coordina
 from .helpers import validate_outdoor_sensors
 from .entities import (
     ComfortOutdoorTemperatureSensor,
-    ComfortOutdoorRelativeHumiditySensor,
+    ComfortOutdoorHumiditySensor,
     ComfortOutdoorAbsoluteHumiditySensor,
     ComfortOutdoorDewPointSensor,
     ComfortGroupTemperatureSensor,
-    ComfortGroupRelativeHumiditySensor,
+    ComfortGroupHumiditySensor,
     ComfortGroupAbsoluteHumiditySensor,
     ComfortGroupDewPointSensor,
     ComfortGroupAlertsSensor,
@@ -62,7 +62,7 @@ def _create_outdoor_entities(
             weather_entity=weather_entity,
             entry_id=entry_id,
         ),
-        ComfortOutdoorRelativeHumiditySensor(
+        ComfortOutdoorHumiditySensor(
             hass,
             outdoor_temperature_sensor,
             outdoor_humidity_sensor,
@@ -103,7 +103,7 @@ def _create_home_entities(
         ComfortGroupTemperatureSensor(
             coordinator, area_ids, entry_id=entry_id, entry_title=entry_title
         ),
-        ComfortGroupRelativeHumiditySensor(
+        ComfortGroupHumiditySensor(
             coordinator, area_ids, entry_id=entry_id, entry_title=entry_title
         ),
         ComfortGroupAbsoluteHumiditySensor(

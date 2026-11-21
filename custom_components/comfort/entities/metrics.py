@@ -11,8 +11,8 @@ class TemperatureMetricMixin:
     _attr_native_unit_of_measurement: str | None = "°C"
 
 
-class RelativeHumidityMetricMixin:
-    """Mixin for relative humidity metrics."""
+class HumidityMetricMixin:
+    """Mixin for humidity metrics."""
 
     _attr_device_class: str | None = "humidity"
     _attr_native_unit_of_measurement: str | None = "%"
