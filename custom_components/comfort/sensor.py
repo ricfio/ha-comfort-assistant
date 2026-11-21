@@ -191,34 +191,6 @@ async def _async_setup_sensors(
         area_ids.append(area_id)
         entities.extend(
             [
-                ComfortAreaTemperatureSensor(
-                    coordinator,
-                    area_id,
-                    area_data.area_name,
-                    area_data.area_slug,
-                    entry_id=entry_id,
-                ),
-                ComfortIndoorHumiditySensor(
-                    coordinator,
-                    area_id,
-                    area_data.area_name,
-                    area_data.area_slug,
-                    entry_id=entry_id,
-                ),
-                ComfortAreaAbsoluteHumiditySensor(
-                    coordinator,
-                    area_id,
-                    area_data.area_name,
-                    area_data.area_slug,
-                    entry_id=entry_id,
-                ),
-                ComfortAreaDewPointSensor(
-                    coordinator,
-                    area_id,
-                    area_data.area_name,
-                    area_data.area_slug,
-                    entry_id=entry_id,
-                ),
                 ComfortAreaAlertsSensor(
                     coordinator,
                     area_id,
@@ -227,48 +199,6 @@ async def _async_setup_sensors(
                     entry_id=entry_id,
                 ),
                 ComfortAreaAdviceSensor(
-                    coordinator,
-                    area_id,
-                    area_data.area_name,
-                    area_data.area_slug,
-                    entry_id=entry_id,
-                ),
-                ComfortAreaWindowSensor(
-                    coordinator,
-                    area_id,
-                    area_data.area_name,
-                    area_data.area_slug,
-                    entry_id=entry_id,
-                ),
-                ComfortAreaHeatingSensor(
-                    coordinator,
-                    area_id,
-                    area_data.area_name,
-                    area_data.area_slug,
-                    entry_id=entry_id,
-                ),
-                ComfortAreaCoolingSensor(
-                    coordinator,
-                    area_id,
-                    area_data.area_name,
-                    area_data.area_slug,
-                    entry_id=entry_id,
-                ),
-                ComfortAreaDehumidificationSensor(
-                    coordinator,
-                    area_id,
-                    area_data.area_name,
-                    area_data.area_slug,
-                    entry_id=entry_id,
-                ),
-                ComfortAreaCo2Sensor(
-                    coordinator,
-                    area_id,
-                    area_data.area_name,
-                    area_data.area_slug,
-                    entry_id=entry_id,
-                ),
-                ComfortAreaPresenceSensor(
                     coordinator,
                     area_id,
                     area_data.area_name,
@@ -284,6 +214,74 @@ async def _async_setup_sensors(
                 ),
             ]
         )
+
+        if area_data.temperature_entity_id:
+            entities.append(
+                ComfortAreaTemperatureSensor(
+                    coordinator,
+                    area_id,
+                    area_data.area_name,
+                    area_data.area_slug,
+                    entry_id=entry_id,
+                )
+            )
+        if area_data.humidity_entity_id:
+            entities.append(
+                ComfortIndoorHumiditySensor(
+                    coordinator,
+                    area_id,
+                    area_data.area_name,
+                    area_data.area_slug,
+                    entry_id=entry_id,
+                )
+            )
+
+        # Absolute humidity and dew point need both indoor measurements.
+        if area_data.temperature_entity_id and area_data.humidity_entity_id:
+            entities.extend(
+                [
+                    ComfortAreaAbsoluteHumiditySensor(
+                        coordinator,
+                        area_id,
+                        area_data.area_name,
+                        area_data.area_slug,
+                        entry_id=entry_id,
+                    ),
+                    ComfortAreaDewPointSensor(
+                        coordinator,
+                        area_id,
+                        area_data.area_name,
+                        area_data.area_slug,
+                        entry_id=entry_id,
+                    ),
+                ]
+            )
+
+        # These entities represent configured source sensors. Do not create
+        # placeholder entities with a "not configured" state when a source is
+        # absent; the coordinator is rebuilt when the config entry reloads.
+        optional_sensors = (
+            (area_data.window_sensor_entity_id, ComfortAreaWindowSensor),
+            (area_data.heating_sensor_entity_id, ComfortAreaHeatingSensor),
+            (area_data.cooling_sensor_entity_id, ComfortAreaCoolingSensor),
+            (
+                area_data.dehumidification_sensor_entity_id,
+                ComfortAreaDehumidificationSensor,
+            ),
+            (area_data.co2_sensor_entity_id, ComfortAreaCo2Sensor),
+            (area_data.presence_sensor_entity_id, ComfortAreaPresenceSensor),
+        )
+        for source_entity_id, sensor_class in optional_sensors:
+            if source_entity_id:
+                entities.append(
+                    sensor_class(
+                        coordinator,
+                        area_id,
+                        area_data.area_name,
+                        area_data.area_slug,
+                        entry_id=entry_id,
+                    )
+                )
 
     entities.extend(
         _create_home_entities(
