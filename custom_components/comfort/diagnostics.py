@@ -57,6 +57,7 @@ def _area_evaluation_diagnostics(hass: HomeAssistant, entry_id: str) -> dict[str
                     "score": evaluation.humidity.score,
                     "available": evaluation.humidity.available,
                     "status": evaluation.humidity.status,
+                    "details": evaluation.humidity.details,
                 },
                 "air_quality": {
                     "score": evaluation.air_quality.score,

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from ...coordinator import ComfortDataUpdateCoordinator
 from ...helpers import format_value
-from ...psychrometrics import calculate_absolute_humidity
 from ..metrics import HumidityMetricMixin
 from .base import ComfortAreaBaseSensor
 
@@ -10,7 +9,7 @@ from .base import ComfortAreaBaseSensor
 class ComfortIndoorHumiditySensor(
     HumidityMetricMixin, ComfortAreaBaseSensor
 ):
-    """Area indoor humidity sensor with indoor/outdoor RH and AH, delta, and dew point attributes."""
+    """Area indoor humidity sensor with delta, dew point, and status attributes."""
 
     def __init__(
         self,
@@ -46,32 +45,17 @@ class ComfortIndoorHumiditySensor(
             "humid": "blue",
             "unknown": "grey",
         }
-        ext_abs = None
-        if data.outdoor_temperature is not None and data.outdoor_humidity is not None:
-            ext_abs = calculate_absolute_humidity(
-                data.outdoor_temperature, data.outdoor_humidity
-            )
-        elif data.humidity_absolute is not None and data.humidity_absolute_delta is not None:
-            ext_abs = round(data.humidity_absolute - data.humidity_absolute_delta, 2)
-
         humidity_pillar = getattr(data, "humidity_pillar", None)
         if not humidity_pillar and data.evaluation:
             humidity_pillar = data.evaluation.humidity
 
         return {
-            "humidity_indoor": data.humidity,
-            "humidity_outdoor": data.outdoor_humidity,
-            "absolute_humidity_indoor": data.humidity_absolute,
-            "absolute_humidity_outdoor": ext_abs,
-            "absolute_humidity_delta": format_value(
+            "delta": format_value(
                 data.humidity_absolute_delta, suffix=" g/m³", sign=True
             )
             if data.humidity_absolute_delta is not None
             else None,
-            "absolute_humidity_delta_raw": data.humidity_absolute_delta,
-            "temperature_indoor": data.temperature,
-            "temperature_outdoor": data.outdoor_temperature,
-            "dew_point_indoor": data.dew_point,
+            "dew_point": format_value(data.dew_point, suffix="°C"),
             "ventilation_effective": data.ventilation_advice == "ventilate",
             "status": status,
             "color": color_map.get(status, "grey"),
@@ -79,5 +63,4 @@ class ComfortIndoorHumiditySensor(
             **self.measurement_trend_attributes("humidity"),
             "score": humidity_pillar.score if humidity_pillar else None,
             "available": humidity_pillar.available if humidity_pillar else False,
-            "details": humidity_pillar.details if humidity_pillar else None,
         }
