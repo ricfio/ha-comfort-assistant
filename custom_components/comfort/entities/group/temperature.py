@@ -38,19 +38,12 @@ class ComfortGroupTemperatureSensor(TemperatureMetricMixin, ComfortGroupSensorBa
                 "hot": "red",
                 "unknown": "grey",
             }
-            hex_map = {
-                "cold": "#3498db",
-                "comfortable": "#2ecc71",
-                "hot": "#e74c3c",
-                "unknown": "#95a5a6",
-            }
             # Outdoor values come from the coordinator (configured
             # sensors/weather), not from the outdoor entity by id.
             outdoor_temperature, _ = self.coordinator.get_outdoor_values()
             return {
                 "status": status,
                 "color": color_map.get(status, "grey"),
-                "hex_color": hex_map.get(status, "#95a5a6"),
                 "outdoor_temperature": outdoor_temperature,
                 "temperature_delta_outdoor": round(val - outdoor_temperature, 2)
                 if outdoor_temperature is not None

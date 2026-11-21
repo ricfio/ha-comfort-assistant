@@ -68,17 +68,8 @@ class ComfortAreaCo2Sensor(ComfortAreaBaseSensor):
             "not_configured": "grey",
             "unknown": "grey",
         }
-        hex_color_map = {
-            "optimal": "#2ecc71",
-            "acceptable": "#f39c12",
-            "high": "#e67e22",
-            "critical": "#e74c3c",
-            "not_configured": "#95a5a6",
-            "unknown": "#95a5a6",
-        }
         return {
             "source_entity": data.co2_sensor_entity_id,
-            "status": status,
             "color": color_map.get(status, "grey"),
-            "hex_color": hex_color_map.get(status, "#95a5a6"),
+            "status": status,
         }

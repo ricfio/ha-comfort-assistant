@@ -39,15 +39,8 @@ class ComfortGroupRelativeHumiditySensor(  # type: ignore[misc]
                 "humid": "blue",
                 "unknown": "grey",
             }
-            hex_map = {
-                "dry": "#f39c12",
-                "comfortable": "#2ecc71",
-                "humid": "#3498db",
-                "unknown": "#95a5a6",
-            }
             return {
                 "status": status,
                 "color": color_map.get(status, "grey"),
-                "hex_color": hex_map.get(status, "#95a5a6"),
             }
         return {}

@@ -40,16 +40,9 @@ class ComfortAreaTemperatureSensor(TemperatureMetricMixin, ComfortAreaBaseSensor
             "hot": "red",
             "unknown": "grey",
         }
-        hex_color_map = {
-            "cold": "#3498db",
-            "comfortable": "#2ecc71",
-            "hot": "#e74c3c",
-            "unknown": "#95a5a6",
-        }
         return {
             "delta": format_value(data.temperature_delta, suffix="°C", sign=True),
             "status": status,
             "color": color_map.get(status, "grey"),
-            "hex_color": hex_color_map.get(status, "#95a5a6"),
             "source_entity": data.temperature_entity_id,
         }

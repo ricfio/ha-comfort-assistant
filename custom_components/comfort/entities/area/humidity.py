@@ -46,13 +46,6 @@ class ComfortIndoorHumiditySensor(
             "humid": "blue",
             "unknown": "grey",
         }
-        hex_color_map = {
-            "dry": "#f39c12",
-            "comfortable": "#2ecc71",
-            "humid": "#3498db",
-            "unknown": "#95a5a6",
-        }
-
         ext_abs = None
         if data.outdoor_temperature is not None and data.outdoor_humidity is not None:
             ext_abs = calculate_absolute_humidity(
@@ -82,7 +75,6 @@ class ComfortIndoorHumiditySensor(
             "ventilation_effective": data.ventilation_advice == "ventilate",
             "status": status,
             "color": color_map.get(status, "grey"),
-            "hex_color": hex_color_map.get(status, "#95a5a6"),
             "source_entity": data.humidity_entity_id,
             "score": humidity_pillar.score if humidity_pillar else None,
             "available": humidity_pillar.available if humidity_pillar else False,
