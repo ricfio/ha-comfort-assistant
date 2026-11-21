@@ -40,9 +40,9 @@
             "co2_sensor": "Rileva il livello di CO₂ nell'area",
             "presence_sensor": "Rileva la presenza nell'area",
             "window_sensor": "Indica se una finestra dell'area è aperta",
-            "heating_sensor": "Sensore binario oppure climate attivo in riscaldamento",
-            "cooling_sensor": "Sensore binario oppure climate attivo in raffrescamento",
-            "dehumidification_sensor": "Sensore binario oppure climate attivo in deumidificazione"
+            "heating_sensor": "Sensore binario di quest'area oppure entità climate attiva in riscaldamento; il climate può appartenere a un'altra area",
+            "cooling_sensor": "Sensore binario di quest'area oppure entità climate attiva in raffrescamento; il climate può appartenere a un'altra area",
+            "dehumidification_sensor": "Sensore binario di quest'area oppure entità climate attiva in deumidificazione; il climate può appartenere a un'altra area"
           }
       }
     },

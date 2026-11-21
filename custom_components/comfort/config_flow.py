@@ -41,6 +41,7 @@ from .const import (
 )
 from .flow_mixin import AreaStepMixin, optional_suggested_field
 from .helpers import (
+    async_detect_area_climate_entity,
     async_detect_area_entities,
     async_get_comfort_entity_ids,
     async_get_excluded_entity_ids,
@@ -55,6 +56,9 @@ def _get_area_sensor_selectors(
 ) -> tuple[tuple[str, selector.EntitySelector], ...]:
     outdoor_excluded = async_get_comfort_entity_ids(hass)
     indoor_excluded = async_get_excluded_entity_ids(hass, area_id)
+    hvac_excluded = async_get_excluded_entity_ids(
+        hass, area_id, allow_external_domains={"climate"}
+    )
     return (
         (
             CONF_OUTDOOR_TEMPERATURE_SENSOR,
@@ -129,7 +133,7 @@ def _get_area_sensor_selectors(
             selector.EntitySelector(
                 selector.EntitySelectorConfig(
                     domain=["binary_sensor", "climate"],
-                    exclude_entities=indoor_excluded,
+                    exclude_entities=hvac_excluded,
                 )
             ),
         ),
@@ -138,7 +142,7 @@ def _get_area_sensor_selectors(
             selector.EntitySelector(
                 selector.EntitySelectorConfig(
                     domain=["binary_sensor", "climate"],
-                    exclude_entities=indoor_excluded,
+                    exclude_entities=hvac_excluded,
                 )
             ),
         ),
@@ -147,7 +151,7 @@ def _get_area_sensor_selectors(
             selector.EntitySelector(
                 selector.EntitySelectorConfig(
                     domain=["binary_sensor", "climate"],
-                    exclude_entities=indoor_excluded,
+                    exclude_entities=hvac_excluded,
                 )
             ),
         ),
@@ -159,6 +163,8 @@ _AREA_DETECTED_KEYS: dict[str, str] = {
     CONF_TEMPERATURE_SENSOR: "temperature",
     CONF_HUMIDITY_SENSOR: "humidity",
     CONF_WINDOW_SENSOR: "window",
+    CONF_HEATING_SENSOR: "climate",
+    CONF_COOLING_SENSOR: "climate",
 }
 
 
@@ -169,9 +175,9 @@ def _area_field_default(
 ) -> Any:
     """Return the default of a per-area sensor field.
 
-    A sensor already configured for the area wins; temperature, humidity
-    and window fall back to the sensor detected from the area; every
-    other field is empty.
+    A sensor already configured for the area wins. Temperature, humidity,
+    window, heating, and cooling may fall back to an unambiguous source
+    detected from the area; other fields remain empty.
     """
     if value := current.get(key):
         return value
@@ -215,6 +221,9 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
     async def _async_get_area_defaults(self, area_id: str) -> dict[str, Any]:
         current = self._area_sensors.get(area_id, {})
         detected = await async_detect_area_entities(self.hass, area_id)
+        detected["climate"] = await async_detect_area_climate_entity(
+            self.hass, area_id
+        )
         return {
             key: _area_field_default(key, current, detected)
             for key, _ in _get_area_sensor_selectors(self.hass, area_id)

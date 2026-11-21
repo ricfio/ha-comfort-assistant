@@ -219,9 +219,16 @@ def async_get_comfort_entity_ids(hass: HomeAssistant) -> list[str]:
 
 
 def async_get_excluded_entity_ids(
-    hass: HomeAssistant, area_id: str | None = None
+    hass: HomeAssistant,
+    area_id: str | None = None,
+    *,
+    allow_external_domains: set[str] | None = None,
 ) -> list[str]:
-    """Return comfort entities plus entities belonging to other areas if area_id is given."""
+    """Return excluded entities for an area-scoped source selector.
+
+    Entities from other areas remain excluded unless their domain is explicitly
+    allowed for shared use. Comfort Assistant entities are always excluded.
+    """
     entity_reg = er.async_get(hass)
     device_reg = dr.async_get(hass)
 
@@ -234,7 +241,45 @@ def async_get_excluded_entity_ids(
                 device = device_reg.async_get(entry.device_id)
                 if device:
                     effective_area_id = device.area_id
-            if effective_area_id and effective_area_id != area_id:
+            if (
+                effective_area_id
+                and effective_area_id != area_id
+                and entry.domain not in (allow_external_domains or set())
+            ):
                 excluded.add(entry.entity_id)
 
     return list(excluded)
+
+
+async def async_detect_area_climate_entity(
+    hass: HomeAssistant, area_id: str
+) -> str | None:
+    """Return the sole climate entity assigned to an area, if unambiguous."""
+    area = ar.async_get(hass).async_get_area(area_id)
+    if area is None:
+        return None
+
+    entity_reg = er.async_get(hass)
+    device_reg = dr.async_get(hass)
+    entries = list(er.async_entries_for_area(entity_reg, area_id))
+    for device in device_reg.devices.values():
+        if device.area_id == area_id:
+            entries.extend(er.async_entries_for_device(entity_reg, device.id))
+
+    climate_entities = {
+        entry.entity_id
+        for entry in entries
+        if entry.domain == "climate"
+        and entry.platform != DOMAIN
+        and (
+            entry.area_id in (None, area_id)
+            or (
+                entry.device_id
+                and (device := device_reg.async_get(entry.device_id)) is not None
+                and device.area_id == area_id
+            )
+        )
+    }
+    if len(climate_entities) == 1:
+        return next(iter(climate_entities))
+    return None
