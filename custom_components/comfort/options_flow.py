@@ -1,6 +1,7 @@
 """Options flow for the Comfort Assistant integration.
 
-Manages the editable settings: global thresholds and per-area overrides.
+Manages the editable settings: global thresholds, trend windows, and
+per-area overrides.
 The structural configuration (outdoor sensors, areas and their sensors)
 is handled by the config flow, including its reconfigure step.
 """
@@ -23,8 +24,10 @@ from .const import (
     CONF_OVERRIDES,
     CONF_OUTDOOR,
     CONF_THRESHOLDS,
+    CONF_TREND_WINDOWS,
     CONF_WINDOW,
     DEFAULT_THRESHOLDS,
+    DEFAULT_TREND_WINDOWS,
 )
 from .helpers import parse_area_config
 from .number import AREA_THRESHOLD_KEYS, THRESHOLD_DEFINITIONS
@@ -117,19 +120,41 @@ class ComfortOptionsFlow(AreaStepMixin, config_entries.OptionsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
-        """Manage the global thresholds."""
+        """Manage global thresholds and measurement trend windows."""
         if user_input is not None:
+            trend_windows = tuple(
+                int(user_input[key])
+                for key in (
+                    "trend_window_short",
+                    "trend_window_medium",
+                    "trend_window_long",
+                )
+            )
+            if not trend_windows[0] < trend_windows[1] < trend_windows[2]:
+                return self.async_show_form(
+                    step_id="init",
+                    data_schema=self._init_schema(),
+                    errors={"base": "invalid_trend_windows"},
+                )
             self._thresholds = {}
             for category, key in _THRESHOLD_BOUNDS:
                 value = user_input.get(_field_key(category, key))
                 if value is not None:
                     self._thresholds.setdefault(category, {})[key] = value
+            self._trend_windows = trend_windows
             if self._configured_areas():
                 return await self.async_step_overrides()
             return self._async_finish()
 
+        return self.async_show_form(step_id="init", data_schema=self._init_schema())
+
+    def _init_schema(self) -> vol.Schema:
+        """Build the global options form schema."""
         thresholds = self._current_thresholds()
-        schema = vol.Schema(
+        current_windows = self.config_entry.options.get(
+            CONF_TREND_WINDOWS, DEFAULT_TREND_WINDOWS
+        )
+        return vol.Schema(
             {
                 vol.Optional(
                     _field_key(category, key),
@@ -139,8 +164,19 @@ class ComfortOptionsFlow(AreaStepMixin, config_entries.OptionsFlow):
                 ): _number_selector(category, key)
                 for category, key in _THRESHOLD_BOUNDS
             }
+            | {
+                vol.Required(
+                    key, default=current_windows[index]
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=1, max=120, step=1, mode=selector.NumberSelectorMode.BOX
+                    )
+                )
+                for index, key in enumerate(
+                    ("trend_window_short", "trend_window_medium", "trend_window_long")
+                )
+            }
         )
-        return self.async_show_form(step_id="init", data_schema=schema)
 
     async def async_step_overrides(
         self, user_input: dict[str, Any] | None = None
@@ -188,7 +224,11 @@ class ComfortOptionsFlow(AreaStepMixin, config_entries.OptionsFlow):
             if override:
                 overrides[area_id] = override
         return self.async_create_entry(
-            data={CONF_THRESHOLDS: self._thresholds, CONF_OVERRIDES: overrides}
+            data={
+                CONF_THRESHOLDS: self._thresholds,
+                CONF_OVERRIDES: overrides,
+                CONF_TREND_WINDOWS: self._trend_windows,
+            }
         )
 
     def _configured_areas(self) -> list[str]:

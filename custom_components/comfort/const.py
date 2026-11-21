@@ -59,10 +59,12 @@ CONF_TOLERANCE = "tolerance"
 CONF_MIN_HUMIDITY = "min_humidity"
 CONF_MAX_OPEN_DURATION = "max_open_duration"
 CONF_OVERRIDES = "overrides"
+CONF_TREND_WINDOWS = "trend_windows"
 
 # Defaults.
 DEFAULT_WEATHER_ENTITY = "weather.forecast_home"
 DEFAULT_MAX_OPEN_DURATION = 1800.0
+DEFAULT_TREND_WINDOWS = (5, 15, 30)
 
 DEFAULT_THRESHOLDS: dict[str, dict[str, float]] = {
     CONF_TEMP: {

@@ -76,7 +76,7 @@ class ComfortIndoorHumiditySensor(
             "status": status,
             "color": color_map.get(status, "grey"),
             "source_entity": data.humidity_entity_id,
-            "trend_30m": data.humidity_trend_30m,
+            **self.measurement_trend_attributes("humidity"),
             "score": humidity_pillar.score if humidity_pillar else None,
             "available": humidity_pillar.available if humidity_pillar else False,
             "details": humidity_pillar.details if humidity_pillar else None,

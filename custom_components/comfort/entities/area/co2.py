@@ -72,5 +72,5 @@ class ComfortAreaCo2Sensor(ComfortAreaBaseSensor):
             "source_entity": data.co2_sensor_entity_id,
             "color": color_map.get(status, "grey"),
             "status": status,
-            "trend_30m": data.co2_trend_30m,
+            **self.measurement_trend_attributes("co2"),
         }

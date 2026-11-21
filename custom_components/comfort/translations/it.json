@@ -70,10 +70,19 @@
           "humidity_mold_high": "Soglia rischio muffa alto",
           "ventilation_tolerance": "Tolleranza umidità assoluta ventilazione",
           "ventilation_min_humidity": "Umidità interna minima ventilazione",
-          "window_max_open_duration": "Durata massima finestra aperta"
+          "window_max_open_duration": "Durata massima finestra aperta",
+          "trend_window_short": "Finestra breve per le misurazioni (minuti)",
+          "trend_window_medium": "Finestra intermedia per le misurazioni (minuti)",
+          "trend_window_long": "Finestra lunga per le misurazioni (minuti)"
         },
         "data_description": {
-          "window_max_open_duration": "Tempo massimo di finestra aperta, in secondi"
+          "window_max_open_duration": "Tempo massimo di finestra aperta, in secondi",
+          "trend_window_short": "Usata per gli attributi di variazione e velocità media",
+          "trend_window_medium": "Deve essere più lunga della finestra breve",
+          "trend_window_long": "Deve essere più lunga della finestra intermedia"
+        },
+        "error": {
+          "invalid_trend_windows": "Scegli tre durate in ordine crescente"
         }
       },
       "overrides": {

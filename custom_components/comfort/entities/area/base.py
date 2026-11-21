@@ -63,3 +63,15 @@ class ComfortAreaBaseSensor(
         if not self.coordinator.data:
             return None
         return self.coordinator.data.get(self._area_id)
+
+    def measurement_trend_attributes(self, metric: str) -> dict[str, float | None]:
+        """Return configured change and average-rate attributes for a measurement."""
+        data = self.area_data
+        if not data:
+            return {}
+        attributes = {}
+        for window in self.coordinator.trend_windows:
+            key = f"{metric}_{window}m"
+            attributes[f"change_{window}m"] = data.measurement_changes.get(key)
+            attributes[f"trend_{window}m"] = data.measurement_trends.get(key)
+        return attributes

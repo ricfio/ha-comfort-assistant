@@ -28,8 +28,10 @@ from .const import (
     CONF_PRESENCE_SENSOR,
     CONF_TEMPERATURE_SENSOR,
     CONF_THRESHOLDS,
+    CONF_TREND_WINDOWS,
     CONF_WINDOW_SENSOR,
     DEFAULT_THRESHOLDS,
+    DEFAULT_TREND_WINDOWS,
     DEFAULT_WEATHER_ENTITY,
     DOMAIN,
 )
@@ -57,8 +59,7 @@ from .engine.adapter import (
 )
 
 _LOGGER = logging.getLogger(__name__)
-TREND_WINDOW = timedelta(minutes=30)
-TREND_RETENTION = timedelta(minutes=35)
+TREND_SAMPLE_INTERVAL = timedelta(seconds=60)
 
 
 @dataclass
@@ -87,9 +88,8 @@ class AreaComfortData:
     humidity_status: str = "unknown"
     dew_point: float | None = None
     co2_ppm: float | None = None
-    temperature_trend_30m: float | None = None
-    humidity_trend_30m: float | None = None
-    co2_trend_30m: float | None = None
+    measurement_changes: dict[str, float | None] = field(default_factory=dict)
+    measurement_trends: dict[str, float | None] = field(default_factory=dict)
     co2_status: str = "unknown"
     presence_detected: bool | None = None
     window_open: bool | None = None
@@ -149,6 +149,20 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
         self._measurement_history: dict[
             str, dict[str, list[tuple[datetime, float]]]
         ] = {}
+        self.trend_windows: tuple[int, ...] = ()
+        self.set_trend_windows(self.config)
+
+    def set_trend_windows(self, config: dict) -> None:
+        """Apply configured trend windows, clearing samples if they changed."""
+        windows = tuple(
+            int(window)
+            for window in config.get(CONF_TREND_WINDOWS, DEFAULT_TREND_WINDOWS)
+        )
+        if len(windows) != 3 or not windows[0] < windows[1] < windows[2]:
+            windows = DEFAULT_TREND_WINDOWS
+        if windows != self.trend_windows:
+            self._measurement_history.clear()
+            self.trend_windows = windows
 
     def _update_measurement_trends(
         self,
@@ -156,26 +170,42 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
         measured_at: datetime,
         values: dict[str, float | None],
     ) -> None:
-        """Track a short in-memory history and compare with the 30-minute-old reading."""
+        """Track a short in-memory history and calculate configured window deltas."""
         area_history = self._measurement_history.setdefault(area_data.area_id, {})
-        cutoff = measured_at - TREND_WINDOW
-        retention_cutoff = measured_at - TREND_RETENTION
+        retention = timedelta(minutes=max(self.trend_windows)) + (
+            TREND_SAMPLE_INTERVAL * 2
+        )
+        retention_cutoff = measured_at - retention
+        area_data.measurement_changes = {}
+        area_data.measurement_trends = {}
 
         for metric, value in values.items():
             history = area_history.setdefault(metric, [])
             history[:] = [(at, sample) for at, sample in history if at >= retention_cutoff]
             if value is None:
-                setattr(area_data, f"{metric}_trend_30m", None)
+                for window in self.trend_windows:
+                    suffix = f"{metric}_{window}m"
+                    area_data.measurement_changes[suffix] = None
+                    area_data.measurement_trends[suffix] = None
                 continue
 
-            reference = next(
-                (sample for at, sample in reversed(history) if at <= cutoff), None
-            )
-            setattr(
-                area_data,
-                f"{metric}_trend_30m",
-                round(value - reference, 2) if reference is not None else None,
-            )
+            for window in self.trend_windows:
+                suffix = f"{metric}_{window}m"
+                cutoff = measured_at - timedelta(minutes=window)
+                reference = next(
+                    ((at, sample) for at, sample in reversed(history) if at <= cutoff),
+                    None,
+                )
+                if reference is None:
+                    area_data.measurement_changes[suffix] = None
+                    area_data.measurement_trends[suffix] = None
+                    continue
+                elapsed_minutes = (measured_at - reference[0]).total_seconds() / 60
+                change = value - reference[1]
+                area_data.measurement_changes[suffix] = round(change, 2)
+                area_data.measurement_trends[suffix] = (
+                    round(change / elapsed_minutes, 4) if elapsed_minutes else None
+                )
             if not history or history[-1][0] < measured_at:
                 history.append((measured_at, value))
 

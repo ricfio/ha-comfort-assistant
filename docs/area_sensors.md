@@ -16,7 +16,8 @@ To provide comprehensive comfort evaluation without entity proliferation, each a
   - `delta`: Temperature difference vs external temperature (`float`)
   - `status`: Thermal classification (`cold`, `comfortable`, `hot`)
   - `source_entity`: Underlying physical temperature sensor entity ID
-  - `trend_30m`: Change from the reading at least 30 minutes earlier (`float`, `null` until enough samples are available)
+  - `change_<window>m`: Difference from the reading at the configured window (`float`, °C; `null` until enough samples are available)
+  - `trend_<window>m`: Average rate of change over that window (`float`, °C/min)
 
 ### 2. Relative Humidity (`sensor.comfort_<area>_relative_humidity`)
 - **Device Class:** `humidity`
@@ -24,7 +25,8 @@ To provide comprehensive comfort evaluation without entity proliferation, each a
 - **Attributes:**
   - `status`: Moisture classification (`dry`, `comfortable`, `humid`)
   - `source_entity`: Underlying physical humidity sensor entity ID
-  - `trend_30m`: Change from the reading at least 30 minutes earlier, in percentage points (`float`, `null` until enough samples are available)
+  - `change_<window>m`: Difference from the reading at the configured window (`float`, percentage points)
+  - `trend_<window>m`: Average rate of change over that window (`float`, percentage points/min)
   - `score`: Humidity pillar score (`float` / `None` when unavailable)
   - `details`: Humidity pillar details (`dew_point`, `rh_score`, `dp_score`, `model`)
 
@@ -39,9 +41,10 @@ To provide comprehensive comfort evaluation without entity proliferation, each a
 - **Device Class:** `carbon_dioxide` when a source sensor is configured
 - **Unit of Measurement:** `ppm`
 - **Attributes:**
-  - `trend_30m`: Change from the reading at least 30 minutes earlier, in ppm (`float`, `null` until enough samples are available)
+  - `change_<window>m`: Difference from the reading at the configured window (`float`, ppm)
+  - `trend_<window>m`: Average rate of change over that window (`float`, ppm/min)
 
-Temperature trends are expressed in °C and humidity trends in percentage points. Trend samples are collected in memory by the coordinator; values remain `null` until a reading from at least 30 minutes earlier is available and reset after an integration reload.
+The three window durations are configurable in the integration options (defaults: 5, 15, and 30 minutes; each must be longer than the previous one). For each configured duration, the attributes use its value in the name, for example `change_5m` and `trend_5m`. Change is current minus the closest sample at or before the start of the window; trend is that change divided by the actual sample interval, in units per minute. Samples are held in memory, so attributes remain `null` until enough history exists and reset after an integration reload or when the configured windows change.
 
 ### 4. Dew Point (`sensor.comfort_<area>_dew_point`)
 - **Device Class:** `temperature`

@@ -82,9 +82,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Comfort from a config entry.
 
-    Structural configuration is read from ``entry.data``, thresholds
-    and overrides from ``entry.options``; the two are merged here for
-    the shared coordinator and, in the platforms, for entity setup.
+    Structural configuration is read from ``entry.data``, thresholds,
+    overrides, and trend windows from ``entry.options``; the two are
+    merged here for the shared coordinator and entity setup.
     """
     hass.data.setdefault(DOMAIN, {})
 
@@ -115,10 +115,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN][entry.entry_id] = {"coordinator": coordinator}
     await coordinator.async_setup()
 
-    # Options hold only thresholds and per-area overrides, consumed by
-    # the coordinator: apply them in place instead of reloading the
-    # whole entry on every save (OptionsFlowWithReload is not available
-    # in the supported Home Assistant release).
+    # Options hold thresholds, per-area overrides, and trend windows.
+    # Apply them in place instead of reloading the whole entry on every save
+    # (OptionsFlowWithReload is not available in the supported HA release).
     entry.async_on_unload(entry.add_update_listener(async_update_coordinator_config))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -144,6 +143,7 @@ async def async_update_coordinator_config(
     if coordinator is None:
         return
     coordinator.config = {**entry.data, **entry.options}
+    coordinator.set_trend_windows(coordinator.config)
     await coordinator.async_refresh()
 
 

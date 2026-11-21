@@ -70,10 +70,19 @@
           "humidity_mold_high": "Mold Risk High Threshold",
           "ventilation_tolerance": "Ventilation Absolute Humidity Tolerance",
           "ventilation_min_humidity": "Ventilation Min Indoor Humidity",
-          "window_max_open_duration": "Max Window Open Duration"
+          "window_max_open_duration": "Max Window Open Duration",
+          "trend_window_short": "Short measurement window (minutes)",
+          "trend_window_medium": "Intermediate measurement window (minutes)",
+          "trend_window_long": "Long measurement window (minutes)"
         },
         "data_description": {
-          "window_max_open_duration": "Maximum time a window may stay open, in seconds"
+          "window_max_open_duration": "Maximum time a window may stay open, in seconds",
+          "trend_window_short": "Used for measurement change and average rate attributes",
+          "trend_window_medium": "Must be longer than the short window",
+          "trend_window_long": "Must be longer than the intermediate window"
+        },
+        "error": {
+          "invalid_trend_windows": "Choose three increasing durations"
         }
       },
       "overrides": {
