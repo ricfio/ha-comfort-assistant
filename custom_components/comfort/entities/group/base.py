@@ -20,7 +20,6 @@ class ComfortBaseGroupSensor(SensorEntity):
             "name": "Indoor Comfort",
             "manufacturer": "Comfort Assistant",
             "model": "Group Comfort Engine",
-            "via_device": (DOMAIN, self._entry_id),
         }
 
 

@@ -18,7 +18,6 @@ def area_device_info(entry_id: str, area_name: str, area_slug: str) -> dict:
         "name": f"Area {area_name} Comfort",
         "manufacturer": "Comfort Assistant",
         "model": "Area Comfort Engine",
-        "via_device": (DOMAIN, f"{entry_id}_indoor"),
         "suggested_area": area_name,
     }
 

@@ -7,6 +7,7 @@ from homeassistant import data_entry_flow
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers.device_registry import DeviceEntryType
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -498,10 +499,10 @@ async def test_group_sensors_unknown_without_area_data(
     assert hass.states.get("sensor.comfort_home_dew_point").state == "unknown"
 
 
-async def test_device_hierarchy_root_named_after_entry(
+async def test_devices_registered_without_connectivity_links(
     hass: HomeAssistant, mock_area_registry, mock_states, enable_custom_integrations
 ):
-    """Root device is named after the grouping; areas hang under Indoor Comfort."""
+    """The service and logical group devices have no connectivity links."""
     mock_states(
         "weather.forecast_home", "sunny", {"temperature": 15.0, "humidity": 60.0}
     )
@@ -516,32 +517,32 @@ async def test_device_hierarchy_root_named_after_entry(
     entry_id = mock_config_entry.entry_id
     device_reg = dr.async_get(hass)
 
-    # Root device: named after the grouping (entry title), identifier = entry_id.
+    # Root represents the Comfort Assistant service for this config entry.
     root = device_reg.async_get_device(identifiers={(DOMAIN, entry_id)})
     assert root is not None
     assert root.name == "Home"
+    assert root.entry_type == DeviceEntryType.SERVICE
     assert entry_id in root.config_entries
 
-    # Indoor Comfort: child of the root, home of the group sensors and
-    # of the global thresholds.
+    # Indoor Comfort groups the home sensors and global thresholds.
     indoor = device_reg.async_get_device(identifiers={(DOMAIN, f"{entry_id}_indoor")})
     assert indoor is not None
     assert indoor.name == "Indoor Comfort"
-    assert indoor.via_device_id == root.id
+    assert indoor.via_device_id is None
 
-    # Outdoor Comfort: child of the root.
+    # Outdoor Comfort groups the outdoor sensors.
     outdoor = device_reg.async_get_device(identifiers={(DOMAIN, f"{entry_id}_outdoor")})
     assert outdoor is not None
     assert outdoor.name == "Outdoor Comfort"
-    assert outdoor.via_device_id == root.id
+    assert outdoor.via_device_id is None
 
-    # Area device: child of Indoor Comfort.
+    # Areas remain independently assignable to their Home Assistant area.
     area = device_reg.async_get_device(
         identifiers={(DOMAIN, f"{entry_id}_living_room")}
     )
     assert area is not None
     assert area.name == "Area Living Room Comfort"
-    assert area.via_device_id == indoor.id
+    assert area.via_device_id is None
 
     # The unique_ids are unchanged: the entities were re-attached to the
     # new devices, none was removed or renamed.
@@ -579,6 +580,14 @@ async def test_device_root_renamed_on_migrated_entry(
         model="Group Comfort Engine",
     )
     assert old_device.name == "Indoor Comfort"
+    old_indoor_device = device_reg.async_get_or_create(
+        config_entry_id=mock_config_entry.entry_id,
+        identifiers={(DOMAIN, f"{mock_config_entry.entry_id}_indoor")},
+        name="Indoor Comfort",
+        manufacturer="Comfort Assistant",
+        model="Group Comfort Engine",
+        via_device=(DOMAIN, mock_config_entry.entry_id),
+    )
 
     assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
@@ -592,13 +601,15 @@ async def test_device_root_renamed_on_migrated_entry(
     assert root.id == old_device.id
     assert root.name == "Home"
 
-    # The Indoor Comfort device is a separate device under the root.
+    # Indoor Comfort remains a separate device without a connectivity link.
     indoor = device_reg.async_get_device(
         identifiers={(DOMAIN, f"{mock_config_entry.entry_id}_indoor")}
     )
     assert indoor is not None
     assert indoor.name == "Indoor Comfort"
-    assert indoor.via_device_id == root.id
+    assert root.entry_type == DeviceEntryType.SERVICE
+    assert indoor.id == old_indoor_device.id
+    assert indoor.via_device_id is None
 
 
 async def test_migrate_v1_string_areas_to_uniform_dicts(

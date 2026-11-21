@@ -3,6 +3,7 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import discovery, device_registry as dr
+from homeassistant.helpers.device_registry import DeviceEntryType
 from homeassistant.helpers.typing import ConfigType
 
 from .const import (
@@ -94,19 +95,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         name=entry.title,
         manufacturer="Comfort Assistant",
         model="Comfort Engine",
+        entry_type=DeviceEntryType.SERVICE,
     )
-    # The Indoor Comfort device hosts the group sensors (the global
-    # thresholds live on the root device): create it up front (child of
-    # the root) so the area and outdoor devices can link to their parent
-    # the moment they register (via_device is resolved once, at entity
-    # registration time).
+    # Indoor Comfort hosts the group sensors. The registry's via_device
+    # field describes a connection route (for example, through a hub),
+    # so these logical groupings are deliberately kept independent.
     device_registry.async_get_or_create(
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, f"{entry.entry_id}_indoor")},
         name="Indoor Comfort",
         manufacturer="Comfort Assistant",
         model="Group Comfort Engine",
-        via_device=(DOMAIN, entry.entry_id),
     )
 
     # One shared coordinator per entry: the platforms retrieve it
@@ -123,6 +122,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(entry.add_update_listener(async_update_coordinator_config))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    # Clear links created by older versions, where via_device was used
+    # to express the logical grouping hierarchy rather than connectivity.
+    for device in dr.async_entries_for_config_entry(device_registry, entry.entry_id):
+        if device.via_device_id is not None:
+            device_registry.async_update_device(device.id, via_device_id=None)
+
     return True
 
 
