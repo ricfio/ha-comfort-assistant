@@ -34,6 +34,7 @@ class ComfortAreaTemperatureSensor(TemperatureMetricMixin, ComfortAreaBaseSensor
         if not data:
             return {}
         status = data.temperature_status
+        thermal_pillar = data.evaluation.thermal if data.evaluation else None
         color_map = {
             "cold": "blue",
             "comfortable": "green",
@@ -45,5 +46,6 @@ class ComfortAreaTemperatureSensor(TemperatureMetricMixin, ComfortAreaBaseSensor
             "status": status,
             "color": color_map.get(status, "grey"),
             "source_entity": data.temperature_entity_id,
+            "score": thermal_pillar.score if thermal_pillar else None,
             **self.measurement_trend_attributes("temperature"),
         }

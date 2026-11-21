@@ -60,6 +60,7 @@ class ComfortAreaCo2Sensor(ComfortAreaBaseSensor):
         if not data:
             return {}
         status = data.co2_status
+        air_quality_pillar = data.evaluation.air_quality if data.evaluation else None
         color_map = {
             "optimal": "green",
             "acceptable": "amber",
@@ -72,5 +73,6 @@ class ComfortAreaCo2Sensor(ComfortAreaBaseSensor):
             "source_entity": data.co2_sensor_entity_id,
             "color": color_map.get(status, "grey"),
             "status": status,
+            "score": air_quality_pillar.score if air_quality_pillar else None,
             **self.measurement_trend_attributes("co2"),
         }
