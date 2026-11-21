@@ -40,9 +40,9 @@
           "co2_sensor": "Detects the CO₂ level in the area",
           "presence_sensor": "Detects presence in the area",
           "window_sensor": "Indicates whether a window in the area is open",
-          "heating_sensor": "Binary sensor, or a climate entity whose current mode is heat",
-          "cooling_sensor": "Binary sensor, or a climate entity whose current mode is cool",
-          "dehumidification_sensor": "Binary sensor, or a climate entity whose current mode is dry"
+          "heating_sensor": "Binary sensor, or a climate entity active in heating",
+          "cooling_sensor": "Binary sensor, or a climate entity active in cooling",
+          "dehumidification_sensor": "Binary sensor, or a climate entity active in drying"
         }
       }
     },

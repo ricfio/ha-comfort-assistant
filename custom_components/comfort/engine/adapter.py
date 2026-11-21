@@ -74,10 +74,23 @@ def parse_hvac_mode(value: Any, expected_mode: str) -> bool | None:
 
 
 def parse_hvac_sensor_state(
-    entity_id: str, value: Any, expected_mode: str
+    entity_id: str,
+    value: Any,
+    expected_mode: str,
+    hvac_action: Any = None,
 ) -> bool | None:
-    """Read either an on/off sensor or a climate entity's selected mode."""
+    """Read an on/off sensor or a climate entity's active HVAC behavior."""
     if entity_id.startswith("climate."):
+        if isinstance(hvac_action, str) and hvac_action.strip().lower() not in (
+            "",
+            "unknown",
+            "unavailable",
+        ):
+            action = hvac_action.strip().lower()
+            expected_action = {"heat": "heating", "cool": "cooling", "dry": "drying"}.get(
+                expected_mode
+            )
+            return action == expected_action
         return parse_hvac_mode(value, expected_mode)
     if isinstance(value, str):
         return value in ("on", "true", "1")

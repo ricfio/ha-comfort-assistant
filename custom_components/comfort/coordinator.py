@@ -426,7 +426,10 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                 if state and state.state not in ("unknown", "unavailable"):
                     heating_raw = state.state
                     heating_on = parse_hvac_sensor_state(
-                        area_data.heating_sensor_entity_id, state.state, "heat"
+                        area_data.heating_sensor_entity_id,
+                        state.state,
+                        "heat",
+                        state.attributes.get("hvac_action"),
                     )
             area_data.heating_on = heating_on
 
@@ -437,7 +440,10 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                 if state and state.state not in ("unknown", "unavailable"):
                     cooling_raw = state.state
                     cooling_on = parse_hvac_sensor_state(
-                        area_data.cooling_sensor_entity_id, state.state, "cool"
+                        area_data.cooling_sensor_entity_id,
+                        state.state,
+                        "cool",
+                        state.attributes.get("hvac_action"),
                     )
             area_data.cooling_on = cooling_on
 
@@ -453,6 +459,7 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                         area_data.dehumidification_sensor_entity_id,
                         state.state,
                         "dry",
+                        state.attributes.get("hvac_action"),
                     )
             area_data.dehumidification_on = dehumidification_on
 

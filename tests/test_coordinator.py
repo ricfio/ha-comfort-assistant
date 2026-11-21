@@ -456,6 +456,36 @@ async def test_climate_modes_are_used_for_area_hvac_states(
     assert living.dehumidification_on is True
 
 
+async def test_climate_hvac_action_takes_precedence_over_selected_mode(
+    hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
+):
+    """Climate activity follows hvac_action when the integration exposes it."""
+    mock_states(
+        "climate.living_room_ac",
+        "heat",
+        {"hvac_action": "off"},
+    )
+    config = {**mock_config_entry.data, **mock_config_entry.options}
+    config["internal"] = {
+        "areas": [
+            {
+                "area_id": "living_room",
+                "heating_sensor": "climate.living_room_ac",
+                "cooling_sensor": "climate.living_room_ac",
+                "dehumidification_sensor": "climate.living_room_ac",
+            }
+        ]
+    }
+
+    coordinator = ComfortDataUpdateCoordinator(hass, config)
+    await coordinator.async_setup()
+
+    living = coordinator.data["living_room"]
+    assert living.heating_on is False
+    assert living.cooling_on is False
+    assert living.dehumidification_on is False
+
+
 async def test_coordinator_co2_sensor(
     hass: HomeAssistant, mock_config_entry, mock_area_registry, mock_states
 ):
