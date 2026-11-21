@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
@@ -57,6 +57,8 @@ from .engine.adapter import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+TREND_WINDOW = timedelta(minutes=30)
+TREND_RETENTION = timedelta(minutes=35)
 
 
 @dataclass
@@ -85,6 +87,9 @@ class AreaComfortData:
     humidity_status: str = "unknown"
     dew_point: float | None = None
     co2_ppm: float | None = None
+    temperature_trend_30m: float | None = None
+    humidity_trend_30m: float | None = None
+    co2_trend_30m: float | None = None
     co2_status: str = "unknown"
     presence_detected: bool | None = None
     window_open: bool | None = None
@@ -141,6 +146,38 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
         self._unsub_trackers: list = []
         self._areas_data: dict[str, AreaComfortData] = {}
         self._engine_states: dict[str, EngineState] = {}
+        self._measurement_history: dict[
+            str, dict[str, list[tuple[datetime, float]]]
+        ] = {}
+
+    def _update_measurement_trends(
+        self,
+        area_data: AreaComfortData,
+        measured_at: datetime,
+        values: dict[str, float | None],
+    ) -> None:
+        """Track a short in-memory history and compare with the 30-minute-old reading."""
+        area_history = self._measurement_history.setdefault(area_data.area_id, {})
+        cutoff = measured_at - TREND_WINDOW
+        retention_cutoff = measured_at - TREND_RETENTION
+
+        for metric, value in values.items():
+            history = area_history.setdefault(metric, [])
+            history[:] = [(at, sample) for at, sample in history if at >= retention_cutoff]
+            if value is None:
+                setattr(area_data, f"{metric}_trend_30m", None)
+                continue
+
+            reference = next(
+                (sample for at, sample in reversed(history) if at <= cutoff), None
+            )
+            setattr(
+                area_data,
+                f"{metric}_trend_30m",
+                round(value - reference, 2) if reference is not None else None,
+            )
+            if not history or history[-1][0] < measured_at:
+                history.append((measured_at, value))
 
     async def async_setup(self) -> None:
         """Initialize areas and set up state change listeners."""
@@ -469,6 +506,15 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
                 if state and state.state not in ("unknown", "unavailable"):
                     co2_raw = state.state
             area_data.co2_ppm = parse_float(co2_raw)
+            self._update_measurement_trends(
+                area_data,
+                measured_at,
+                {
+                    "temperature": temp,
+                    "humidity": humidity,
+                    "co2": area_data.co2_ppm,
+                },
+            )
 
             presence_raw = None
             if area_data.presence_sensor_entity_id:

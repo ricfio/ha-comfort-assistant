@@ -45,4 +45,5 @@ class ComfortAreaTemperatureSensor(TemperatureMetricMixin, ComfortAreaBaseSensor
             "status": status,
             "color": color_map.get(status, "grey"),
             "source_entity": data.temperature_entity_id,
+            "trend_30m": data.temperature_trend_30m,
         }

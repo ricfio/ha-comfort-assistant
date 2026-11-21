@@ -16,6 +16,7 @@ To provide comprehensive comfort evaluation without entity proliferation, each a
   - `delta`: Temperature difference vs external temperature (`float`)
   - `status`: Thermal classification (`cold`, `comfortable`, `hot`)
   - `source_entity`: Underlying physical temperature sensor entity ID
+  - `trend_30m`: Change from the reading at least 30 minutes earlier (`float`, `null` until enough samples are available)
 
 ### 2. Relative Humidity (`sensor.comfort_<area>_relative_humidity`)
 - **Device Class:** `humidity`
@@ -23,6 +24,7 @@ To provide comprehensive comfort evaluation without entity proliferation, each a
 - **Attributes:**
   - `status`: Moisture classification (`dry`, `comfortable`, `humid`)
   - `source_entity`: Underlying physical humidity sensor entity ID
+  - `trend_30m`: Change from the reading at least 30 minutes earlier, in percentage points (`float`, `null` until enough samples are available)
   - `score`: Humidity pillar score (`float` / `None` when unavailable)
   - `details`: Humidity pillar details (`dew_point`, `rh_score`, `dp_score`, `model`)
 
@@ -32,6 +34,14 @@ To provide comprehensive comfort evaluation without entity proliferation, each a
 - **Icon:** `mdi:water-opacity`
 - **Attributes:**
   - `delta`: Absolute humidity difference vs external absolute humidity (`float`)
+
+### CO₂ (`sensor.comfort_<area>_co2`)
+- **Device Class:** `carbon_dioxide` when a source sensor is configured
+- **Unit of Measurement:** `ppm`
+- **Attributes:**
+  - `trend_30m`: Change from the reading at least 30 minutes earlier, in ppm (`float`, `null` until enough samples are available)
+
+Temperature trends are expressed in °C and humidity trends in percentage points. Trend samples are collected in memory by the coordinator; values remain `null` until a reading from at least 30 minutes earlier is available and reset after an integration reload.
 
 ### 4. Dew Point (`sensor.comfort_<area>_dew_point`)
 - **Device Class:** `temperature`
