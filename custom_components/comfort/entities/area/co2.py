@@ -77,9 +77,7 @@ class ComfortAreaCo2Sensor(ComfortAreaBaseSensor):
             "unknown": "#95a5a6",
         }
         return {
-            "co2_ppm": data.co2_ppm,
             "source_entity": data.co2_sensor_entity_id,
-            "co2_status": status,
             "status": status,
             "color": color_map.get(status, "grey"),
             "hex_color": hex_color_map.get(status, "#95a5a6"),
