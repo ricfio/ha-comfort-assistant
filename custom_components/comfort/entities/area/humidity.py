@@ -62,5 +62,4 @@ class ComfortIndoorHumiditySensor(
             "source_entity": data.humidity_entity_id,
             **self.measurement_trend_attributes("humidity"),
             "score": humidity_pillar.score if humidity_pillar else None,
-            "available": humidity_pillar.available if humidity_pillar else False,
         }
