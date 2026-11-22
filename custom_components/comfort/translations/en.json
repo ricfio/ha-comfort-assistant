@@ -165,23 +165,23 @@
       "outdoor_dew_point": {
         "name": "Outdoor Dew Point"
       },
-      "home_temperature": {
-        "name": "Home Temperature"
+      "indoor_temperature": {
+        "name": "Temperature"
       },
-      "home_humidity": {
-        "name": "Home Humidity"
+      "indoor_humidity": {
+        "name": "Humidity"
       },
-      "home_absolute_humidity": {
-        "name": "Home Absolute Humidity"
+      "indoor_absolute_humidity": {
+        "name": "Absolute Humidity"
       },
-      "home_dew_point": {
-        "name": "Home Dew Point"
+      "indoor_dew_point": {
+        "name": "Dew Point"
       },
-      "home_co2": {
-        "name": "Home CO₂"
+      "indoor_co2": {
+        "name": "CO₂"
       },
-      "home_alerts": {
-        "name": "Home Alerts"
+      "indoor_alerts": {
+        "name": "Alerts"
       },
       "window": {
         "name": "Window",

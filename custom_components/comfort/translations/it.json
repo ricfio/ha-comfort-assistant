@@ -165,23 +165,23 @@
       "outdoor_dew_point": {
         "name": "Punto di rugiada esterno"
       },
-      "home_temperature": {
-        "name": "Temperatura casa"
+      "indoor_temperature": {
+        "name": "Temperatura"
       },
-      "home_humidity": {
-        "name": "Umidità casa"
+      "indoor_humidity": {
+        "name": "Umidità"
       },
-      "home_absolute_humidity": {
-        "name": "Umidità assoluta casa"
+      "indoor_absolute_humidity": {
+        "name": "Umidità assoluta"
       },
-      "home_dew_point": {
-        "name": "Punto di rugiada casa"
+      "indoor_dew_point": {
+        "name": "Punto di rugiada"
       },
-      "home_co2": {
-        "name": "CO₂ media casa"
+      "indoor_co2": {
+        "name": "CO₂"
       },
-      "home_alerts": {
-        "name": "Avvisi casa"
+      "indoor_alerts": {
+        "name": "Avvisi"
       },
       "window": {
         "name": "Finestra",
