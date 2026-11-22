@@ -6,7 +6,7 @@ Home Assistant Custom Integration:
 - domain: comfort
 - folder: `custom_components/comfort`
 - requirements:
-  - minimum Home Assistant version: `2025.3.4`
+  - minimum Home Assistant version: `2026.9.0`
 
 ## Architecture
 
