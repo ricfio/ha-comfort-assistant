@@ -163,6 +163,35 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return unload_ok
 
 
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, config_entry: ConfigEntry, device_entry: dr.DeviceEntry
+) -> bool:
+    """Allow removal of area devices that are no longer configured."""
+    area_identifier = f"{config_entry.entry_id}_"
+    if device_entry.model != "Area Comfort Engine":
+        return False
+
+    area_slugs = {
+        identifier[len(area_identifier) :]
+        for domain, identifier in device_entry.identifiers
+        if domain == DOMAIN and identifier.startswith(area_identifier)
+    }
+    if len(area_slugs) != 1 or not next(iter(area_slugs)):
+        return False
+
+    coordinator = (
+        hass.data.get(DOMAIN, {})
+        .get(config_entry.entry_id, {})
+        .get("coordinator")
+    )
+    active_area_slugs = {
+        area.area_slug for area in getattr(coordinator, "data", {}).values()
+    }
+    # Deleting an active area's device would only cause its entities to be
+    # recreated on the next platform setup. Keep removal for stale devices.
+    return not area_slugs.intersection(active_area_slugs)
+
+
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Migrate config entries to the current version (see ComfortConfigFlow.VERSION)."""
     if entry.version > 2:
