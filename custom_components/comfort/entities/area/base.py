@@ -23,7 +23,8 @@ def area_device_info(
     if entry_id == YAML_ENTRY_ID:
         return DeviceInfo(
             identifiers=identifiers,
-            name=f"Area {area_name} Comfort",
+            translation_key="area_device",
+            translation_placeholders={"area_name": area_name},
             manufacturer="Comfort Assistant",
             model="Area Comfort Engine",
             suggested_area=area_name,
@@ -36,9 +37,10 @@ def area_device_info(
     )
     return ChildDeviceInfo(
         identifiers=identifiers,
-        name=f"Area {area_name} Comfort",
         parent_device_id=parent_device_id,
         suggested_area=area_name,
+        translation_key="area_device",
+        translation_placeholders={"area_name": area_name},
     )
 
 

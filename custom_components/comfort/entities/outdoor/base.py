@@ -42,7 +42,7 @@ class ComfortOutdoorBaseSensor(SensorEntity):
         """Return device information for the outdoor weather/sensors device."""
         return {
             "identifiers": {(DOMAIN, f"{self._entry_id}_outdoor")},
-            "name": "Outdoor Comfort",
+            "translation_key": "outdoor_device",
             "manufacturer": "Comfort Assistant",
             "model": "Outdoor Comfort Engine",
         }

@@ -117,6 +117,17 @@
       }
     }
   },
+  "device": {
+    "indoor_device": {
+      "name": "Indoor"
+    },
+    "outdoor_device": {
+      "name": "Outdoor"
+    },
+    "area_device": {
+      "name": "{area_name}"
+    }
+  },
   "entity": {
     "sensor": {
       "temperature": {

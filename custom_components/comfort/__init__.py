@@ -100,13 +100,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         model="Comfort Engine",
         entry_type=DeviceEntryType.SERVICE,
     )
-    # Indoor Comfort hosts the group sensors. The registry's via_device
+    # Indoor hosts the group sensors. The registry's via_device
     # field describes a connection route (for example, through a hub),
     # so these logical groupings are deliberately kept independent.
     device_registry.async_get_or_create(
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, f"{entry.entry_id}_indoor")},
-        name="Indoor Comfort",
+        translation_key="indoor_device",
         manufacturer="Comfort Assistant",
         model="Group Comfort Engine",
     )
