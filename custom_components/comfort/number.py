@@ -308,7 +308,9 @@ class ComfortAreaThresholdNumberEntity(ComfortThresholdNumberEntity):
     @property
     def device_info(self):
         """Return device information for the room/area device."""
-        return area_device_info(self._entry_id, self._area_name, self._area_slug)
+        return area_device_info(
+            self.hass, self._entry_id, self._area_name, self._area_slug
+        )
 
     @property
     def native_value(self) -> float:

@@ -1,25 +1,45 @@
 from __future__ import annotations
 
 from homeassistant.components.sensor import SensorEntity
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.device_registry import ChildDeviceInfo, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from ...const import DOMAIN
+from ...const import DOMAIN, YAML_ENTRY_ID
 from ...coordinator import ComfortDataUpdateCoordinator
 
 
-def area_device_info(entry_id: str, area_name: str, area_slug: str) -> dict:
+def area_device_info(
+    hass: HomeAssistant, entry_id: str, area_name: str, area_slug: str
+) -> DeviceInfo | ChildDeviceInfo:
     """Return device information for an area device.
 
     Shared by the area sensors and the per-area threshold numbers, so
-    both register on the same device.
+    both register on the same child device. YAML entities have no config
+    entry parent, so retain their standalone device information.
     """
-    return {
-        "identifiers": {(DOMAIN, f"{entry_id}_{area_slug}")},
-        "name": f"Area {area_name} Comfort",
-        "manufacturer": "Comfort Assistant",
-        "model": "Area Comfort Engine",
-        "suggested_area": area_name,
-    }
+    identifiers = {(DOMAIN, f"{entry_id}_{area_slug}")}
+    if entry_id == YAML_ENTRY_ID:
+        return DeviceInfo(
+            identifiers=identifiers,
+            name=f"Area {area_name} Comfort",
+            manufacturer="Comfort Assistant",
+            model="Area Comfort Engine",
+            suggested_area=area_name,
+        )
+
+    parent_device_id = dr.async_get_device_id_by_identifier(
+        hass,
+        (DOMAIN, f"{entry_id}_indoor"),
+        config_entry_id=entry_id,
+    )
+    return ChildDeviceInfo(
+        identifiers=identifiers,
+        name=f"Area {area_name} Comfort",
+        parent_device_id=parent_device_id,
+        suggested_area=area_name,
+    )
 
 
 class ComfortAreaBaseSensor(
@@ -52,7 +72,9 @@ class ComfortAreaBaseSensor(
     @property
     def device_info(self):
         """Return device information for the room/area device."""
-        return area_device_info(self._entry_id, self._area_name, self._area_slug)
+        return area_device_info(
+            self.hass, self._entry_id, self._area_name, self._area_slug
+        )
 
     @property
     def area_id(self) -> str:

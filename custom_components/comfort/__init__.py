@@ -128,9 +128,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     # Clear links created by older versions, where via_device was used
-    # to express the logical grouping hierarchy rather than connectivity.
+    # to express logical grouping rather than connectivity.
     for device in dr.async_entries_for_config_entry(device_registry, entry.entry_id):
-        if device.via_device_id is not None:
+        if getattr(device, "via_device_id", None) is not None:
             device_registry.async_update_device(device.id, via_device_id=None)
 
     return True
@@ -168,8 +168,6 @@ async def async_remove_config_entry_device(
 ) -> bool:
     """Allow removal of area devices that are no longer configured."""
     area_identifier = f"{config_entry.entry_id}_"
-    if device_entry.model != "Area Comfort Engine":
-        return False
 
     area_slugs = {
         identifier[len(area_identifier) :]
@@ -179,10 +177,22 @@ async def async_remove_config_entry_device(
     if len(area_slugs) != 1 or not next(iter(area_slugs)):
         return False
 
+    # Current area devices are children of Indoor Comfort. Keep allowing
+    # removal of legacy standalone area devices while rejecting unrelated
+    # children that happen to use a similarly prefixed identifier.
+    parent_device_id = getattr(device_entry, "parent_device_id", None)
+    if parent_device_id is not None:
+        parent = dr.async_get(hass).async_get(parent_device_id)
+        if (
+            parent is None
+            or (DOMAIN, f"{config_entry.entry_id}_indoor") not in parent.identifiers
+        ):
+            return False
+    elif device_entry.model != "Area Comfort Engine":
+        return False
+
     coordinator = (
-        hass.data.get(DOMAIN, {})
-        .get(config_entry.entry_id, {})
-        .get("coordinator")
+        hass.data.get(DOMAIN, {}).get(config_entry.entry_id, {}).get("coordinator")
     )
     active_area_slugs = {
         area.area_slug for area in getattr(coordinator, "data", {}).values()
