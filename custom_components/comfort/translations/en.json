@@ -157,13 +157,13 @@
         "name": "Temperature"
       },
       "outdoor_humidity": {
-        "name": "Outdoor Humidity"
+        "name": "Humidity"
       },
       "outdoor_absolute_humidity": {
-        "name": "Outdoor Absolute Humidity"
+        "name": "Absolute Humidity"
       },
       "outdoor_dew_point": {
-        "name": "Outdoor Dew Point"
+        "name": "Dew Point"
       },
       "indoor_temperature": {
         "name": "Temperature"

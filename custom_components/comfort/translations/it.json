@@ -157,13 +157,13 @@
         "name": "Temperatura"
       },
       "outdoor_humidity": {
-        "name": "Umidità esterna"
+        "name": "Umidità"
       },
       "outdoor_absolute_humidity": {
-        "name": "Umidità assoluta esterna"
+        "name": "Umidità assoluta"
       },
       "outdoor_dew_point": {
-        "name": "Punto di rugiada esterno"
+        "name": "Punto di rugiada"
       },
       "indoor_temperature": {
         "name": "Temperatura"
