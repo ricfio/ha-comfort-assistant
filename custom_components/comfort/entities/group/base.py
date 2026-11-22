@@ -49,10 +49,10 @@ class ComfortGroupSensorBase(
         self.sensor_type = sensor_type
         self._entry_id = entry_id
         self._entry_title = entry_title
-        self._attr_unique_id = f"{entry_id}_home_{sensor_type}"
+        self._attr_unique_id = f"{entry_id}_indoor_{sensor_type}"
         self._attr_translation_key = f"indoor_{sensor_type}"
-        self._attr_suggested_object_id = f"comfort_home_{sensor_type}"
-        self.entity_id = f"sensor.comfort_home_{sensor_type}"
+        self._attr_suggested_object_id = f"comfort_indoor_{sensor_type}"
+        self.entity_id = f"sensor.comfort_indoor_{sensor_type}"
 
     @property
     def native_value(self):

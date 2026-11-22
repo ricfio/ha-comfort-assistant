@@ -454,12 +454,12 @@ async def test_group_sensors_aggregate_from_coordinator(
     assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
 
-    # Home aggregates average the available values from both areas.
-    assert float(hass.states.get("sensor.comfort_home_temperature").state) == 20.25
-    assert float(hass.states.get("sensor.comfort_home_humidity").state) == 52.5
-    assert float(hass.states.get("sensor.comfort_home_absolute_humidity").state) > 0
-    assert float(hass.states.get("sensor.comfort_home_dew_point").state) > 0
-    assert float(hass.states.get("sensor.comfort_home_co2").state) == 1000.0
+    # Indoor aggregates average the available values from both areas.
+    assert float(hass.states.get("sensor.comfort_indoor_temperature").state) == 20.25
+    assert float(hass.states.get("sensor.comfort_indoor_humidity").state) == 52.5
+    assert float(hass.states.get("sensor.comfort_indoor_absolute_humidity").state) > 0
+    assert float(hass.states.get("sensor.comfort_indoor_dew_point").state) > 0
+    assert float(hass.states.get("sensor.comfort_indoor_co2").state) == 1000.0
 
     # Rename the living room comfort entity as a user would from the UI.
     # The old implementation scraped ids like this one: once renamed, the
@@ -481,7 +481,7 @@ async def test_group_sensors_aggregate_from_coordinator(
     await hass.async_block_till_done()
 
     # Average of 25.0 and 19.0: the renamed entity is not scraped at all.
-    assert float(hass.states.get("sensor.comfort_home_temperature").state) == 22.0
+    assert float(hass.states.get("sensor.comfort_indoor_temperature").state) == 22.0
 
 
 async def test_group_sensors_unknown_without_area_data(
@@ -499,11 +499,11 @@ async def test_group_sensors_unknown_without_area_data(
 
     # The areas are configured but their sensors have no states: the
     # aggregates exist and report unknown, without errors.
-    assert hass.states.get("sensor.comfort_home_temperature").state == "unknown"
-    assert hass.states.get("sensor.comfort_home_humidity").state == "unknown"
-    assert hass.states.get("sensor.comfort_home_absolute_humidity").state == "unknown"
-    assert hass.states.get("sensor.comfort_home_dew_point").state == "unknown"
-    assert hass.states.get("sensor.comfort_home_co2").state == "unknown"
+    assert hass.states.get("sensor.comfort_indoor_temperature").state == "unknown"
+    assert hass.states.get("sensor.comfort_indoor_humidity").state == "unknown"
+    assert hass.states.get("sensor.comfort_indoor_absolute_humidity").state == "unknown"
+    assert hass.states.get("sensor.comfort_indoor_dew_point").state == "unknown"
+    assert hass.states.get("sensor.comfort_indoor_co2").state == "unknown"
 
 
 async def test_devices_registered_without_connectivity_links(
@@ -551,11 +551,10 @@ async def test_devices_registered_without_connectivity_links(
     assert area.name == "Area Living Room Comfort"
     assert area.via_device_id is None
 
-    # The unique_ids are unchanged: the entities were re-attached to the
-    # new devices, none was removed or renamed.
+    # Group entity IDs use the indoor naming alongside the indoor device.
     entity_reg = er.async_get(hass)
     for domain, uid in (
-        ("sensor", f"{entry_id}_home_temperature"),
+        ("sensor", f"{entry_id}_indoor_temperature"),
         ("sensor", f"{entry_id}_outdoor_temperature"),
         ("sensor", f"{entry_id}_living_room_temperature"),
         ("number", f"{entry_id}_threshold_temperature_min_comfortable"),
