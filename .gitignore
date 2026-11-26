@@ -66,3 +66,6 @@ Desktop.ini
 
 # AI tools & scratchpads
 # .ai/
+
+# Local planning and scratch files
+/tmp/
