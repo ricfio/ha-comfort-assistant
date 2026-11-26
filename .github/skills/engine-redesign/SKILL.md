@@ -5,8 +5,8 @@ disable-model-invocation: true
 ---
 # Comfort Assistant — Redesign dell'Engine (prompt unificato v1.0)
 
-> Questo file è **autosufficiente**: contiene regole operative, decisioni chiuse, contratti, numeri, algoritmi normativi e specifica di tutte le 9 fasi.
-> Sostituisce le BOZZE 1-6 e il prompt operativo separato. In caso di conflitto con altre fonti, **vince questo file**.
+> Questo file documenta lo specifico redesign dell'engine e si applica solo quando quel lavoro viene richiesto esplicitamente.
+> Le istruzioni dell'utente nella sessione corrente e `AGENTS.md` prevalgono sempre in caso di conflitto.
 > Tutto ciò che non è scritto qui e non è deducibile dal codice esistente è **ambiguo**: fermati e chiedi (regola 5).
 
 ---
@@ -53,7 +53,7 @@ Il lato HA si riduce a: leggere stati → adapter → `evaluate()` → pubblicar
 
 **Compatibilità**
 5. Nessun `unique_id` toccato, nessuna entità rimossa/rinominata, nessuna nuova chiave options obbligatoria, vocabolari esistenti invariati (`temperature_status`, `humidity_status`, `co2_status`, alerts, advice, valori di `MoldRisk`). Lo score è **solo additivo**.
-6. **Target Home Assistant = versione dei requirements attuali del repo**: `homeassistant==2025.3.4` (Python 3.13), con `pytest-homeassistant-custom-component==0.13.225`, `pytest==8.3.4`, `pytest-asyncio==0.25.3`, `pytest-cov==6.0.0`, `mypy==1.15.0`, `ruff==0.9.7`. Non usare API di versioni HA successive alla 2025.3.4 e non modificare i requirements. Verifica che `hacs.json` / `manifest.json` siano coerenti con questo target (versione minima dichiarata): se divergono, **segnala e chiedi**, non correggerli di tua iniziativa. Il rischio di API HA è concentrato in `coordinator.py`, `entities/area/score.py`, diagnostics e traduzioni: l'engine è puro.
+6. Il requisito minimo Home Assistant corrente è `2026.9.0`, secondo `AGENTS.md`, `hacs.json` e `requirements_test.txt`. Leggi questi file per conoscere il target effettivo della sessione; non applicare versioni storiche riportate nel registro di lavoro qui sotto.
 7. Il legacy resta finché non è migrato e verificato. `engine.py` non viene eliminato prima della Fase 9 e senza approvazione esplicita.
 
 **Comportamento dell'agente**
@@ -446,7 +446,7 @@ Test deterministici (tempo iniettato, nessun `sleep`, nessun `now()`); ogni fase
 
 **Limitazioni note accettate per la v1** (da riportare nelle docs): stato non persistito ai reload (la memoria muffa riparte da zero); `tr = ta` e aria ferma; score con termico assente calcolato su umidità/aria con confidenza ridotta; recupero lento della CO₂ nello score.
 
-**Registro verifiche target** (2026-09-25): `requirements_test.txt` è il riferimento per la versione HA (`homeassistant==2025.3.4`, `pytest-homeassistant-custom-component==0.13.225`). `manifest.json` non dichiara la chiave `homeassistant` e `hacs.json` non esiste: accettato dall'utente, nessuna correzione richiesta.
+**Registro storico verifiche target** (2026-09-25): in quella fase `requirements_test.txt` puntava a `homeassistant==2025.3.4`; il manifest non dichiarava `homeassistant` e `hacs.json` non era presente. Queste osservazioni descrivono lo stato storico del repository e non sono indicazioni operative correnti.
 
 ---
 

@@ -92,6 +92,11 @@ Available commands:
 - Domain rules and decision logic are documented in `docs/`.
 - Preserve documented decision hierarchies when modifying related logic.
 
+## AI Workflow
+
+- For Home Assistant integration, HACS, or CI work, read `.github/skills/home-assistant-integration/SKILL.md` as task-specific guidance. This skill supplements these instructions and does not override them or the user's current request.
+- `.github/skills/engine-redesign/SKILL.md` is specific to an explicitly requested engine redesign; it is not the general integration guide.
+
 ## Agent Rules
 
 - Be concise and operational.
