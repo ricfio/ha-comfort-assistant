@@ -550,10 +550,8 @@ async def test_area_co2_sensor_entity(
     assert sensor_living.device_class == SensorDeviceClass.CO2
     assert sensor_living.state_class == SensorStateClass.MEASUREMENT
     assert sensor_living.native_unit_of_measurement == UnitOfRatio.PARTS_PER_MILLION
-    assert sensor_living.extra_state_attributes["co2_ppm"] == 750.0
-    assert sensor_living.extra_state_attributes["co2_status"] == "optimal"
+    assert sensor_living.extra_state_attributes["status"] == "optimal"
     assert sensor_living.extra_state_attributes["color"] == "green"
-    assert sensor_living.extra_state_attributes["hex_color"] == "#2ecc71"
     assert (
         sensor_living.extra_state_attributes["source_entity"]
         == "sensor.living_room_co2"

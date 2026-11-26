@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from typing import Any
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
@@ -46,7 +47,6 @@ from .engine import (
     WindowAdvice,
     evaluate,
     EngineState,
-    MoldRisk,
     ScoreLevel,
     ExpectedInputs,
     OutdoorConditions,
@@ -154,7 +154,9 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
         self._measurement_history: dict[
             str, dict[str, list[tuple[datetime, float]]]
         ] = {}
-        self._history_store = Store(hass, 1, f"{DOMAIN}_{storage_key}_history")
+        self._history_store: Store[dict[str, Any]] = Store(
+            hass, 1, f"{DOMAIN}_{storage_key}_history"
+        )
         self.trend_windows: tuple[int, ...] = ()
         self.set_trend_windows(self.config)
 
@@ -187,7 +189,9 @@ class ComfortDataUpdateCoordinator(DataUpdateCoordinator[dict[str, AreaComfortDa
 
         for metric, value in values.items():
             history = area_history.setdefault(metric, [])
-            history[:] = [(at, sample) for at, sample in history if at >= retention_cutoff]
+            history[:] = [
+                (at, sample) for at, sample in history if at >= retention_cutoff
+            ]
             if value is None:
                 for window in self.trend_windows:
                     suffix = f"{metric}_{window}m"

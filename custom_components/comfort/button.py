@@ -29,7 +29,9 @@ async def async_setup_entry(
 ) -> None:
     """Set up the history reset button for a config entry."""
     domain_config = {**entry.data, **entry.options}
-    coordinator = await async_get_shared_coordinator(hass, entry.entry_id, domain_config)
+    coordinator = await async_get_shared_coordinator(
+        hass, entry.entry_id, domain_config
+    )
     async_add_entities([ComfortResetHistoryButton(coordinator, entry.entry_id)])
 
 
@@ -47,7 +49,7 @@ class ComfortResetHistoryButton(ButtonEntity):
         self._attr_unique_id = f"{entry_id}_reset_history"
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry_id)},
-            "name": "Comfort Assistant",
+            "translation_key": "service_device",
             "manufacturer": "Comfort Assistant",
         }
 

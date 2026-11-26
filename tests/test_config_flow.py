@@ -324,7 +324,14 @@ async def test_area_selectors_exclude_comfort_entities(
         title="Home",
         data={
             CONF_OUTDOOR: {CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
-            CONF_INTERNAL: {CONF_INTERNAL_AREAS: []},
+            CONF_INTERNAL: {
+                CONF_INTERNAL_AREAS: [
+                    {
+                        CONF_AREA_ID: "living_room",
+                        CONF_HUMIDITY_SENSOR: "sensor.living_room_humidity",
+                    }
+                ]
+            },
         },
         unique_id="comfort_exclude_test",
     )
@@ -343,17 +350,15 @@ async def test_area_selectors_exclude_comfort_entities(
         },
     )
     schema = result["data_schema"].schema
-    for marker in schema:
-        if marker.schema == CONF_OUTDOOR_TEMPERATURE_SENSOR:
-            excluded = marker.description and None
     # The outdoor temperature selector must not propose the comfort sensors.
     temp_selector = None
     for marker in schema:
         if marker.schema == CONF_OUTDOOR_TEMPERATURE_SENSOR:
             temp_selector = schema[marker]
     assert temp_selector is not None
-    assert "sensor.comfort_living_room_humidity" in (
-        temp_selector.config["exclude_entities"]
+    assert (
+        "sensor.comfort_living_room_humidity"
+        in (temp_selector.config["exclude_entities"])
     )
 
 
@@ -398,8 +403,9 @@ async def test_area_selectors_exclude_other_areas(
             outdoor_temp_selector = result2["data_schema"].schema[marker]
             break
     assert outdoor_temp_selector is not None
-    assert bedroom_sensor.entity_id not in outdoor_temp_selector.config["exclude_entities"]
-
+    assert (
+        bedroom_sensor.entity_id not in outdoor_temp_selector.config["exclude_entities"]
+    )
 
 
 async def test_reconfigure_flow(

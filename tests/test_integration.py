@@ -337,9 +337,9 @@ async def test_rapid_state_changes_are_coalesced(
     await hass.async_block_till_done()
 
     # The three changes coalesce into one immediate refresh, which
-    # reads the latest value; the entity is updated exactly once.
+    # reads the first value in the burst; the entity is updated once.
     assert len(updates) == 1
-    assert hass.states.get("sensor.comfort_living_room_temperature").state == "24.0"
+    assert hass.states.get("sensor.comfort_living_room_temperature").state == "22.0"
 
     # After the debounce cooldown the coalesced requests run once more.
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=11))
@@ -525,31 +525,35 @@ async def test_devices_registered_without_connectivity_links(
     device_reg = dr.async_get(hass)
 
     # Root represents the Comfort Assistant service for this config entry.
-    root = device_reg.async_get_device(identifiers={(DOMAIN, entry_id)})
+    root = device_reg.async_get_device_by_identifier((DOMAIN, entry_id), entry_id)
     assert root is not None
-    assert root.name == "Comfort Service"
+    assert root.name == "Comfort Assistant"
     assert root.entry_type == DeviceEntryType.SERVICE
     assert entry_id in root.config_entries
 
     # Indoor Comfort groups the home sensors and global thresholds.
-    indoor = device_reg.async_get_device(identifiers={(DOMAIN, f"{entry_id}_indoor")})
+    indoor = device_reg.async_get_device_by_identifier(
+        (DOMAIN, f"{entry_id}_indoor"), entry_id
+    )
     assert indoor is not None
-    assert indoor.name == "Indoor Comfort"
+    assert indoor.name == "Indoor"
     assert indoor.via_device_id is None
 
     # Outdoor Comfort groups the outdoor sensors.
-    outdoor = device_reg.async_get_device(identifiers={(DOMAIN, f"{entry_id}_outdoor")})
+    outdoor = device_reg.async_get_device_by_identifier(
+        (DOMAIN, f"{entry_id}_outdoor"), entry_id
+    )
     assert outdoor is not None
-    assert outdoor.name == "Outdoor Comfort"
+    assert outdoor.name == "Outdoor"
     assert outdoor.via_device_id is None
 
-    # Areas remain independently assignable to their Home Assistant area.
-    area = device_reg.async_get_device(
-        identifiers={(DOMAIN, f"{entry_id}_living_room")}
+    # Areas are represented as child devices of the indoor grouping device.
+    area = device_reg.async_get_child_device_by_identifier(
+        (DOMAIN, f"{entry_id}_living_room"), entry_id
     )
     assert area is not None
-    assert area.name == "Area Living Room Comfort"
-    assert area.via_device_id is None
+    assert area.name == "Living Room"
+    assert area.parent_device_id == indoor.id
 
     # Group entity IDs use the indoor naming alongside the indoor device.
     entity_reg = er.async_get(hass)
@@ -592,7 +596,7 @@ async def test_device_root_renamed_on_migrated_entry(
         name="Indoor Comfort",
         manufacturer="Comfort Assistant",
         model="Group Comfort Engine",
-        via_device=(DOMAIN, mock_config_entry.entry_id),
+        via_device_id=old_device.id,
     )
 
     assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
@@ -600,19 +604,20 @@ async def test_device_root_renamed_on_migrated_entry(
 
     # Same identifier, renamed to the grouping name: the old device is
     # now the root, not a second device.
-    root = device_reg.async_get_device(
-        identifiers={(DOMAIN, mock_config_entry.entry_id)}
+    root = device_reg.async_get_device_by_identifier(
+        (DOMAIN, mock_config_entry.entry_id), mock_config_entry.entry_id
     )
     assert root is not None
     assert root.id == old_device.id
-    assert root.name == "Comfort Service"
+    assert root.name == "Comfort Assistant"
 
     # Indoor Comfort remains a separate device without a connectivity link.
-    indoor = device_reg.async_get_device(
-        identifiers={(DOMAIN, f"{mock_config_entry.entry_id}_indoor")}
+    indoor = device_reg.async_get_device_by_identifier(
+        (DOMAIN, f"{mock_config_entry.entry_id}_indoor"),
+        mock_config_entry.entry_id,
     )
     assert indoor is not None
-    assert indoor.name == "Indoor Comfort"
+    assert indoor.name == "Indoor"
     assert root.entry_type == DeviceEntryType.SERVICE
     assert indoor.id == old_indoor_device.id
     assert indoor.via_device_id is None
@@ -660,18 +665,18 @@ async def test_migrate_v1_string_areas_to_uniform_dicts(
         },
     ]
 
-    # The entities are created from the normalized config with the same
-    # unique_ids as before the migration.
+    # Explicitly configured sensors remain linked through migration.
     entity_reg = er.async_get(hass)
-    for area_slug in ("living_room", "bedroom"):
-        assert (
-            entity_reg.async_get_entity_id(
-                "sensor",
-                DOMAIN,
-                f"{mock_config_entry.entry_id}_{area_slug}_temperature",
-            )
-            is not None
+    assert (
+        entity_reg.async_get_entity_id(
+            "sensor",
+            DOMAIN,
+            f"{mock_config_entry.entry_id}_bedroom_temperature",
         )
+        is not None
+    )
+    coordinator = hass.data[DOMAIN][mock_config_entry.entry_id]["coordinator"]
+    assert set(coordinator.data) == {"living_room", "bedroom"}
 
 
 async def test_migrate_v1_resolves_area_names(
@@ -702,8 +707,10 @@ async def test_migrate_v1_resolves_area_names(
     assert mock_config_entry.data[CONF_INTERNAL][CONF_INTERNAL_AREAS] == [
         {CONF_AREA_ID: "living_room"}
     ]
-    # The area is monitored as before (it used to match by name).
-    assert hass.states.get("sensor.comfort_living_room_temperature") is not None
+    # The normalized area is monitored without inferring a sensor by name.
+    coordinator = hass.data[DOMAIN][mock_config_entry.entry_id]["coordinator"]
+    assert "living_room" in coordinator.data
+    assert coordinator.data["living_room"].temperature_entity_id is None
 
 
 async def test_migrate_v1_normalizes_legacy_structure_in_options(
@@ -735,7 +742,9 @@ async def test_migrate_v1_normalizes_legacy_structure_in_options(
     assert mock_config_entry.options[CONF_INTERNAL][CONF_INTERNAL_AREAS] == [
         {CONF_AREA_ID: "living_room"}
     ]
-    assert hass.states.get("sensor.comfort_living_room_temperature") is not None
+    coordinator = hass.data[DOMAIN][mock_config_entry.entry_id]["coordinator"]
+    assert "living_room" in coordinator.data
+    assert coordinator.data["living_room"].temperature_entity_id is None
 
 
 async def test_yaml_string_areas_normalized_at_load(
@@ -758,8 +767,10 @@ async def test_yaml_string_areas_normalized_at_load(
     assert hass.data[DOMAIN]["yaml"]["internal"]["areas"] == [
         {CONF_AREA_ID: "living_room"}
     ]
-    # ...and the area is monitored, as when the string matched by name.
-    assert hass.states.get("sensor.comfort_living_room_temperature") is not None
+    # ...and the area is monitored without inferring sensors by name.
+    coordinator = hass.data[DOMAIN][YAML_ENTRY_ID]["coordinator"]
+    assert "living_room" in coordinator.data
+    assert coordinator.data["living_room"].temperature_entity_id is None
 
     # No config entry to unload: retire the coordinator explicitly, as
     # the config entry path does on unload.

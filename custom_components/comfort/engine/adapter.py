@@ -87,9 +87,11 @@ def parse_hvac_sensor_state(
             "unavailable",
         ):
             action = hvac_action.strip().lower()
-            expected_action = {"heat": "heating", "cool": "cooling", "dry": "drying"}.get(
-                expected_mode
-            )
+            expected_action = {
+                "heat": "heating",
+                "cool": "cooling",
+                "dry": "drying",
+            }.get(expected_mode)
             return action == expected_action
         return parse_hvac_mode(value, expected_mode)
     if isinstance(value, str):

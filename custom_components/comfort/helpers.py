@@ -149,7 +149,7 @@ async def async_detect_area_entities(
     #    followed by those assigned through their device.
     entries = list(er.async_entries_for_area(entity_reg, area_id))
     device_reg = dr.async_get(hass)
-    for device in device_reg.devices.values():
+    for device in device_reg.devices:
         if device.area_id == area_id:
             entries.extend(er.async_entries_for_device(entity_reg, device.id))
 
@@ -262,7 +262,7 @@ async def async_detect_area_climate_entity(
     entity_reg = er.async_get(hass)
     device_reg = dr.async_get(hass)
     entries = list(er.async_entries_for_area(entity_reg, area_id))
-    for device in device_reg.devices.values():
+    for device in device_reg.devices:
         if device.area_id == area_id:
             entries.extend(er.async_entries_for_device(entity_reg, device.id))
 
@@ -275,8 +275,9 @@ async def async_detect_area_climate_entity(
             entry.area_id in (None, area_id)
             or (
                 entry.device_id
-                and (device := device_reg.async_get(entry.device_id)) is not None
-                and device.area_id == area_id
+                and (associated_device := device_reg.async_get(entry.device_id))
+                is not None
+                and associated_device.area_id == area_id
             )
         )
     }

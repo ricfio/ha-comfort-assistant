@@ -217,7 +217,7 @@ class ComfortThresholdNumberEntity(NumberEntity):
         """
         return {
             "identifiers": {(DOMAIN, self._entry_id)},
-            "name": "Comfort Service",
+            "translation_key": "service_device",
             "manufacturer": "Comfort Assistant",
             "model": "Comfort Engine",
         }

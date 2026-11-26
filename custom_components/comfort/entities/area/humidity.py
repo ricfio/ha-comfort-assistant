@@ -6,7 +6,7 @@ from ..metrics import HumidityMetricMixin
 from .base import ComfortAreaBaseSensor
 
 
-class ComfortIndoorHumiditySensor(
+class ComfortIndoorHumiditySensor(  # type: ignore[misc]
     HumidityMetricMixin, ComfortAreaBaseSensor
 ):
     """Area indoor humidity sensor with delta, dew point, and status attributes."""

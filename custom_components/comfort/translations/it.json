@@ -118,6 +118,9 @@
     }
   },
   "device": {
+    "service_device": {
+      "name": "Comfort Assistant"
+    },
     "indoor_device": {
       "name": "Indoor"
     },

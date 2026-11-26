@@ -152,8 +152,8 @@ async def test_area_threshold_numbers_on_area_device(
     entry_id = mock_config_entry.entry_id
     entity_reg = er.async_get(hass)
     device_reg = dr.async_get(hass)
-    area_device = device_reg.async_get_device(
-        identifiers={(DOMAIN, f"{entry_id}_living_room")}
+    area_device = device_reg.async_get_child_device_by_identifier(
+        (DOMAIN, f"{entry_id}_living_room"), entry_id
     )
     assert area_device is not None
 

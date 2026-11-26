@@ -16,8 +16,6 @@ from custom_components.comfort.helpers import (
 from custom_components.comfort.const import (
     CONF_OUTDOOR_TEMPERATURE_SENSOR,
     CONF_OUTDOOR_HUMIDITY_SENSOR,
-    CONF_HUMIDITY_SENSOR,
-    CONF_TEMPERATURE_SENSOR,
     CONF_WINDOW_SENSOR,
 )
 
@@ -104,8 +102,6 @@ async def test_normalize_area_configs(hass: HomeAssistant, mock_area_registry):
 def test_parse_area_config_rejects_strings():
     """Plain strings are no longer area configs (normalized at load)."""
     assert parse_area_config("living_room") == (None, {})
-
-
 
 
 async def test_async_detect_area_entities_without_sensors(

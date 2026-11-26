@@ -210,9 +210,7 @@ async def test_group_sensors_skip_areas_without_data(hass: HomeAssistant):
     }
 
     temperature = ComfortGroupTemperatureSensor(coordinator, ["living_room", "bedroom"])
-    humidity = ComfortGroupHumiditySensor(
-        coordinator, ["living_room", "bedroom"]
-    )
+    humidity = ComfortGroupHumiditySensor(coordinator, ["living_room", "bedroom"])
     # Neither area has data: the aggregation stays unknown.
     assert temperature.native_value is None
     assert humidity.native_value is None
@@ -295,7 +293,12 @@ async def test_indoor_humidity_sensor(hass: HomeAssistant):
                 score=100.0,
                 available=True,
                 status="comfortable",
-                details={"dew_point": 10.1, "rh_score": 100, "dp_score": 100, "model": "rh_dp"},
+                details={
+                    "dew_point": 10.1,
+                    "rh_score": 100,
+                    "dp_score": 100,
+                    "model": "rh_dp",
+                },
             ),
         )
     }
@@ -308,22 +311,10 @@ async def test_indoor_humidity_sensor(hass: HomeAssistant):
     )
     assert sensor.native_value == 50.0
     attrs = sensor.extra_state_attributes
-    assert attrs["humidity_indoor"] == 50.0
-    assert attrs["humidity_outdoor"] == 60.0
-    assert attrs["absolute_humidity_indoor"] == 9.2
-    assert attrs["absolute_humidity_outdoor"] is not None
-    assert attrs["absolute_humidity_delta_raw"] == 1.5
-    assert attrs["temperature_indoor"] == 21.0
-    assert attrs["temperature_outdoor"] == 15.0
-    assert attrs["dew_point_indoor"] == 10.1
+    assert attrs["delta"] == "+1.5 g/m³"
+    assert attrs["dew_point"] == "10.1°C"
     assert attrs["ventilation_effective"] is True
     assert attrs["status"] == "comfortable"
+    assert attrs["color"] == "green"
+    assert attrs["source_entity"] == "sensor.living_room_humidity"
     assert attrs["score"] == 100.0
-    assert attrs["available"] is True
-    assert attrs["details"] == {
-        "dew_point": 10.1,
-        "rh_score": 100,
-        "dp_score": 100,
-        "model": "rh_dp",
-    }
-

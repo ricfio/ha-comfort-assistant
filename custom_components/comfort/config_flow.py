@@ -29,8 +29,6 @@ from .const import (
     CONF_INTERNAL,
     CONF_INTERNAL_AREAS,
     CONF_OUTDOOR,
-    CONF_OUTDOOR_HUMIDITY_SENSOR,
-    CONF_OUTDOOR_TEMPERATURE_SENSOR,
     CONF_OUTDOOR_WEATHER_ENTITY,
     CONF_PRESENCE_SENSOR,
     CONF_ROOT,
@@ -207,7 +205,8 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
     def _area_fields(self) -> tuple[tuple[str, selector.Selector], ...]:
         current_area_id = (
             self._selected_areas[self._area_index]
-            if self._selected_areas and 0 <= self._area_index < len(self._selected_areas)
+            if self._selected_areas
+            and 0 <= self._area_index < len(self._selected_areas)
             else None
         )
         return _get_area_sensor_selectors(self.hass, current_area_id)
@@ -221,13 +220,12 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
     async def _async_get_area_defaults(self, area_id: str) -> dict[str, Any]:
         current = self._area_sensors.get(area_id, {})
         detected = await async_detect_area_entities(self.hass, area_id)
-        detected["climate"] = await async_detect_area_climate_entity(
-            self.hass, area_id
-        )
+        detected["climate"] = await async_detect_area_climate_entity(self.hass, area_id)
         return {
             key: _area_field_default(key, current, detected)
             for key, _ in _get_area_sensor_selectors(self.hass, area_id)
         }
+
     def _get_area_name(self, area_id: str) -> str:
         area = ar.async_get(self.hass).async_get_area(area_id)
         return area.name if area else area_id
@@ -262,8 +260,12 @@ class ComfortConfigFlow(AreaStepMixin, config_entries.ConfigFlow, domain=DOMAIN)
             if not outdoor_weather_entity:
                 errors["base"] = "invalid_weather"
             else:
-                outdoor_temperature_sensor = user_input.get(CONF_OUTDOOR_TEMPERATURE_SENSOR) or ""
-                outdoor_humidity_sensor = user_input.get(CONF_OUTDOOR_HUMIDITY_SENSOR) or ""
+                outdoor_temperature_sensor = (
+                    user_input.get(CONF_OUTDOOR_TEMPERATURE_SENSOR) or ""
+                )
+                outdoor_humidity_sensor = (
+                    user_input.get(CONF_OUTDOOR_HUMIDITY_SENSOR) or ""
+                )
                 self._structural[CONF_OUTDOOR] = {
                     CONF_OUTDOOR_WEATHER_ENTITY: outdoor_weather_entity,
                     CONF_OUTDOOR_TEMPERATURE_SENSOR: outdoor_temperature_sensor,

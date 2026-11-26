@@ -95,7 +95,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     device_registry.async_get_or_create(
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, entry.entry_id)},
-        name="Comfort Service",
+        translation_key="service_device",
         manufacturer="Comfort Assistant",
         model="Comfort Engine",
         entry_type=DeviceEntryType.SERVICE,
