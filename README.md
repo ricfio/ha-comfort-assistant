@@ -14,7 +14,7 @@ The initial public release is planned as `0.1.0`. It is an initial release; beha
 - Exposes measured and derived room metrics, including absolute humidity and dew point.
 - Evaluates thermal comfort, humidity, mold exposure, and CO₂ into room-level scores and advice.
 - Supports optional window, presence, heating, cooling, and dehumidification sensors.
-- Provides configurable thresholds, indoor summaries, diagnostics, and English/Italian translations.
+- Provides configurable thresholds, measurement change and rate attributes, indoor summaries, diagnostics, and English/Italian translations.
 
 ## Requirements
 
@@ -22,7 +22,7 @@ The initial public release is planned as `0.1.0`. It is an initial release; beha
 - One or more Home Assistant areas with temperature and/or humidity sensors assigned in the Area Registry or selected during setup.
 - A weather entity for outdoor fallback data; `weather.forecast_home` is the default and can be changed during configuration.
 
-CO₂, presence, window, heating, cooling, and dehumidification sensors are optional. Without humidity data, moisture and mold assessments have reduced input data; the integration reports unavailable inputs through its entities and diagnostics.
+CO₂, presence, window, heating, cooling, and dehumidification sensors are optional. Entities for these optional sources are created only when a source is configured. Without humidity data, moisture and mold assessments have reduced input data; unavailable evaluations are visible in the relevant entities and diagnostics.
 
 ## Installation
 
@@ -51,15 +51,16 @@ There is no implicit name-based discovery for area temperature or humidity senso
 
 ## Entities and evaluation
 
-The integration creates area-level entities (`comfort_<area>_*`), home-level summaries (`comfort_home_*`), and outdoor metrics. The area score includes thermal, humidity, and air-quality pillars when their inputs are available, with mold safety caps and a confidence estimate. See the [area sensor specification](docs/area_sensors.md) for entity attributes and the [decision model](docs/decision_model.md) for advice priority rules.
+The integration creates area-level entities (`comfort_<area>_*`), indoor aggregate summaries (`comfort_indoor_*`), and outdoor metrics. It creates room measurements when their temperature or humidity source is configured, and derived absolute humidity and dew point when both are available. The area score includes thermal, humidity, and air-quality pillars when their inputs are available, with mold safety caps and a confidence estimate. Configurable measurement windows expose recent change and average rate attributes; these are informational and do not drive predictive advice. See the [area sensor specification](docs/area_sensors.md) for entity attributes and the [decision model](docs/decision_model.md) for advice priority rules.
 
 The evaluation engine is organized under `custom_components/comfort/engine/`. The coordinator handles Home Assistant state and orchestration; the adapter maps Home Assistant states into the pure engine's data contracts.
 
 ## Known limitations
 
 - Mold exposure is an engineering heuristic, not a biological measurement.
-- The thermal model assumes mean radiant temperature equals air temperature and uses fixed defaults for air velocity, clothing, and activity unless configured otherwise.
+- The thermal model assumes mean radiant temperature equals air temperature and uses fixed defaults for air velocity, clothing, and activity.
 - Engine history, including mold exposure and CO₂ smoothing, is held in memory and resets when Home Assistant reloads the integration or restarts.
+- Measurement change and rate attributes are informational; advice does not predict future conditions from trends.
 - Missing sensors reduce evaluation confidence and can make individual pillars unavailable.
 
 ## Troubleshooting and support

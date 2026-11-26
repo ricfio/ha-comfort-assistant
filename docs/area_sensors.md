@@ -45,16 +45,16 @@ To provide comprehensive comfort evaluation without entity proliferation, each a
 ### CO₂ (`sensor.comfort_<area>_co2`)
 - **Device Class:** `carbon_dioxide` when a source sensor is configured
 - **Unit of Measurement:** `ppm`
-- **State:** Numeric CO₂ concentration in ppm, or `not_configured` when no source entity is selected.
+- **State:** Numeric CO₂ concentration in ppm. This entity is created only when a source entity is selected; if the configured source has no usable reading, the state is unavailable.
 - **Attributes:**
   - `source_entity`: Configured source entity ID (`None` if absent)
-  - `status`: Air-quality classification (`optimal`, `acceptable`, `high`, `critical`, `not_configured`, or `unknown`)
+  - `status`: Air-quality classification (`optimal`, `acceptable`, `high`, `critical`, or `unknown`)
   - `color`: Display color hint for the status
   - `score`: Air-quality pillar score (`float` / `None` when unavailable)
   - `change_<window>m`: Difference from the reading at the configured window (`float`, ppm)
   - `trend_<window>m`: Average rate of change over that window (`float`, ppm/min)
 
-The three window durations are configurable in the integration options (defaults: 5, 15, and 30 minutes; each must be longer than the previous one). For each configured duration, the attributes use its value in the name, for example `change_5m` and `trend_5m`. Change is current minus the closest sample at or before the start of the window; trend is that change divided by the actual sample interval, in units per minute. Samples are held in memory, so attributes remain `null` until enough history exists and reset after an integration reload or when the configured windows change.
+The three window durations are configurable in the integration options (defaults: 5, 15, and 30 minutes; each must be longer than the previous one). For each configured duration, the attributes use its value in the name, for example `change_5m` and `trend_5m`. Change is current minus the closest sample at or before the start of the window; trend is that change divided by the actual sample interval, in units per minute. These attributes describe observed changes and do not drive predictive advice. Samples are held in memory, so attributes remain `null` until enough history exists and reset after an integration reload or when the configured windows change.
 
 ### 4. Dew Point (`sensor.comfort_<area>_dew_point`)
 - **Device Class:** `temperature`
@@ -110,7 +110,7 @@ The ventilation recommendation is exposed separately and is not included in `cou
 
 ### 1. Thermal Pillar & PMV/PPD Model
 - **Model:** Fanger / ISO 7730 PMV/PPD model.
-- **Assumptions:** Mean radiant temperature equals air temperature ($t_r = t_a$), relative air velocity is zero ($v_{ar} = 0$), and metabolic rate ($met$) and clothing insulation ($clo$) use fixed population defaults ($met = 1.0$, $clo = 0.75$) unless configured otherwise.
+- **Assumptions:** Mean radiant temperature equals air temperature ($t_r = t_a$), relative air velocity is zero ($v_{ar} = 0$), and metabolic rate ($met$) and clothing insulation ($clo$) use fixed defaults ($met = 1.0$, $clo = 0.75$).
 - **Limitations:**
   - Valid primarily for $|PMV| \le 2$.
   - Humidity is accounted for **both** within the thermal PMV calculation (via water vapor pressure) **and** independently in the humidity pillar.
