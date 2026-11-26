@@ -1,0 +1,62 @@
+name: Sensor compatibility
+description: Report a sensor that works well or needs better support.
+title: "[Sensor compatibility]: "
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Do not include private entity names, personal data, screenshots with
+        identifying details, or Home Assistant credentials.
+  - type: input
+    id: integration_version
+    attributes:
+      label: Comfort Assistant version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: home_assistant_version
+    attributes:
+      label: Home Assistant version
+      placeholder: "2026.9.0"
+    validations:
+      required: true
+  - type: input
+    id: integration_domain
+    attributes:
+      label: Integration that provides the sensor
+      description: The integration name or domain, not a private entity ID.
+    validations:
+      required: true
+  - type: dropdown
+    id: entity_domain
+    attributes:
+      label: Entity domain
+      options:
+        - sensor
+        - binary_sensor
+        - climate
+        - weather
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: unit
+    attributes:
+      label: Reported unit
+      placeholder: "°C, %, ppm, or none"
+    validations:
+      required: false
+  - type: textarea
+    id: state_and_area
+    attributes:
+      label: Example state and area assignment
+      description: Share a generic/redacted state and say whether the entity is assigned to an area.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What works or what needs improvement?
+    validations:
+      required: true

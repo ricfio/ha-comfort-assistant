@@ -1,88 +1,94 @@
-# Comfort Assistant for Home Assistant
+# Comfort Assistant
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Quality](https://github.com/ricfio/ha-comfort-assistant/actions/workflows/quality.yml/badge.svg)](https://github.com/ricfio/ha-comfort-assistant/actions/workflows/quality.yml)
+[![HACS and Home Assistant validation](https://github.com/ricfio/ha-comfort-assistant/actions/workflows/validate.yml/badge.svg)](https://github.com/ricfio/ha-comfort-assistant/actions/workflows/validate.yml)
 
-**Comfort Assistant** (`comfort`) is an advanced Home Assistant custom integration that dynamically generates room and home-level comfort sensors and interactive threshold number entities using Home Assistant's **Area Registry** (zero hardcoded IDs) and rigorous psychrometric calculations.
+Comfort Assistant (`comfort`) is a Home Assistant custom integration for monitoring indoor comfort by area. It uses Home Assistant's Area Registry, configured sensors, psychrometric calculations, and a pure evaluation engine to expose comfort, safety, air-quality, and advice entities.
 
----
+The initial public release is planned as `0.1.0`. It is an initial release; behavior and entity details may evolve before the project reaches `1.0.0`.
 
 ## Features
 
-- **Dynamic Area Registry Discovery**: Automatically discovers areas configured in Home Assistant and creates dedicated physical & derived comfort sensors for each.
-- **Advanced Psychrometrics**: Computes absolute humidity, dew point, and delta absolute humidity (`delta_ah`).
-- **Comprehensive Evaluation Engine**: Assesses temperature status, relative humidity status, mold risk, and ventilation advice.
-- **Unified Decision Model**: Implements a 5-tier room-level priority hierarchy for actionable advice (`suggested_action`).
-- **Interactive Threshold Number Entities**: Dynamic tuning of comfort bounds (temperature/humidity thresholds) directly via Home Assistant UI/entities (`number.py`).
-- **Window Sensor Support**: Optional window sensor tracking per area, integrated into alerts and ventilation suggestions.
-- **Indoor Aggregates**: Aggregates comfort data across all configured areas into summary sensors (`sensor.comfort_indoor_temperature`, `sensor.comfort_indoor_humidity`, etc.).
-- **Config Entry Diagnostics**: Full Home Assistant diagnostics support for troubleshooting and bug reporting (`diagnostics.py`).
-- **Bilingual Support**: Fully localized in English and Italian (`en`, `it`).
+- Discovers Home Assistant areas without hardcoded area IDs.
+- Exposes measured and derived room metrics, including absolute humidity and dew point.
+- Evaluates thermal comfort, humidity, mold exposure, and CO₂ into room-level scores and advice.
+- Supports optional window, presence, heating, cooling, and dehumidification sensors.
+- Provides configurable thresholds, indoor summaries, diagnostics, and English/Italian translations.
 
----
+## Requirements
 
-## Architecture & Core Modules
+- Home Assistant `2026.9.0` or newer.
+- One or more Home Assistant areas with temperature and/or humidity sensors assigned in the Area Registry or selected during setup.
+- A weather entity for outdoor fallback data; `weather.forecast_home` is the default and can be changed during configuration.
 
-- `__init__.py`: Component setup, initialization, and single-instance restriction.
-- `sensor.py`: Sensor platform entry point and coordinator data coordination.
-- `number.py`: Interactive threshold number entities for dynamic user configuration.
-- `coordinator.py`: Centralized `ComfortDataUpdateCoordinator` managing state listeners and psychrometric updates.
-- `engine.py`: Pure evaluation engine for comfort status, mold risk, and ventilation advice.
-- `psychrometrics.py`: Psychrometric formulas (absolute humidity, dew point, delta absolute humidity).
-- `helpers.py`: Setup helpers, validation, formatting utilities, and Area Registry querying.
-- `entities/`: Sub-package containing isolated sensor entity classes and reusable metric mixins (`area/`, `group/`, `outdoor/`, `metrics.py`).
-- `config_flow.py`: UI configuration and options flows.
-- `diagnostics.py`: Config entry diagnostics support.
+CO₂, presence, window, heating, cooling, and dehumidification sensors are optional. Without humidity data, moisture and mold assessments have reduced input data; the integration reports unavailable inputs through its entities and diagnostics.
 
----
+## Installation
 
-## Installation & Configuration
+### HACS
 
-### Installation
-1. Copy the `custom_components/comfort` directory into your Home Assistant `config/custom_components/` directory.
+If Comfort Assistant is not yet available in the HACS default catalog, add it as a custom integration repository:
+
+1. In Home Assistant, open **HACS → Integrations → ⋮ → Custom repositories**.
+2. Add `https://github.com/ricfio/ha-comfort-assistant` and select **Integration**.
+3. Install Comfort Assistant and restart Home Assistant.
+4. Open **Settings → Devices & services → Add integration**, then select **Comfort Assistant**.
+
+[Open this repository in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=ricfio&repository=ha-comfort-assistant&category=integration) · [Start integration setup](https://my.home-assistant.io/redirect/config_flow_start?domain=comfort)
+
+### Manual
+
+1. Copy `custom_components/comfort/` into the `custom_components/` directory of your Home Assistant configuration.
 2. Restart Home Assistant.
+3. Add **Comfort Assistant** from **Settings → Devices & services**.
 
-### Configuration
-Configure the integration directly through the Home Assistant UI:
-1. Go to **Settings** > **Devices & Services** > **Integrations**.
-2. Click **Add Integration** and search for **Comfort Assistant**.
-3. Follow the setup wizard to configure outdoor sensors, target areas, window sensors, and custom comfort thresholds. Options can be adjusted anytime via the integration's **Configure** menu (Options Flow).
+## Configuration
 
----
+The setup flow selects the weather entity, optional outdoor sensors, and monitored areas. For each area, temperature and humidity can be configured explicitly or discovered from sensors assigned to that area in the Area Registry. Optional CO₂, presence, window, and climate-state sensors can also be selected. Thresholds and other supported options can be changed later from the integration's **Configure** menu.
 
-## Development & Testing
+There is no implicit name-based discovery for area temperature or humidity sensors. Assign sensors to an area or select them in the integration options.
 
-This project includes a robust test suite (`tests/`) and code quality tooling:
-- Run tests with coverage: `make test`
-- Run linters and type checking: `make lint`
-- Auto-format code: `make format`
+## Entities and evaluation
 
----
+The integration creates area-level entities (`comfort_<area>_*`), home-level summaries (`comfort_home_*`), and outdoor metrics. The area score includes thermal, humidity, and air-quality pillars when their inputs are available, with mold safety caps and a confidence estimate. See the [area sensor specification](docs/area_sensors.md) for entity attributes and the [decision model](docs/decision_model.md) for advice priority rules.
 
-## Area Advice Sensor (`sensor.comfort_<area>_advice`)
+The evaluation engine is organized under `custom_components/comfort/engine/`. The coordinator handles Home Assistant state and orchestration; the adapter maps Home Assistant states into the pure engine's data contracts.
 
-The area advice sensor provides actionable recommendations for room climate control (heating, cooling, dehumidification, ventilation, and window management) based on psychrometric evaluations, temperature/humidity thresholds, mold risk, and real-time window sensor status.
+## Known limitations
 
-### Main State (`native_value`)
-- **`state`** (`str`): Concise imperative advice action based on priority hierarchy (`none`, `open_window`, `close_window`, `heat`, `cool`, `dehumidify`, `ventilate`, `unknown`).
+- Mold exposure is an engineering heuristic, not a biological measurement.
+- The thermal model assumes mean radiant temperature equals air temperature and uses fixed defaults for air velocity, clothing, and activity unless configured otherwise.
+- Engine history, including mold exposure and CO₂ smoothing, is held in memory and resets when Home Assistant reloads the integration or restarts.
+- Missing sensors reduce evaluation confidence and can make individual pillars unavailable.
 
-### Supported Attributes (`extra_state_attributes`)
-- **`count`** (`int`): Total count of active advice recommendations across all evaluated dimensions.
-- **`window_advice`** (`str`): Window state recommendation (`ok`, `open`, `close`, `unknown`).
-- **`heating`** (`str`): Heating recommendation (`ok`, `heating`, `unknown`).
-- **`cooling`** (`str`): Cooling recommendation (`ok`, `cooling`, `unknown`).
-- **`dehumidification`** (`str`): Dehumidification recommendation (`ok`, `dehumidification`, `unknown`).
-- **`ventilation`** (`str`): Ventilation recommendation (`ok`, `ventilate`, `unknown`).
+## Troubleshooting and support
 
----
+If values are missing, check that the source sensors are available, have the expected units, and are assigned to the intended area. Include the Comfort Assistant version, Home Assistant version, affected area, relevant source entity IDs, and sanitized logs when reporting an issue. Do not post credentials, personal data, or unredacted diagnostics.
+
+Use the GitHub issue templates for [bug reports](https://github.com/ricfio/ha-comfort-assistant/issues/new?template=bug_report.yml) and [sensor compatibility requests](https://github.com/ricfio/ha-comfort-assistant/issues/new?template=sensor_compatibility.yml).
+
+## Removing the integration
+
+1. Remove Comfort Assistant from **Settings → Devices & services**.
+2. If installed manually, remove `custom_components/comfort/` and restart Home Assistant. If installed through HACS, uninstall it there and restart.
+
+## Development
+
+```bash
+make init
+make test
+make lint
+```
+
+Use `make format` to apply Ruff formatting. See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution and release guidance.
 
 ## Documentation
 
-Explore the detailed documentation in [docs/](docs/):
-- [Decision Model & Priority Hierarchy](docs/decision_model.md)
-- [Area Sensors Specification](docs/area_sensors.md)
-
----
+- [Decision model and priority hierarchy](docs/decision_model.md)
+- [Area sensors specification](docs/area_sensors.md)
+- [Changelog](CHANGELOG.md)
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+MIT; see [LICENSE](LICENSE).

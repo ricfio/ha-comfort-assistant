@@ -13,9 +13,11 @@ To provide comprehensive comfort evaluation without entity proliferation, each a
 - **Device Class:** `temperature`
 - **Unit of Measurement:** `°C`
 - **Attributes:**
-  - `delta`: Temperature difference vs external temperature (`float`)
+  - `delta`: Formatted temperature difference vs external temperature (`str` / `None`)
   - `status`: Thermal classification (`cold`, `comfortable`, `hot`)
+  - `color`: Display color hint (`blue`, `green`, `red`, or `grey`)
   - `source_entity`: Underlying physical temperature sensor entity ID
+  - `score`: Thermal pillar score (`float` / `None` when unavailable)
   - `change_<window>m`: Difference from the reading at the configured window (`float`, °C; `null` until enough samples are available)
   - `trend_<window>m`: Average rate of change over that window (`float`, °C/min)
 
@@ -23,24 +25,32 @@ To provide comprehensive comfort evaluation without entity proliferation, each a
 - **Device Class:** `humidity`
 - **Unit of Measurement:** `%`
 - **Attributes:**
+  - `delta`: Formatted absolute humidity difference vs external humidity (`str` / `None`)
+  - `dew_point`: Formatted dew point (`str` / `None`)
+  - `ventilation_effective`: Whether current outdoor conditions are suitable for ventilation (`bool`)
   - `status`: Moisture classification (`dry`, `comfortable`, `humid`)
+  - `color`: Display color hint (`amber`, `green`, `blue`, or `grey`)
   - `source_entity`: Underlying physical humidity sensor entity ID
   - `change_<window>m`: Difference from the reading at the configured window (`float`, percentage points)
   - `trend_<window>m`: Average rate of change over that window (`float`, percentage points/min)
   - `score`: Humidity pillar score (`float` / `None` when unavailable)
-  - `details`: Humidity pillar details (`dew_point`, `rh_score`, `dp_score`, `model`)
 
 ### 3. Absolute Humidity (`sensor.comfort_<area>_absolute_humidity`)
 - **Entity Category:** `Diagnostic`
 - **Unit of Measurement:** `g/m³`
 - **Icon:** `mdi:water-opacity`
 - **Attributes:**
-  - `delta`: Absolute humidity difference vs external absolute humidity (`float`)
+  - `delta`: Formatted absolute humidity difference vs external air (`str` / `None`)
 
 ### CO₂ (`sensor.comfort_<area>_co2`)
 - **Device Class:** `carbon_dioxide` when a source sensor is configured
 - **Unit of Measurement:** `ppm`
+- **State:** Numeric CO₂ concentration in ppm, or `not_configured` when no source entity is selected.
 - **Attributes:**
+  - `source_entity`: Configured source entity ID (`None` if absent)
+  - `status`: Air-quality classification (`optimal`, `acceptable`, `high`, `critical`, `not_configured`, or `unknown`)
+  - `color`: Display color hint for the status
+  - `score`: Air-quality pillar score (`float` / `None` when unavailable)
   - `change_<window>m`: Difference from the reading at the configured window (`float`, ppm)
   - `trend_<window>m`: Average rate of change over that window (`float`, ppm/min)
 
@@ -53,28 +63,31 @@ The three window durations are configurable in the integration options (defaults
 - **Icon:** `mdi:thermometer-water`
 
 ### 5. Alerts (`sensor.comfort_<area>_alerts`)
-- **State:** Composed descriptive summary text concatenating active alerts or `"Nessun alarme"`
-- **Icon:** `mdi:alert-circle`
+- **State:** Number of active alert conditions (`0..5`, `0` when no alert is active)
+- **State Class:** `MEASUREMENT`
+- **Icon:** `mdi:alert-circle` when alerts exist, otherwise `mdi:alert-circle-check`
 - **Attributes:**
-  - `count`: Total count of active alerts (`int`)
-  - `mold_risk`: Active mold risk condition (`MoldRisk`)
-  - `temperature_high`: Boolean flag for critical high temperature
-  - `temperature_low`: Boolean flag for critical low temperature
-  - `humidity_high`: Boolean flag for excessive humidity
-  - `humidity_low`: Boolean flag for excessive dryness
+  - `temperature`: Temperature alert level (`ok`, `low`, `high`, `unknown`)
+  - `humidity`: Humidity alert level (`ok`, `low`, `high`, `unknown`)
+  - `mold_risk`: Mold risk level (`MoldRisk`)
+  - `ventilation`: Ventilation alert level (`ok`, `recommended`, `required`, `unknown`)
+
+The state count also includes active CO₂ alerts. CO₂ status is exposed on the separate CO₂ entity.
 
 ### 6. Advice (`sensor.comfort_<area>_advice`)
 - **Entity Category:** `Diagnostic`
 - **State:** Concise imperative advice action (`none`, `open_window`, `close_window`, `heat`, `cool`, `dehumidify`, `ventilate`, `unknown`)
 - **Icon:** Dynamic icon based on active advice
 - **Attributes:**
-  - `count`: Total count of active advice recommendations (`int`)
+  - `count`: Number of active window, heating, cooling, and dehumidification recommendations (`int`)
   - `window_advice`: Window recommendation (`ok`, `open`, `close`, `unknown`)
   - `heating`: Heating recommendation (`ok`, `heating`, `unknown`)
   - `cooling`: Cooling recommendation (`ok`, `cooling`, `unknown`)
   - `dehumidification`: Dehumidification recommendation (`ok`, `dehumidification`, `unknown`)
   - `ventilation`: Ventilation recommendation (`ok`, `ventilate`, `unknown`)
   - `suggested_action`: Pure prioritized environmental action (`none`, `monitor`, `ventilate`, `heating`, `cooling`, `dehumidify_or_heat`, `unknown`) as defined in D11 (not suppressed by active HVAC states — Rule D16).
+
+The ventilation recommendation is exposed separately and is not included in `count`.
 
 ### 7. Comfort Score (`sensor.comfort_<area>_score`)
 - **State:** `0..100` (`int` / `None` if unavailable)
