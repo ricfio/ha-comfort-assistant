@@ -55,6 +55,9 @@
     }
   },
   "options": {
+    "error": {
+      "invalid_trend_windows": "Choose three increasing durations"
+    },
     "step": {
       "init": {
         "title": "Comfort Assistant Options",
@@ -80,9 +83,6 @@
           "trend_window_short": "Used for measurement change and average rate attributes",
           "trend_window_medium": "Must be longer than the short window",
           "trend_window_long": "Must be longer than the intermediate window"
-        },
-        "error": {
-          "invalid_trend_windows": "Choose three increasing durations"
         }
       },
       "overrides": {

@@ -3,9 +3,8 @@
   "name": "Comfort Assistant",
   "version": "0.1.0",
   "documentation": "https://github.com/ricfio/ha-comfort-assistant",
-  "issue_tracker": "https://github.com/ricfio/ha-comfort-assistant/issues",  
+  "issue_tracker": "https://github.com/ricfio/ha-comfort-assistant/issues",
   "codeowners": ["@ricfio"],
   "config_flow": true,
-  "diagnostics": true,
   "iot_class": "local_push"
 }

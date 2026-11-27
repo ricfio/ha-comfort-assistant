@@ -55,6 +55,9 @@
     }
   },
   "options": {
+    "error": {
+      "invalid_trend_windows": "Scegli tre durate in ordine crescente"
+    },
     "step": {
       "init": {
         "title": "Opzioni Comfort Assistant",
@@ -80,9 +83,6 @@
           "trend_window_short": "Usata per gli attributi di variazione e velocità media",
           "trend_window_medium": "Deve essere più lunga della finestra breve",
           "trend_window_long": "Deve essere più lunga della finestra intermedia"
-        },
-        "error": {
-          "invalid_trend_windows": "Scegli tre durate in ordine crescente"
         }
       },
       "overrides": {
