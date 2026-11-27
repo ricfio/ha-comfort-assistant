@@ -2,7 +2,11 @@ from __future__ import annotations
 
 import voluptuous as vol
 
-from homeassistant.helpers import config_validation as cv, discovery, device_registry as dr
+from homeassistant.helpers import (
+    config_validation as cv,
+    discovery,
+    device_registry as dr,
+)
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers.device_registry import DeviceEntryType
