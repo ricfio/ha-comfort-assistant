@@ -1,10 +1,12 @@
 {
   "domain": "comfort",
   "name": "Comfort Assistant",
-  "version": "0.1.0",
-  "documentation": "https://github.com/ricfio/ha-comfort-assistant",
-  "issue_tracker": "https://github.com/ricfio/ha-comfort-assistant/issues",
-  "codeowners": ["@ricfio"],
+  "codeowners": [
+    "@ricfio"
+  ],
   "config_flow": true,
-  "iot_class": "local_push"
+  "documentation": "https://github.com/ricfio/ha-comfort-assistant",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/ricfio/ha-comfort-assistant/issues",
+  "version": "0.1.0"
 }
