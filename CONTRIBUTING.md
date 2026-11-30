@@ -26,7 +26,7 @@ Run the relevant checks before submitting a pull request. Use `make format` to a
 
 ## Release process
 
-- Releases use semantic versioning. The version in `custom_components/comfort/manifest.json` must match the Git tag without its `v` prefix (for example, manifest `0.1.0` and tag `v0.1.0`).
+- Releases use semantic versioning. The version in `custom_components/comfort_assistant/manifest.json` must match the Git tag without its `v` prefix (for example, manifest `0.2.0` and tag `v0.2.0`).
 - Update `CHANGELOG.md` with the user-visible changes and known limitations.
 - Run HACS validation, hassfest, the test suite, lint, and a Home Assistant installation check before publishing a full GitHub release.
 - Do not claim a Home Assistant quality scale level until the current requirements for that level have been reviewed and met.

@@ -6,6 +6,24 @@ Notable user-facing changes are recorded here for each release.
 
 No unreleased changes.
 
+## [0.2.0] - 2026-11-30
+
+### Changed
+
+- Renamed the technical Home Assistant domain from `comfort` to `comfort_assistant`.
+- Kept the shorter `comfort_` prefix for entity IDs through a dedicated entity-prefix constant.
+- Moved the integration package to `custom_components/comfort_assistant/` and updated configuration, documentation, tests, and release metadata.
+
+### Breaking changes
+
+- This release uses the new `comfort_assistant` domain. Existing `comfort` configuration entries and YAML configuration require reconfiguration.
+- Entity and device registry identifiers may need to be recreated after installing this pre-1.0 release.
+
+### Notes
+
+- Home Assistant `2026.9.0` or newer is required.
+- Engine history is in memory and resets on Home Assistant restart or integration reload.
+
 ## [0.1.0] - 2026-11-30
 
 ### Added
