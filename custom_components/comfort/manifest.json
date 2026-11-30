@@ -1,12 +1,12 @@
 {
   "domain": "comfort",
   "name": "Comfort Assistant",
-  "codeowners": [
-    "@ricfio"
-  ],
   "categories": [
     "sensors.temperature_humidity",
     "sensors.air_quality"
+  ],
+  "codeowners": [
+    "@ricfio"
   ],
   "config_flow": true,
   "documentation": "https://github.com/ricfio/ha-comfort-assistant",
