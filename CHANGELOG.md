@@ -4,7 +4,9 @@ Notable user-facing changes are recorded here for each release.
 
 ## [Unreleased]
 
-## [0.1.0] - Draft
+No unreleased changes.
+
+## [0.1.0] - 2026-11-30
 
 ### Added
 
@@ -23,4 +25,3 @@ Notable user-facing changes are recorded here for each release.
 - Home Assistant `2026.9.0` or newer is required.
 - Engine history is in memory and resets on Home Assistant restart or integration reload.
 - Thermal comfort uses a PMV/PPD model with fixed assumptions for mean radiant temperature, air speed, clothing, and activity.
-- Final release date and scope must be confirmed after release-candidate validation.
