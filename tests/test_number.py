@@ -6,7 +6,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.entity import EntityCategory
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.comfort.const import (
+from custom_components.comfort_assistant.const import (
     DOMAIN,
     CONF_AREA_ID,
     CONF_HUMIDITY_SENSOR,
@@ -63,7 +63,7 @@ async def test_number_integration_setup_and_services(
                 },
             },
         },
-        unique_id="comfort_test_unique_id_number",
+        unique_id="comfort_assistant_test_unique_id_number",
     )
 
     mock_config_entry.add_to_hass(hass)
@@ -140,7 +140,7 @@ async def test_area_threshold_numbers_on_area_device(
                 CONF_INTERNAL_AREAS: ["living_room"],
             },
         },
-        unique_id="comfort_test_unique_id_area_numbers",
+        unique_id="comfort_assistant_test_unique_id_area_numbers",
     )
     mock_config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
@@ -218,7 +218,7 @@ async def test_area_threshold_override_write_affects_only_its_area(
                 ]
             },
         },
-        unique_id="comfort_test_unique_id_area_write",
+        unique_id="comfort_assistant_test_unique_id_area_write",
     )
     mock_config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(mock_config_entry.entry_id)

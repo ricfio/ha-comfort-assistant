@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from custom_components.comfort.engine.types import (
+from custom_components.comfort_assistant.engine.types import (
     AreaSnapshot,
     EngineConfig,
     SafetyResult,
@@ -12,7 +12,7 @@ from custom_components.comfort.engine.types import (
     Ventilation,
     VentilationAdvice,
 )
-from custom_components.comfort.engine.advice import (
+from custom_components.comfort_assistant.engine.advice import (
     evaluate_ventilation_advice,
     evaluate_alerts,
     evaluate_advice,

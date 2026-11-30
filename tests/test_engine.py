@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timezone, timedelta
 import pytest
 
-from custom_components.comfort.engine import (
+from custom_components.comfort_assistant.engine import (
     evaluate_temperature_status,
     evaluate_humidity_status,
     evaluate_mold_risk,

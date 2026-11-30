@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from custom_components.comfort.engine.adapter import (
+from custom_components.comfort_assistant.engine.adapter import (
     build_config,
     build_snapshot,
     elapsed_since,
@@ -12,7 +12,7 @@ from custom_components.comfort.engine.adapter import (
     parse_float,
     parse_window_state,
 )
-from custom_components.comfort.engine.types import (
+from custom_components.comfort_assistant.engine.types import (
     EngineConfig,
     ExpectedInputs,
     HeatingState,

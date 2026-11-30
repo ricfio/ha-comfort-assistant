@@ -5,8 +5,8 @@ from types import SimpleNamespace
 import pytest
 from homeassistant.core import HomeAssistant
 
-from custom_components.comfort import async_remove_config_entry_device
-from custom_components.comfort.const import DOMAIN
+from custom_components.comfort_assistant import async_remove_config_entry_device
+from custom_components.comfort_assistant.const import DOMAIN
 
 
 @pytest.mark.parametrize(

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from custom_components.comfort.psychrometrics import (
+from custom_components.comfort_assistant.psychrometrics import (
     calculate_absolute_humidity,
     calculate_dew_point,
     calculate_delta_absolute_humidity,

@@ -4,14 +4,16 @@ from homeassistant.core import HomeAssistant
 from homeassistant.config_entries import ConfigEntryState
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.comfort.const import (
+from custom_components.comfort_assistant.const import (
     DOMAIN,
     CONF_OUTDOOR,
     CONF_OUTDOOR_WEATHER_ENTITY,
     CONF_INTERNAL,
     CONF_INTERNAL_AREAS,
 )
-from custom_components.comfort.diagnostics import async_get_config_entry_diagnostics
+from custom_components.comfort_assistant.diagnostics import (
+    async_get_config_entry_diagnostics,
+)
 
 
 async def test_get_config_entry_diagnostics(
@@ -35,7 +37,7 @@ async def test_get_config_entry_diagnostics(
                 CONF_INTERNAL_AREAS: ["living_room"],
             },
         },
-        unique_id="comfort_diagnostics_test",
+        unique_id="comfort_assistant_diagnostics_test",
     )
 
     mock_config_entry.add_to_hass(hass)

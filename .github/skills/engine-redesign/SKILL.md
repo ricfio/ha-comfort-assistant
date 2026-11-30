@@ -97,7 +97,7 @@ Il lato HA si riduce a: leggere stati → adapter → `evaluate()` → pubblicar
 ## 4. Layout del package
 
 ```text
-custom_components/comfort/
+custom_components/comfort_assistant/
     psychrometrics.py            (resta; puro; +calculate_vapor_pressure in Fase 2)
     engine/
         __init__.py              API pubblica: evaluate() + re-export esplicito della superficie legacy e dei contratti
@@ -339,8 +339,8 @@ Precedenza: **default motore < `DEFAULT_THRESHOLDS`/options < override per-area*
 ### Fase 1 — Package `engine/`, contratti, adapter puro
 *Commit*: `refactor(engine): replace engine module with agnostic engine package (contracts + adapter)`
 
-1. **Pre-check obbligatorio**: `grep -rn "comfort.engine\." tests custom_components` cercando `mock.patch`/`patch(...)` con target `custom_components.comfort.engine.<nome>`: dopo lo spostamento i target devono puntare al modulo che *usa* il nome. Elenca i casi a fine piano; se ce ne sono, sono l'unica modifica ai test ammessa (segnalata).
-2. `mv custom_components/comfort/engine.py custom_components/comfort/engine/legacy.py` (creando prima la directory). In `legacy.py`: `from .psychrometrics import …` → `from ..psychrometrics import …`; enum/dataclass importate da `.types`. Nient'altro.
+1. **Pre-check obbligatorio**: `grep -rn "comfort.engine\." tests custom_components` cercando `mock.patch`/`patch(...)` con target `custom_components.comfort_assistant.engine.<nome>`: dopo lo spostamento i target devono puntare al modulo che *usa* il nome. Elenca i casi a fine piano; se ce ne sono, sono l'unica modifica ai test ammessa (segnalata).
+2. `mv custom_components/comfort_assistant/engine.py custom_components/comfort_assistant/engine/legacy.py` (creando prima la directory). In `legacy.py`: `from .psychrometrics import …` → `from ..psychrometrics import …`; enum/dataclass importate da `.types`. Nient'altro.
 3. `types.py`: sposta identiche le 12 enum + `AreaAdvice` + `AreaAlerts`; aggiungi i contratti della sezione 5.
 4. `__init__.py`: re-export **esplicito** di: 12 enum, `AreaAdvice`, `AreaAlerts`, le 8 funzioni `evaluate_*` legacy, e i nuovi contratti. `evaluate()` non esiste ancora (Fase 7).
 5. `adapter.py` (puro): `parse_float` (None/"unknown"/"unavailable"/garbage → None), `parse_bool` ("on"/"true"/"1" → True; "off"/"false"/"0" → False; resto None), `parse_window_state` (on/open/true/1 → OPEN; off/closed/false/0 → CLOSED; resto UNKNOWN), `elapsed_since(moment, now)`, `build_snapshot(measured_at, temperature_raw, humidity_raw, co2_raw, window_raw, window_last_changed, heating_raw, cooling_raw, dehumidification_raw, presence_raw, outdoor)` (HVAC = `*.UNKNOWN` se `parse_bool` è None; durata finestra solo se OPEN), `build_config(raw_thresholds, raw_overrides, area_id, expected)`.

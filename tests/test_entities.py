@@ -5,17 +5,17 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.util import slugify
 
-from custom_components.comfort.const import (
+from custom_components.comfort_assistant.const import (
     CONF_OUTDOOR,
     CONF_OUTDOOR_HUMIDITY_SENSOR,
     CONF_OUTDOOR_TEMPERATURE_SENSOR,
 )
-from custom_components.comfort.coordinator import (
+from custom_components.comfort_assistant.coordinator import (
     AreaComfortData,
     ComfortDataUpdateCoordinator,
 )
-from custom_components.comfort.engine.types import PillarResult
-from custom_components.comfort.entities import (
+from custom_components.comfort_assistant.engine.types import PillarResult
+from custom_components.comfort_assistant.entities import (
     TemperatureMetricMixin,
     HumidityMetricMixin,
     AbsoluteHumidityMetricMixin,

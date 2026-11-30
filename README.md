@@ -4,7 +4,7 @@
 [![Quality](https://github.com/ricfio/ha-comfort-assistant/actions/workflows/quality.yml/badge.svg)](https://github.com/ricfio/ha-comfort-assistant/actions/workflows/quality.yml)
 [![HACS and Home Assistant validation](https://github.com/ricfio/ha-comfort-assistant/actions/workflows/validate.yml/badge.svg)](https://github.com/ricfio/ha-comfort-assistant/actions/workflows/validate.yml)
 
-Comfort Assistant (`comfort`) is a Home Assistant custom integration for monitoring indoor comfort by area. It uses Home Assistant's Area Registry, configured sensors, psychrometric calculations, and a pure evaluation engine to expose comfort, safety, air-quality, and advice entities.
+Comfort Assistant (`comfort_assistant`) is a Home Assistant custom integration for monitoring indoor comfort by area. It uses Home Assistant's Area Registry, configured sensors, psychrometric calculations, and a pure evaluation engine to expose comfort, safety, air-quality, and advice entities.
 
 The initial public release is `0.1.0`. It is an initial release; behavior and entity details may evolve before the project reaches `1.0.0`.
 
@@ -35,11 +35,11 @@ If Comfort Assistant is not yet available in the HACS default catalog, add it as
 3. Install Comfort Assistant and restart Home Assistant.
 4. Open **Settings → Devices & services → Add integration**, then select **Comfort Assistant**.
 
-[Open this repository in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=ricfio&repository=ha-comfort-assistant&category=integration) · [Start integration setup](https://my.home-assistant.io/redirect/config_flow_start?domain=comfort)
+[Open this repository in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=ricfio&repository=ha-comfort-assistant&category=integration) · [Start integration setup](https://my.home-assistant.io/redirect/config_flow_start?domain=comfort_assistant)
 
 ### Manual
 
-1. Copy `custom_components/comfort/` into the `custom_components/` directory of your Home Assistant configuration.
+1. Copy `custom_components/comfort_assistant/` into the `custom_components/` directory of your Home Assistant configuration.
 2. Restart Home Assistant.
 3. Add **Comfort Assistant** from **Settings → Devices & services**.
 
@@ -53,7 +53,7 @@ There is no implicit name-based discovery for area temperature or humidity senso
 
 The integration creates area-level entities (`comfort_<area>_*`), indoor aggregate summaries (`comfort_indoor_*`), and outdoor metrics. It creates room measurements when their temperature or humidity source is configured, and derived absolute humidity and dew point when both are available. The area score includes thermal, humidity, and air-quality pillars when their inputs are available, with mold safety caps and a confidence estimate. Configurable measurement windows expose recent change and average rate attributes; these are informational and do not drive predictive advice. See the [area sensor specification](docs/area_sensors.md) for entity attributes and the [decision model](docs/decision_model.md) for advice priority rules.
 
-The evaluation engine is organized under `custom_components/comfort/engine/`. The coordinator handles Home Assistant state and orchestration; the adapter maps Home Assistant states into the pure engine's data contracts.
+The evaluation engine is organized under `custom_components/comfort_assistant/engine/`. The coordinator handles Home Assistant state and orchestration; the adapter maps Home Assistant states into the pure engine's data contracts.
 
 ## Known limitations
 
@@ -72,7 +72,7 @@ Use the GitHub issue templates for [bug reports](https://github.com/ricfio/ha-co
 ## Removing the integration
 
 1. Remove Comfort Assistant from **Settings → Devices & services**.
-2. If installed manually, remove `custom_components/comfort/` and restart Home Assistant. If installed through HACS, uninstall it there and restart.
+2. If installed manually, remove `custom_components/comfort_assistant/` and restart Home Assistant. If installed through HACS, uninstall it there and restart.
 
 ## Development
 

@@ -5,7 +5,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.comfort.helpers import (
+from custom_components.comfort_assistant.helpers import (
     format_value,
     async_detect_area_entities,
     async_get_target_areas,
@@ -13,7 +13,7 @@ from custom_components.comfort.helpers import (
     parse_area_config,
     validate_outdoor_sensors,
 )
-from custom_components.comfort.const import (
+from custom_components.comfort_assistant.const import (
     CONF_OUTDOOR_TEMPERATURE_SENSOR,
     CONF_OUTDOOR_HUMIDITY_SENSOR,
     CONF_WINDOW_SENSOR,

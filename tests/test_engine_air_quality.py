@@ -4,13 +4,13 @@ from datetime import timedelta
 
 import pytest
 
-from custom_components.comfort.engine.air_quality import (
+from custom_components.comfort_assistant.engine.air_quality import (
     evaluate_air_quality,
     evaluate_co2_curve,
     evaluate_co2_status,
     update_co2_ema,
 )
-from custom_components.comfort.engine.types import EngineConfig
+from custom_components.comfort_assistant.engine.types import EngineConfig
 
 CONFIG = EngineConfig()
 TAU = CONFIG.co2_ema_tau  # 45 min

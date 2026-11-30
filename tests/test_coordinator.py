@@ -7,7 +7,7 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-from custom_components.comfort.const import (
+from custom_components.comfort_assistant.const import (
     CONF_AREA_ID,
     CONF_HUMIDITY,
     CONF_MAX_COMFORTABLE,
@@ -18,8 +18,8 @@ from custom_components.comfort.const import (
     CONF_TEMP,
     CONF_THRESHOLDS,
 )
-from custom_components.comfort.coordinator import ComfortDataUpdateCoordinator
-from custom_components.comfort.engine import AreaAlerts, Level
+from custom_components.comfort_assistant.coordinator import ComfortDataUpdateCoordinator
+from custom_components.comfort_assistant.engine import AreaAlerts, Level
 
 
 async def test_coordinator_setup_and_update(
@@ -309,7 +309,7 @@ async def test_area_window_sensor_entity(
     coordinator = ComfortDataUpdateCoordinator(hass, config)
     await coordinator.async_setup()
 
-    from custom_components.comfort.entities import ComfortAreaWindowSensor
+    from custom_components.comfort_assistant.entities import ComfortAreaWindowSensor
 
     sensor_living = ComfortAreaWindowSensor(
         coordinator, "living_room", "Living Room", "living_room", "comfort"
@@ -353,7 +353,7 @@ async def test_area_advice_sensor_entity(
     coordinator = ComfortDataUpdateCoordinator(hass, config)
     await coordinator.async_setup()
 
-    from custom_components.comfort.entities import ComfortAreaAdviceSensor
+    from custom_components.comfort_assistant.entities import ComfortAreaAdviceSensor
 
     sensor = ComfortAreaAdviceSensor(
         coordinator, "living_room", "Living Room", "living_room", "comfort"
@@ -393,7 +393,7 @@ async def test_area_heating_cooling_dehumidification_sensor_entities(
     coordinator = ComfortDataUpdateCoordinator(hass, config)
     await coordinator.async_setup()
 
-    from custom_components.comfort.entities import (
+    from custom_components.comfort_assistant.entities import (
         ComfortAreaHeatingSensor,
         ComfortAreaCoolingSensor,
         ComfortAreaDehumidificationSensor,
@@ -541,7 +541,7 @@ async def test_area_co2_sensor_entity(
     from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
     from homeassistant.const import UnitOfRatio
 
-    from custom_components.comfort.entities import ComfortAreaCo2Sensor
+    from custom_components.comfort_assistant.entities import ComfortAreaCo2Sensor
 
     sensor_living = ComfortAreaCo2Sensor(
         coordinator, "living_room", "Living Room", "living_room", "comfort"
@@ -640,7 +640,7 @@ async def test_area_presence_sensor_entity(
     coordinator = ComfortDataUpdateCoordinator(hass, config)
     await coordinator.async_setup()
 
-    from custom_components.comfort.entities import ComfortAreaPresenceSensor
+    from custom_components.comfort_assistant.entities import ComfortAreaPresenceSensor
 
     sensor_living = ComfortAreaPresenceSensor(
         coordinator, "living_room", "Living Room", "living_room", "comfort"
@@ -672,7 +672,7 @@ async def test_area_score_sensor_entity(
     coordinator = ComfortDataUpdateCoordinator(hass, config)
     await coordinator.async_setup()
 
-    from custom_components.comfort.entities import ComfortAreaScoreSensor
+    from custom_components.comfort_assistant.entities import ComfortAreaScoreSensor
 
     sensor = ComfortAreaScoreSensor(
         coordinator, "living_room", "Living Room", "living_room", "comfort"

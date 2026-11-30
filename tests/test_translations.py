@@ -14,7 +14,7 @@ from typing import Any
 TRANSLATIONS_DIR = (
     Path(__file__).resolve().parents[1]
     / "custom_components"
-    / "comfort"
+    / "comfort_assistant"
     / "translations"
 )
 

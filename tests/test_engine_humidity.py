@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import pytest
 
-from custom_components.comfort.engine.humidity import (
+from custom_components.comfort_assistant.engine.humidity import (
     evaluate_dp_score,
     evaluate_humidity,
     evaluate_rh_score,
 )
-from custom_components.comfort.engine.types import EngineConfig
+from custom_components.comfort_assistant.engine.types import EngineConfig
 
 CONFIG = EngineConfig()
 

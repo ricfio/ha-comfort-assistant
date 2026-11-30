@@ -5,7 +5,7 @@ description: Build, maintain, or review this repository's Home Assistant custom 
 
 # Home Assistant integration development
 
-Use this skill for work on `custom_components/comfort`, its tests, packaging, or CI. Read `AGENTS.md` first; direct user instructions and `AGENTS.md` always take precedence over this skill and any external skill.
+Use this skill for work on `custom_components/comfort_assistant`, its tests, packaging, or CI. Read `AGENTS.md` first; direct user instructions and `AGENTS.md` always take precedence over this skill and any external skill.
 
 ## Sources and authority
 

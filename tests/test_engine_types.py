@@ -4,7 +4,7 @@ from datetime import timedelta
 
 import pytest
 
-from custom_components.comfort.engine.types import (
+from custom_components.comfort_assistant.engine.types import (
     AreaEvaluation,
     AreaSnapshot,
     EngineConfig,
@@ -226,7 +226,7 @@ class TestSafetyResult:
     """Test SafetyResult dataclass."""
 
     def test_creation(self):
-        from custom_components.comfort.engine.types import MoldRisk
+        from custom_components.comfort_assistant.engine.types import MoldRisk
 
         safety = SafetyResult(
             mold_risk=MoldRisk.MEDIUM,
@@ -240,7 +240,7 @@ class TestSafetyResult:
         assert safety.applied_cap == 69.0
 
     def test_frozen(self):
-        from custom_components.comfort.engine.types import MoldRisk
+        from custom_components.comfort_assistant.engine.types import MoldRisk
 
         safety = SafetyResult(
             mold_risk=MoldRisk.LOW,
@@ -256,7 +256,7 @@ class TestAreaEvaluation:
     """Test AreaEvaluation dataclass."""
 
     def test_creation_minimal(self):
-        from custom_components.comfort.engine.types import (
+        from custom_components.comfort_assistant.engine.types import (
             AreaAdvice,
             AreaAlerts,
             Level,

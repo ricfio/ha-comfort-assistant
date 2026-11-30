@@ -4,12 +4,12 @@ from dataclasses import replace
 
 import pytest
 
-from custom_components.comfort.engine.thermal import (
+from custom_components.comfort_assistant.engine.thermal import (
     calculate_ppd,
     calculate_pmv,
     evaluate_thermal,
 )
-from custom_components.comfort.engine.types import EngineConfig
+from custom_components.comfort_assistant.engine.types import EngineConfig
 
 CONFIG = EngineConfig()
 

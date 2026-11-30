@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from custom_components.comfort.engine.aggregation import (
+from custom_components.comfort_assistant.engine.aggregation import (
     CONFIDENCE_WEIGHTS,
     LEVEL_HYSTERESIS,
     LEVEL_THRESHOLDS,
@@ -15,7 +15,7 @@ from custom_components.comfort.engine.aggregation import (
     quantize_level,
     smooth_score,
 )
-from custom_components.comfort.engine.types import (
+from custom_components.comfort_assistant.engine.types import (
     AreaSnapshot,
     EngineConfig,
     ExpectedInputs,

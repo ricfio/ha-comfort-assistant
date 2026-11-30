@@ -42,7 +42,7 @@ def _check_no_ha_imports(file_path: Path) -> list[str]:
 
 def test_engine_package_purity():
     """Test that engine package has no homeassistant imports."""
-    engine_dir = Path("custom_components/comfort/engine")
+    engine_dir = Path("custom_components/comfort_assistant/engine")
     files = _get_python_files(engine_dir)
 
     all_violations = []
@@ -59,7 +59,7 @@ def test_engine_package_purity():
 
 def test_psychrometrics_purity():
     """Test that psychrometrics.py has no homeassistant imports."""
-    file_path = Path("custom_components/comfort/psychrometrics.py")
+    file_path = Path("custom_components/comfort_assistant/psychrometrics.py")
     violations = _check_no_ha_imports(file_path)
 
     if violations:
@@ -75,11 +75,11 @@ def test_engine_modules_importable():
     # but we verify the modules don't *require* HA at import time
     # by checking they don't raise ImportError for missing HA.
     engine_modules = [
-        "custom_components.comfort.engine.types",
-        "custom_components.comfort.engine.adapter",
-        "custom_components.comfort.engine.thermal",
-        "custom_components.comfort.engine.__init__",
-        "custom_components.comfort.psychrometrics",
+        "custom_components.comfort_assistant.engine.types",
+        "custom_components.comfort_assistant.engine.adapter",
+        "custom_components.comfort_assistant.engine.thermal",
+        "custom_components.comfort_assistant.engine.__init__",
+        "custom_components.comfort_assistant.psychrometrics",
     ]
 
     for module_name in engine_modules:

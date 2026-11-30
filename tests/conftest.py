@@ -5,7 +5,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.comfort.const import (
+from custom_components.comfort_assistant.const import (
     DOMAIN,
     CONF_AREA_ID,
     CONF_HUMIDITY_SENSOR,
@@ -79,7 +79,7 @@ def mock_config_entry() -> MockConfigEntry:
             },
         },
         source="user",
-        unique_id="comfort_test_unique_id",
+        unique_id="comfort_assistant_test_unique_id",
     )
 
 

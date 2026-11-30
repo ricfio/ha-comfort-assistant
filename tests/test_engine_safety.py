@@ -5,11 +5,15 @@ from datetime import timedelta
 
 import pytest
 
-from custom_components.comfort.engine.safety import (
+from custom_components.comfort_assistant.engine.safety import (
     evaluate_safety,
     update_mold_exposure,
 )
-from custom_components.comfort.engine.types import EngineConfig, EngineState, MoldRisk
+from custom_components.comfort_assistant.engine.types import (
+    EngineConfig,
+    EngineState,
+    MoldRisk,
+)
 
 CONFIG = EngineConfig()
 

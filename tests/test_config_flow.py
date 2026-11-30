@@ -5,7 +5,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.comfort.const import (
+from custom_components.comfort_assistant.const import (
     CONF_AREA_ID,
     CONF_HUMIDITY,
     CONF_HUMIDITY_SENSOR,
@@ -267,7 +267,7 @@ async def test_reconfigure_configured_sensor_wins_over_detected(
                 ]
             },
         },
-        unique_id="comfort_reconfigure_prefill",
+        unique_id="comfort_assistant_reconfigure_prefill",
     )
     entry.add_to_hass(hass)
 
@@ -303,7 +303,7 @@ async def test_config_flow_single_instance_allowed(
             CONF_OUTDOOR: {CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
             CONF_INTERNAL: {CONF_INTERNAL_AREAS: []},
         },
-        unique_id="comfort_existing",
+        unique_id="comfort_assistant_existing",
     )
     entry.add_to_hass(hass)
 
@@ -333,7 +333,7 @@ async def test_area_selectors_exclude_comfort_entities(
                 ]
             },
         },
-        unique_id="comfort_exclude_test",
+        unique_id="comfort_assistant_exclude_test",
     )
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
@@ -431,7 +431,7 @@ async def test_reconfigure_flow(
         options={
             CONF_OVERRIDES: {"living_room": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 19.0}}}
         },
-        unique_id="comfort_reconfigure_test",
+        unique_id="comfort_assistant_reconfigure_test",
     )
     entry.add_to_hass(hass)
 
@@ -503,7 +503,7 @@ async def test_options_flow_thresholds_without_areas(
             CONF_INTERNAL: {CONF_INTERNAL_AREAS: []},
         },
         options={},
-        unique_id="comfort_options_no_areas",
+        unique_id="comfort_assistant_options_no_areas",
     )
     entry.add_to_hass(hass)
 
@@ -548,7 +548,7 @@ async def test_options_flow_overrides(
             CONF_THRESHOLDS: {},
             CONF_OVERRIDES: {"bedroom": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 20.0}}},
         },
-        unique_id="comfort_options_overrides",
+        unique_id="comfort_assistant_options_overrides",
     )
     entry.add_to_hass(hass)
 
@@ -622,7 +622,7 @@ async def test_options_flow_override_deselected_dropped(
                 "bedroom": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 20.0}},
             },
         },
-        unique_id="comfort_options_deselect",
+        unique_id="comfort_assistant_options_deselect",
     )
     entry.add_to_hass(hass)
 
@@ -679,7 +679,7 @@ async def test_options_flow_preserves_untouched_overrides(
                 "bedroom": {CONF_HUMIDITY: {CONF_MAX_COMFORTABLE: 65.0}},
             },
         },
-        unique_id="comfort_options_untouched",
+        unique_id="comfort_assistant_options_untouched",
     )
     entry.add_to_hass(hass)
 
@@ -743,7 +743,7 @@ async def test_options_flow_override_deselect_all(
                 "bedroom": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 20.0}},
             },
         },
-        unique_id="comfort_options_deselect_all",
+        unique_id="comfort_assistant_options_deselect_all",
     )
     entry.add_to_hass(hass)
 
@@ -781,7 +781,7 @@ async def test_options_flow_without_areas_wipes_stale_overrides(
             # Stale: the area was removed from the structure earlier.
             CONF_OVERRIDES: {"living_room": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 19.0}}},
         },
-        unique_id="comfort_options_no_areas_stale",
+        unique_id="comfort_assistant_options_no_areas_stale",
     )
     entry.add_to_hass(hass)
 
@@ -813,7 +813,7 @@ async def test_options_flow_drops_overrides_for_removed_areas(
                 "bedroom": {CONF_HUMIDITY: {CONF_MAX_COMFORTABLE: 65.0}},
             },
         },
-        unique_id="comfort_options_removed_area",
+        unique_id="comfort_assistant_options_removed_area",
     )
     entry.add_to_hass(hass)
 
@@ -871,7 +871,7 @@ async def test_reconfigure_proposes_detected_sensors_for_area_without_keys(
             CONF_OUTDOOR: {CONF_OUTDOOR_WEATHER_ENTITY: "weather.forecast_home"},
             CONF_INTERNAL: {CONF_INTERNAL_AREAS: [{CONF_AREA_ID: "living_room"}]},
         },
-        unique_id="comfort_reconfigure_detection",
+        unique_id="comfort_assistant_reconfigure_detection",
     )
     entry.add_to_hass(hass)
 
@@ -934,7 +934,7 @@ async def test_options_flow_legacy_data_fallback(
             CONF_OVERRIDES: {"living_room": {CONF_TEMP: {CONF_MIN_COMFORTABLE: 21.0}}},
         },
         options={},
-        unique_id="comfort_options_legacy",
+        unique_id="comfort_assistant_options_legacy",
     )
     entry.add_to_hass(hass)
 
@@ -988,7 +988,7 @@ async def test_options_flow_preserves_number_set_mold_override(
             # As written by the per-area mold number entity.
             CONF_OVERRIDES: {"living_room": {CONF_HUMIDITY: {CONF_MOLD_MEDIUM: 80.0}}},
         },
-        unique_id="comfort_options_number_mold",
+        unique_id="comfort_assistant_options_number_mold",
     )
     entry.add_to_hass(hass)
 
@@ -1041,7 +1041,7 @@ async def test_reconfigure_cleared_sensor_is_dropped(
                 ]
             },
         },
-        unique_id="comfort_reconfigure_clear_sensor",
+        unique_id="comfort_assistant_reconfigure_clear_sensor",
     )
     entry.add_to_hass(hass)
 
@@ -1101,7 +1101,7 @@ async def test_options_flow_cleared_override_field_is_dropped(
                 }
             },
         },
-        unique_id="comfort_options_clear_override",
+        unique_id="comfort_assistant_options_clear_override",
     )
     entry.add_to_hass(hass)
 

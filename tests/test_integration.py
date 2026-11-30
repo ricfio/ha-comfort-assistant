@@ -16,7 +16,7 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
-from custom_components.comfort.const import (
+from custom_components.comfort_assistant.const import (
     DOMAIN,
     YAML_ENTRY_ID,
     SERVICE_FORCE_REFRESH,
@@ -34,7 +34,7 @@ from custom_components.comfort.const import (
     CONF_CO2_SENSOR,
     CONF_THRESHOLDS,
 )
-from custom_components.comfort.coordinator import ComfortDataUpdateCoordinator
+from custom_components.comfort_assistant.coordinator import ComfortDataUpdateCoordinator
 
 
 async def test_comfort_integration_setup(
@@ -77,7 +77,7 @@ async def test_comfort_integration_setup(
                 ],
             },
         },
-        unique_id="comfort_test_unique_id",
+        unique_id="comfort_assistant_test_unique_id",
     )
 
     mock_config_entry.add_to_hass(hass)
@@ -124,7 +124,7 @@ async def test_outdoor_fallback_uses_configured_weather(
             },
             CONF_INTERNAL: {CONF_INTERNAL_AREAS: []},
         },
-        unique_id="comfort_test_unique_id",
+        unique_id="comfort_assistant_test_unique_id",
     )
 
     mock_config_entry.add_to_hass(hass)
@@ -167,7 +167,7 @@ def _living_room_entry() -> MockConfigEntry:
                 ]
             },
         },
-        unique_id="comfort_test_unique_id",
+        unique_id="comfort_assistant_test_unique_id",
     )
 
 
@@ -197,7 +197,7 @@ def _two_areas_entry() -> MockConfigEntry:
                 ]
             },
         },
-        unique_id="comfort_test_unique_id",
+        unique_id="comfort_assistant_test_unique_id",
     )
 
 
@@ -213,7 +213,7 @@ async def test_single_shared_coordinator_per_entry(
 
     mock_config_entry = _living_room_entry()
     with mock.patch(
-        "custom_components.comfort.coordinator.async_track_state_change_event",
+        "custom_components.comfort_assistant.coordinator.async_track_state_change_event",
         side_effect=async_track_state_change_event,
     ) as track_mock:
         mock_config_entry.add_to_hass(hass)
@@ -241,7 +241,7 @@ async def test_yaml_setup_shares_single_coordinator(
     )
 
     with mock.patch(
-        "custom_components.comfort.coordinator.async_track_state_change_event",
+        "custom_components.comfort_assistant.coordinator.async_track_state_change_event",
         side_effect=async_track_state_change_event,
     ) as track_mock:
         assert await async_setup_component(
@@ -650,7 +650,7 @@ async def test_migrate_v1_string_areas_to_uniform_dicts(
                 ]
             },
         },
-        unique_id="comfort_test_migration_v1",
+        unique_id="comfort_assistant_test_migration_v1",
     )
     mock_config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
@@ -697,7 +697,7 @@ async def test_migrate_v1_resolves_area_names(
             },
             CONF_INTERNAL: {CONF_INTERNAL_AREAS: ["Living Room"]},
         },
-        unique_id="comfort_test_migration_name",
+        unique_id="comfort_assistant_test_migration_name",
     )
     mock_config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
@@ -732,7 +732,7 @@ async def test_migrate_v1_normalizes_legacy_structure_in_options(
             },
             CONF_INTERNAL: {CONF_INTERNAL_AREAS: ["living_room"]},
         },
-        unique_id="comfort_test_migration_options",
+        unique_id="comfort_assistant_test_migration_options",
     )
     mock_config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
