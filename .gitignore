@@ -28,6 +28,13 @@ venv/
 ENV/
 env/
 
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+scripts/*.env
+!scripts/*.env.example
+
 # IDEs & Editors
 .vscode/
 .idea/
