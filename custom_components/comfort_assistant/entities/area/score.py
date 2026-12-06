@@ -43,18 +43,6 @@ class ComfortAreaScoreSensor(ComfortAreaBaseSensor):
             "level": ev.level.value,
             "score_raw": ev.score_raw,
             "confidence": ev.confidence,
-            "thermal": {
-                "score": ev.thermal.score,
-                "available": ev.thermal.available,
-                "status": ev.thermal.status,
-                "details": ev.thermal.details,
-            },
-            "air_quality": {
-                "score": ev.air_quality.score,
-                "available": ev.air_quality.available,
-                "status": ev.air_quality.status,
-                "details": ev.air_quality.details,
-            },
             "safety": {
                 "mold_risk": ev.safety.mold_risk.value
                 if hasattr(ev.safety.mold_risk, "value")

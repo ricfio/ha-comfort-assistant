@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
@@ -29,6 +31,8 @@ from custom_components.comfort_assistant.entities import (
     ComfortGroupAbsoluteHumiditySensor,
     ComfortGroupDewPointSensor,
     ComfortGroupCo2Sensor,
+    ComfortAreaCo2Sensor,
+    ComfortAreaTemperatureSensor,
     ComfortIndoorHumiditySensor,
 )
 
@@ -318,3 +322,56 @@ async def test_indoor_humidity_sensor(hass: HomeAssistant):
     assert attrs["color"] == "green"
     assert attrs["source_entity"] == "sensor.living_room_humidity"
     assert attrs["score"] == 100.0
+    assert attrs["model"] == "rh_dp"
+    assert attrs["rh_score"] == 100
+    assert attrs["dp_score"] == 100
+
+
+async def test_area_pillar_details_are_exposed_by_specific_sensors(
+    hass: HomeAssistant,
+):
+    """Pillar diagnostics live on their corresponding metric sensors."""
+    coordinator = ComfortDataUpdateCoordinator(hass, {})
+    data = _area_data(
+        "living_room",
+        "Living Room",
+        temperature=21.0,
+        temperature_status="comfortable",
+        temperature_entity_id="sensor.living_room_temperature",
+        co2_ppm=900.0,
+        co2_status="acceptable",
+        co2_sensor_entity_id="sensor.living_room_co2",
+    )
+    data.evaluation = SimpleNamespace(
+        thermal=PillarResult(
+            score=96.0,
+            available=True,
+            status="comfortable",
+            details={"model": "pmv", "pmv": 0.1, "ppd": 5.0},
+        ),
+        air_quality=PillarResult(
+            score=90.0,
+            available=True,
+            status="acceptable",
+            details={
+                "co2_instant": 900.0,
+                "co2_ema": 850.0,
+                "score_instant": 90.0,
+                "score_ema": 92.0,
+            },
+        ),
+    )
+    coordinator.data = {"living_room": data}
+
+    temperature = ComfortAreaTemperatureSensor(
+        coordinator, "living_room", "Living Room", "living_room"
+    )
+    co2 = ComfortAreaCo2Sensor(coordinator, "living_room", "Living Room", "living_room")
+
+    temp_attrs = temperature.extra_state_attributes
+    co2_attrs = co2.extra_state_attributes
+    assert temp_attrs["model"] == "pmv"
+    assert temp_attrs["pmv"] == 0.1
+    assert temp_attrs["ppd"] == 5.0
+    assert co2_attrs["co2_ema"] == 850.0
+    assert co2_attrs["score_instant"] == 90.0

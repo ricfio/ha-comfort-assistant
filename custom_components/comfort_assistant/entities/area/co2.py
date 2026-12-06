@@ -76,5 +76,25 @@ class ComfortAreaCo2Sensor(ComfortAreaBaseSensor):
             "color": color_map.get(status, "grey"),
             "status": status,
             "score": air_quality_pillar.score if air_quality_pillar else None,
+            "co2_instant": (
+                air_quality_pillar.details.get("co2_instant")
+                if air_quality_pillar
+                else None
+            ),
+            "co2_ema": (
+                air_quality_pillar.details.get("co2_ema")
+                if air_quality_pillar
+                else None
+            ),
+            "score_instant": (
+                air_quality_pillar.details.get("score_instant")
+                if air_quality_pillar
+                else None
+            ),
+            "score_ema": (
+                air_quality_pillar.details.get("score_ema")
+                if air_quality_pillar
+                else None
+            ),
             **self.measurement_trend_attributes("co2"),
         }

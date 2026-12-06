@@ -18,6 +18,9 @@ To provide comprehensive comfort evaluation without entity proliferation, each a
   - `color`: Display color hint (`blue`, `green`, `red`, or `grey`)
   - `source_entity`: Underlying physical temperature sensor entity ID
   - `score`: Thermal pillar score (`float` / `None` when unavailable)
+  - `model`: Thermal model (`pmv`, `band`, or `None`)
+  - `pmv`: PMV value when the PMV model is available
+  - `ppd`: PPD value when the PMV model is available
   - `change_<window>m`: Difference from the reading at the configured window (`float`, °C; `null` until enough samples are available)
   - `trend_<window>m`: Average rate of change over that window (`float`, °C/min)
 
@@ -34,6 +37,9 @@ To provide comprehensive comfort evaluation without entity proliferation, each a
   - `change_<window>m`: Difference from the reading at the configured window (`float`, percentage points)
   - `trend_<window>m`: Average rate of change over that window (`float`, percentage points/min)
   - `score`: Humidity pillar score (`float` / `None` when unavailable)
+  - `model`: Humidity model (`rh_dp`, `rh_only`, or `None`)
+  - `rh_score`: Relative-humidity sub-score
+  - `dp_score`: Dew-point sub-score when available
 
 ### 3. Absolute Humidity (`sensor.comfort_<area>_absolute_humidity`)
 - **Entity Category:** `Diagnostic`
@@ -51,6 +57,10 @@ To provide comprehensive comfort evaluation without entity proliferation, each a
   - `status`: Air-quality classification (`optimal`, `acceptable`, `high`, `critical`, or `unknown`)
   - `color`: Display color hint for the status
   - `score`: Air-quality pillar score (`float` / `None` when unavailable)
+  - `co2_instant`: Instantaneous CO₂ input used by the pillar
+  - `co2_ema`: Smoothed CO₂ value used by the pillar
+  - `score_instant`: Score from instantaneous CO₂
+  - `score_ema`: Score from smoothed CO₂
   - `change_<window>m`: Difference from the reading at the configured window (`float`, ppm)
   - `trend_<window>m`: Average rate of change over that window (`float`, ppm/min)
 
@@ -98,8 +108,6 @@ The ventilation recommendation is exposed separately and is not included in `cou
   - `level`: Categorical score level (`excellent`, `good`, `moderate`, `poor`, `critical`, `unknown`) with hysteresis and safety cap protection.
   - `score_raw`: Pre-smoothing, post-safety-cap score (`int`).
   - `confidence`: Confidence score in `[0, 1]` based on expected vs present inputs.
-  - `thermal`: Pillar result (`score`, `available`, `status`, `details`: `pmv`, `ppd`, `model`).
-  - `air_quality`: Pillar result (`score`, `available`, `status`, `details`: `co2_instant`, `co2_ema`, `score_instant`, `score_ema`).
   - `safety`: Safety assessment (`mold_risk`, `mold_exposure`, `condensation_margin`, `applied_cap`).
   - `issues`: List of active machine-readable issue codes.
   - `suggested_action`: Current prioritized action.

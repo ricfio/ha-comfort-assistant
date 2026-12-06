@@ -49,5 +49,8 @@ class ComfortAreaTemperatureSensor(TemperatureMetricMixin, ComfortAreaBaseSensor
             "color": color_map.get(status, "grey"),
             "source_entity": data.temperature_entity_id,
             "score": thermal_pillar.score if thermal_pillar else None,
+            "model": (thermal_pillar.details.get("model") if thermal_pillar else None),
+            "pmv": thermal_pillar.details.get("pmv") if thermal_pillar else None,
+            "ppd": thermal_pillar.details.get("ppd") if thermal_pillar else None,
             **self.measurement_trend_attributes("temperature"),
         }
