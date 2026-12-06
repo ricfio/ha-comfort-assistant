@@ -6,7 +6,7 @@
 
 Comfort Assistant (`comfort_assistant`) is a Home Assistant custom integration for monitoring indoor comfort by area. It uses Home Assistant's Area Registry, configured sensors, psychrometric calculations, and a pure evaluation engine to expose comfort, safety, air-quality, and advice entities.
 
-The current pre-1.0 release is `0.2.0`. Behavior and entity details may evolve before the project reaches `1.0.0`.
+The current stable release is `0.3.0`. Behavior and entity details may evolve before the project reaches `1.0.0`.
 
 ## Features
 

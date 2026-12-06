@@ -727,8 +727,10 @@ async def test_area_score_sensor_entity(
     assert "level" in attrs
     assert "score_raw" in attrs
     assert "confidence" in attrs
-    assert "thermal" in attrs
-    assert "air_quality" in attrs
+    # Pillar details are exposed by the dedicated temperature, humidity, and
+    # CO2 sensors; the aggregate score keeps only aggregate metadata.
+    assert "thermal" not in attrs
+    assert "air_quality" not in attrs
     assert "safety" in attrs
     assert "issues" in attrs
     assert "suggested_action" in attrs

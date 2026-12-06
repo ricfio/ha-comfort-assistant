@@ -6,6 +6,25 @@ Notable user-facing changes are recorded here for each release.
 
 No unreleased changes.
 
+## [0.3.0] - 2026-12-06
+
+### Added
+
+- Added detailed thermal, humidity, and CO₂ pillar attributes to their dedicated area metric sensors.
+- Added persistence and restoration of engine history across Home Assistant reloads and restarts, including mold exposure, CO₂ smoothing, score smoothing, level, and timestamp.
+- Added a reset-history control that clears measurement history and engine state.
+- Added the engine architecture and area sensor documentation.
+
+### Changed
+
+- Kept the aggregate score sensor focused on score, confidence, safety, issues, and suggested action; pillar details are exposed by the corresponding metric sensors.
+
+### Notes
+
+- Home Assistant `2026.9.0` or newer is required.
+- Mold exposure remains an engineering heuristic, not a biological measurement.
+- Thermal comfort uses a PMV/PPD model with fixed assumptions for mean radiant temperature, air speed, clothing, and activity.
+
 ## [0.2.0] - 2026-11-30
 
 ### Changed
