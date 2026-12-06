@@ -341,6 +341,16 @@ async def test_area_pillar_details_are_exposed_by_specific_sensors(
         co2_ppm=900.0,
         co2_status="acceptable",
         co2_sensor_entity_id="sensor.living_room_co2",
+        humidity_pillar=PillarResult(
+            score=88.0,
+            available=True,
+            status="comfortable",
+            details={
+                "model": "rh_dp",
+                "rh_score": 90.0,
+                "dp_score": 86.0,
+            },
+        ),
     )
     data.evaluation = SimpleNamespace(
         thermal=PillarResult(
@@ -373,5 +383,9 @@ async def test_area_pillar_details_are_exposed_by_specific_sensors(
     assert temp_attrs["model"] == "pmv"
     assert temp_attrs["pmv"] == 0.1
     assert temp_attrs["ppd"] == 5.0
+    assert temp_attrs["score"] == 96.0
+    assert co2_attrs["score"] == 90.0
+    assert co2_attrs["co2_instant"] == 900.0
     assert co2_attrs["co2_ema"] == 850.0
     assert co2_attrs["score_instant"] == 90.0
+    assert co2_attrs["score_ema"] == 92.0
