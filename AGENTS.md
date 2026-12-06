@@ -95,7 +95,7 @@ Available commands:
 ## AI Workflow
 
 - For Home Assistant integration, HACS, or CI work, read `.github/skills/home-assistant-integration/SKILL.md` as task-specific guidance. This skill supplements these instructions and does not override them or the user's current request.
-- `.github/skills/engine-redesign/SKILL.md` is specific to an explicitly requested engine redesign; it is not the general integration guide.
+- The completed engine redesign is documented in `docs/engine_architecture.md`; it is not a separate execution workflow.
 
 ## Agent Rules
 
