@@ -41,7 +41,7 @@ snapshot → pilastri (thermal, humidity, air) → safety → aggregazione → c
 
 Il lato HA si riduce a: leggere stati → adapter → `evaluate()` → pubblicare.
 
-**Fuori scope (non implementare)**: score a livello casa; persistenza dell'`EngineState` attraverso i reload; nuova UI di configurazione (pesi, soglie nuove); clo stagionale; modello adattivo EN 16798-1; PM2.5/VOC; refactoring non correlati; nuove dipendenze.
+**Fuori scope (non implementare)**: score a livello casa; nuova UI di configurazione (pesi, soglie nuove); clo stagionale; modello adattivo EN 16798-1; PM2.5/VOC; refactoring non correlati; nuove dipendenze.
 
 ## 2. Regole inviolabili
 
@@ -78,7 +78,7 @@ Il lato HA si riduce a: leggere stati → adapter → `evaluate()` → pubblicar
 | D7 | `clo` = valore fisso da `EngineConfig` (default 0.75). Niente stagionalità in v1. `met` default 1.0. |
 | D8 | Pesi dei pilastri: parametri del modello, **non esposti in UI** in v1. |
 | D9 | Un solo sensore score per area, `level` come attributo. Nessun sensore di livello separato. |
-| D10 | `EngineState` **non persistito** attraverso i reload in v1: limitazione da documentare (Fase 8). |
+| D10 | `EngineState` è persistito dal coordinator tramite `Store`, includendo esposizione muffa, EMA CO₂, smoothing, livello e timestamp. |
 | D11 | `suggested_action` cablato ed esposto come **attributo del sensore advice esistente** (Fase 8). Vocabolario: `none, monitor, ventilate, heating, cooling, dehumidify_or_heat, unknown`. `dehumidify_or_heat` **non** si risolve in una scelta concreta. |
 | D12 | **Presenza (v1, unica modulazione)**: se `presence is True`, la soglia CO₂ dell'advice ventilazione è `co2_advice_threshold × 0.8` (costante di `advice.py`, non in config). Nessun altro effetto. Non altera score, pilastri, priorità degli alert. |
 | D13 | Livelli (85/70/50/35, isteresi 3) e pesi di confidenza (0.35/0.35/0.20/0.10): **costanti del motore**, non opzioni. |
@@ -397,7 +397,7 @@ Precedenza: **default motore < `DEFAULT_THRESHOLDS`/options < override per-area*
 *Commit*: `feat(engine): compose evaluate() pipeline and migrate coordinator to it`
 
 **Suddivisione in sub-fasi (2026-09-29)**: la fase è stata spezzata per chiudere a piccoli passi:
-- **7a — Pipeline e migrazione** (commit: `feat(engine): compose evaluate() pipeline and migrate coordinator to it`): `evaluate.py` (ordine fisso 1-13), re-export da `engine/__init__.py`, migrazione del coordinator (`build_snapshot`/`build_config`/`evaluate`, campi additivi in `AreaComfortData`, `update_interval` 60 s, `EngineState` in memoria), fix compatibilità (`presence_detected` legacy, `co2_status` "not_configured"), test mold migrato per D4.
+- **7a — Pipeline e migrazione** (commit: `feat(engine): compose evaluate() pipeline and migrate coordinator to it`): `evaluate.py` (ordine fisso 1-13), re-export da `engine/__init__.py`, migrazione del coordinator (`build_snapshot`/`build_config`/`evaluate`, campi additivi in `AreaComfortData`, `update_interval` 60 s, `EngineState` gestito e persistito dal coordinator), fix compatibilità (`presence_detected` legacy, `co2_status` "not_configured"), test mold migrato per D4.
 - **7b — Test engine `evaluate()`** (commit: `test(engine): add evaluate() end-to-end, determinism and legacy parity tests`): `tests/test_engine_evaluate.py` — scenari (stanza ideale, freddo, umida con muffa nel tempo, CO₂ alta, sensori mancanti, tutto assente), determinismo (incluso dt ≤ 0), parità legacy su batteria di input (status/advice/alerts/metriche derivate) con elenco esplicito delle divergenze D4/D23/D12.
 - **7c — Test tick e chiusura** (commit: `test(coordinator): add controlled-time tick test and close Fase 7`): tick test a tempo controllato (rivalutazione periodica 60 s: EMA, timestamp, lettura ripresa; listener richiesto, `async_shutdown`), `make test` + `make lint`, spunta sezione 11.
 
@@ -405,7 +405,7 @@ Precedenza: **default motore < `DEFAULT_THRESHOLDS`/options < override per-area*
 2. `evaluate.py`: `evaluate(snapshot, config, state=None) -> AreaEvaluation` con ordine fisso:
    1. `dt` (7.1) → 2. pilastri termico, umidità, aria (EMA) → 3. `evaluate_safety` → 4. `raw` (7.3) → 5. cap → 6. smoothing → 7. livello → 8. confidenza → 9. metriche derivate (status, dew point, umidità assoluta, delta esterni: riuso `psychrometrics` e funzioni legacy equivalenti già portate) → 10. ventilation advice, alerts, advice → 11. `suggested_action` → 12. issues → 13. nuovo `EngineState` (`last_evaluated_at = measured_at`).
    Esporre `evaluate` da `engine/__init__.py`. Funzione pura: stessi input ⇒ stesso output.
-3. Coordinator: leggi `hass.states` → `build_snapshot` → `build_config` (una volta per area/modifica options) → `evaluate` → salva `AreaEvaluation` e `EngineState` in `AreaComfortData` (campi nuovi, additivi) → i campi esistenti di `AreaComfortData` (status, advice, alerts, metriche) sono popolati **dall'evaluation**. Lo stato è in memoria (D10).
+3. Coordinator: leggi `hass.states` → `build_snapshot` → `build_config` (una volta per area/modifica options) → `evaluate` → salva `AreaEvaluation` e `EngineState` in `AreaComfortData` (campi nuovi, additivi) → i campi esistenti di `AreaComfortData` (status, advice, alerts, metriche) sono popolati **dall'evaluation**. Lo stato è persistito dal coordinator (D10).
 4. **Tick periodico**: EMA, smoothing e decadimento dipendono dal tempo. Se il coordinator oggi valuta solo sui cambi di stato, aggiungi una rivalutazione a cadenza fissa (proposta: 60 s, senza raddoppiare polling già esistente). Documenta la scelta e verificane il comportamento con un test a tempo controllato.
 5. Test: `evaluate()` end-to-end su scenari (stanza ideale, freddo, umida con muffa nel tempo, CO₂ alta, sensori mancanti, tutto assente); determinismo; **parità legacy vs nuovo** su una batteria di input per status/advice/alerts/metriche derivate, con **elenco esplicito delle sole divergenze approvate** (muffa da integrale); test del coordinator con orologio controllato (tick); i test esistenti di coordinator/entities passano senza modifiche.
 
@@ -444,7 +444,7 @@ Test deterministici (tempo iniettato, nessun `sleep`, nessun `now()`); ogni fase
 - [x] Fase 8 — Sensore score + traduzioni + docs
 - [x] Fase 9 — Consolidamento legacy (approvazione esplicita)
 
-**Limitazioni note accettate per la v1** (da riportare nelle docs): stato non persistito ai reload (la memoria muffa riparte da zero); `tr = ta` e aria ferma; score con termico assente calcolato su umidità/aria con confidenza ridotta; recupero lento della CO₂ nello score.
+**Limitazioni note accettate per la v1** (da riportare nelle docs): `tr = ta` e aria ferma; score con termico assente calcolato su umidità/aria con confidenza ridotta; recupero lento della CO₂ nello score.
 
 **Registro storico verifiche target** (2026-09-25): in quella fase `requirements_test.txt` puntava a `homeassistant==2025.3.4`; il manifest non dichiarava `homeassistant` e `hacs.json` non era presente. Queste osservazioni descrivono lo stato storico del repository e non sono indicazioni operative correnti.
 

@@ -19,7 +19,13 @@ from custom_components.comfort_assistant.const import (
     CONF_THRESHOLDS,
 )
 from custom_components.comfort_assistant.coordinator import ComfortDataUpdateCoordinator
-from custom_components.comfort_assistant.engine import AreaAlerts, Level
+from custom_components.comfort_assistant.engine import (
+    AreaAlerts,
+    EngineState,
+    Level,
+    MoldRisk,
+    ScoreLevel,
+)
 
 
 async def test_coordinator_setup_and_update(
@@ -55,6 +61,44 @@ async def test_coordinator_setup_and_update(
     assert bedroom.humidity == 55.0
     assert bedroom.temperature_status == "comfortable"
     assert bedroom.humidity_status == "comfortable"
+
+
+async def test_coordinator_restores_engine_state(
+    hass: HomeAssistant, mock_config_entry
+):
+    """Engine state persisted by the coordinator survives reconstruction."""
+    config = {**mock_config_entry.data, **mock_config_entry.options}
+    first = ComfortDataUpdateCoordinator(hass, config)
+    expected = EngineState(
+        mold_exposure=23.5,
+        mold_risk=MoldRisk.MEDIUM,
+        co2_ema=1250.0,
+        smoothed_score=68.25,
+        level=ScoreLevel.MODERATE,
+        last_evaluated_at=dt_util.utcnow(),
+    )
+    first._engine_states["living_room"] = expected
+    await first._history_store.async_save(
+        {
+            "measurements": {},
+            "engine": {
+                "living_room": {
+                    "mold_exposure": expected.mold_exposure,
+                    "mold_risk": expected.mold_risk.value,
+                    "co2_ema": expected.co2_ema,
+                    "smoothed_score": expected.smoothed_score,
+                    "level": expected.level.value,
+                    "last_evaluated_at": expected.last_evaluated_at.isoformat(),
+                }
+            },
+        }
+    )
+
+    second = ComfortDataUpdateCoordinator(hass, config)
+    await second._async_restore_history()
+
+    assert second._engine_states["living_room"] == expected
+    await first._history_store.async_remove()
 
 
 async def test_coordinator_configured_sensors_win(

@@ -130,7 +130,7 @@ The ventilation recommendation is exposed separately and is not included in `cou
 - When `presence` is `True`, the CO₂ threshold for ventilation advice is multiplied by $0.8$ ($1000\text{ ppm} \times 0.8 = 800\text{ ppm}$). Presence does not alter scores, pillars, or alert priorities.
 
 ### 5. State Persistence & Reloads (Rule D10)
-- `EngineState` (including mold exposure integral, CO₂ EMA, and smoothed score) **is not persisted** across Home Assistant reloads in v1. Upon reload, state resets (mold exposure restarts from zero).
+- `EngineState` (including mold exposure integral, CO₂ EMA, smoothed score, level, and timestamp) is persisted by the coordinator through Home Assistant `Store` and restored across reloads. The reset-history button clears both measurement history and engine state.
 
 ### 6. Suggested Action (Rule D16)
 - `suggested_action` reflects environmental need and is not suppressed by active HVAC devices.
