@@ -13,6 +13,7 @@ class ComfortBaseGroupSensor(SensorEntity):
     """Base class for Comfort Assistant group sensors."""
 
     _attr_has_entity_name = True
+    _entry_id: str
 
     @property
     def device_info(self):
