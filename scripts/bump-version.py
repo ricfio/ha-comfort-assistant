@@ -30,8 +30,8 @@ def main() -> int:
     root = Path(__file__).resolve().parents[1]
     replace_once(
         root / "custom_components/comfort_assistant/manifest.json",
-        r'("version"\s*:\s*")[^"]+("),',
-        rf"\g<1>{version}\g<2>,",
+        r'("version"\s*:\s*")[^"]+("),?',
+        rf"\g<1>{version}\g<2>",
     )
     replace_once(
         root / "pyproject.toml",
