@@ -94,6 +94,20 @@ Available commands:
 - Do not change the project version manually. Update it only through the
   release/version bump script when available, or on explicit user request.
 
+## Collaboration and Security
+
+- Keep `main` stable and use short-lived `feature/*` or `fix/*` branches for
+  reviewed changes.
+- Use asynchronous Home Assistant APIs and never block the event loop with
+  synchronous I/O.
+- Keep comments and identifiers in English; keep comments concise and useful.
+- Never include credentials, tokens, personal data, complete diagnostics, or
+  unredacted entity payloads in logs, tests, documentation, or commits.
+- Update `strings.json`, `translations/en.json`, and `translations/it.json`
+  together whenever user-facing configuration text changes.
+- Do not create commits autonomously. Propose a Conventional Commit message
+  and wait for explicit user confirmation.
+
 ## Domain Rules
 
 - Domain rules and decision logic are documented in `docs/`.
