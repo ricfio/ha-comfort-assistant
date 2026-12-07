@@ -1,11 +1,58 @@
+[build-system]
+requires = ["setuptools>=62.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "comfort-assistant"
+version = "0.3.0-beta.1"
+description = "Comfort Assistant integration for Home Assistant"
+readme = "README.md"
+requires-python = ">=3.14"
+license = {text = "MIT"}
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3.14",
+]
+
 [tool.ruff]
 line-length = 88
+# Ruff 0.9.x does not yet expose a py314 target; keep syntax checks compatible
+# with the pinned tool until Ruff is upgraded in a separate dependency change.
 target-version = "py313"
 
 [tool.ruff.lint]
-# Keep Ruff's existing default checks explicit; broader rules can be adopted
-# after reviewing their impact on the current codebase.
+# Keep the current baseline clean; stricter import and simplification rules can
+# be enabled after applying their fixes in a dedicated refactoring change.
 select = ["E4", "E7", "E9", "F"]
 
 [tool.mypy]
 python_version = "3.14"
+check_untyped_defs = true
+disallow_untyped_defs = false
+ignore_missing_imports = true
+exclude = ["tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers --cov=custom_components/comfort_assistant"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::UserWarning",
+]
+
+[tool.coverage.run]
+source = ["custom_components/comfort_assistant"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "if False:",
+    "raise NotImplementedError",
+]

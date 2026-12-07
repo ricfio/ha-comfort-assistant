@@ -41,7 +41,7 @@ format:
 
 # 🧪 Run tests with coverage
 test:
-	PYTHONPATH=. $(VENV_PATH)/bin/pytest --cov=custom_components/comfort_assistant tests/ -v
+	PYTHONPATH=. $(VENV_PATH)/bin/pytest tests/ -v
 	@echo "✅ Tests complete."
 
 # 📦 Install package in development mode

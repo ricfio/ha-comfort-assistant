@@ -87,6 +87,13 @@ Available commands:
 - Run relevant tests after changes.
 - Prefer unit-testable pure logic.
 
+## Release Versioning
+
+- Keep the version in `pyproject.toml` exactly synchronized with
+  `custom_components/comfort_assistant/manifest.json`.
+- Do not change the project version manually. Update it only through the
+  release/version bump script when available, or on explicit user request.
+
 ## Domain Rules
 
 - Domain rules and decision logic are documented in `docs/`.
