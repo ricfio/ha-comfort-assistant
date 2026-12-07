@@ -4,7 +4,12 @@
 [![Quality](https://github.com/ricfio/ha-comfort-assistant/actions/workflows/quality.yml/badge.svg)](https://github.com/ricfio/ha-comfort-assistant/actions/workflows/quality.yml)
 [![HACS and Home Assistant validation](https://github.com/ricfio/ha-comfort-assistant/actions/workflows/validate.yml/badge.svg)](https://github.com/ricfio/ha-comfort-assistant/actions/workflows/validate.yml)
 
+[![Open Comfort Assistant in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ricfio&repository=ha-comfort-assistant&category=integration)
+[![Start Comfort Assistant setup](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start?domain=comfort_assistant)
+
 Comfort Assistant (`comfort_assistant`) is a Home Assistant custom integration for monitoring indoor comfort by area. It uses Home Assistant's Area Registry, configured sensors, psychrometric calculations, and a pure evaluation engine to expose comfort, safety, air-quality, and advice entities.
+
+> Community custom integration. Not affiliated with or supported by Home Assistant.
 
 The current stable release is `0.3.0`. Behavior and entity details may evolve before the project reaches `1.0.0`.
 
@@ -36,6 +41,8 @@ If Comfort Assistant is not yet available in the HACS default catalog, add it as
 4. Open **Settings → Devices & services → Add integration**, then select **Comfort Assistant**.
 
 [Open this repository in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=ricfio&repository=ha-comfort-assistant&category=integration) · [Start integration setup](https://my.home-assistant.io/redirect/config_flow_start?domain=comfort_assistant)
+
+You can also use the HACS and setup buttons at the top of this page when your Home Assistant instance supports My Home Assistant links.
 
 ### Manual
 
